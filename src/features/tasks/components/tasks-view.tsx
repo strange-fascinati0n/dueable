@@ -403,6 +403,7 @@ function DesktopBoard({
 
   return (
     <DndContext
+      id="task-board"
       sensors={sensors}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}

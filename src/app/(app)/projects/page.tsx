@@ -81,10 +81,12 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-display">Your projects</h1>
-        <div className="flex gap-2">
-          <JoinWithCodeButton />
-          <NewProjectButton />
-        </div>
+        {all.length > 0 ? (
+          <div className="flex gap-2">
+            <JoinWithCodeButton />
+            <NewProjectButton />
+          </div>
+        ) : null}
       </div>
 
       {active.length === 0 && !showArchived ? (

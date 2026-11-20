@@ -12,7 +12,7 @@ export function ProgressRing({ value }: { value: number | null }) {
   const r = 26
   const c = 2 * Math.PI * r
   return (
-    <svg viewBox="0 0 64 64" className="size-16 shrink-0 -rotate-90" aria-hidden>
+    <svg viewBox="0 0 64 64" className="size-11 shrink-0 -rotate-90 sm:size-16" aria-hidden>
       <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-muted" />
       {value !== null ? (
         <circle

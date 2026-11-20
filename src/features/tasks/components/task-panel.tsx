@@ -107,7 +107,7 @@ export function TaskPanel({
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-[480px]">
         {t && detail ? (
           <>
-            <SheetHeader className="sticky top-0 z-10 flex-row items-center gap-2 border-b bg-popover px-4 py-3 pr-12">
+            <SheetHeader className="sticky top-0 z-10 flex-row flex-wrap items-center gap-2 border-b bg-popover px-4 py-3 pr-12">
               <SheetTitle className="tabular text-sm font-semibold text-muted-foreground">
                 #{t.number}
               </SheetTitle>

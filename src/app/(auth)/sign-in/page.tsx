@@ -22,7 +22,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10">
       <Card className="w-full max-w-sm shadow-card">
-        <CardHeader className="items-center gap-3 text-center">
+        <CardHeader className="flex flex-col items-center gap-3 text-center">
           <Logo className="text-title" />
           <p className="text-muted-foreground">Group projects, done together.</p>
         </CardHeader>

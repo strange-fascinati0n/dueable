@@ -9,10 +9,10 @@
 - [x] Phase 4 · Foundations (env, DB, auth, permissions, storage, health, formats, shell, seed) (2026-11-20; migration 0000 auth tables)
 - [x] Phase 5 · First deploy (2026-11-20; https://dueable.vercel.app, health ok, owner signed in as admin)
 - [ ] Phase 6 · MVP
-  - [ ] 1. Projects & members
-  - [ ] 2. Tasks
-  - [ ] 3. Submission hub
-  - [ ] 4. Home dashboard + command bar
+  - [x] 1. Projects & members
+  - [x] 2. Tasks
+  - [x] 3. Submission hub
+  - [x] 4. Home dashboard + command bar
   - [ ] Look check · ship
 - [ ] Phase 7 · Wrap-up
 

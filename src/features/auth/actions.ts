@@ -1,9 +1,12 @@
 "use server"
 
 import { eq } from "drizzle-orm"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
+import { env } from "@/env"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
+import { auth } from "@/server/auth"
 import { requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import { user } from "@/server/db/schema"
@@ -31,14 +34,11 @@ const SEED_KEYS = ["ADMIN", "STAFF", "MEMBER2", "ADVISER", "NEW"] as const
  */
 export async function devSignInAs(key: string): Promise<ActionResult> {
   const result = await runAction(async () => {
-    const { env } = await import("@/env")
     if (!env.DEV_PASSWORD_LOGIN || process.env.VERCEL) throw new ActionError("Not available.")
     const k = SEED_KEYS.find((s) => s === key)
     const email = k ? process.env[`SEED_${k}_EMAIL`] : undefined
     const password = k ? process.env[`SEED_${k}_PASSWORD`] : undefined
     if (!email || !password) throw new ActionError("Run pnpm db:seed first.")
-    const { auth } = await import("@/server/auth")
-    const { headers } = await import("next/headers")
     await auth.api.signInEmail({ body: { email, password }, headers: await headers() })
   })
   if (result.ok) redirect("/")

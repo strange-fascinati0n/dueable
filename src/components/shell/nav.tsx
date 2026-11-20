@@ -2,7 +2,6 @@
 
 import {
   ClipboardCheck,
-  FolderOpen,
   Home,
   LayoutList,
   LogOut,
@@ -147,9 +146,6 @@ export function BottomTabs() {
                   <Settings className="size-5" strokeWidth={1.5} aria-hidden /> Settings
                 </Link>
               ) : null}
-              <Link href="/projects" className={rowCls}>
-                <FolderOpen className="size-5" strokeWidth={1.5} aria-hidden /> All projects
-              </Link>
             </div>
             <p className="px-4 text-xs font-medium text-muted-foreground">Switch project</p>
             <div onClick={() => setMoreOpen(false)}>
