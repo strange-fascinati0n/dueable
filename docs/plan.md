@@ -7,7 +7,7 @@
 - [x] Phase 2 · Scaffold, gates, agent files (2026-11-20)
 - [x] Phase 3 · Provision (GitHub, Vercel, Neon, R2, Google OAuth, env vars) (2026-11-20)
 - [x] Phase 4 · Foundations (env, DB, auth, permissions, storage, health, formats, shell, seed) (2026-11-20; migration 0000 auth tables)
-- [ ] Phase 5 · First deploy
+- [x] Phase 5 · First deploy (2026-11-20; https://dueable.vercel.app, health ok, owner signed in as admin)
 - [ ] Phase 6 · MVP
   - [ ] 1. Projects & members
   - [ ] 2. Tasks
