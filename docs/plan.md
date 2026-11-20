@@ -1,0 +1,230 @@
+# Dueable plan
+
+## Progress
+
+- [x] Phase 0 · Preflight (2026-11-20)
+- [x] Phase 1 · Plan approved (2026-11-20)
+- [x] Phase 2 · Scaffold, gates, agent files (2026-11-20)
+- [ ] Phase 3 · Provision (GitHub, Vercel, Neon, R2, Google OAuth, env vars)
+- [ ] Phase 4 · Foundations (env, DB, auth, permissions, storage, health, formats, shell, seed)
+- [ ] Phase 5 · First deploy
+- [ ] Phase 6 · MVP
+  - [ ] 1. Projects & members
+  - [ ] 2. Tasks
+  - [ ] 3. Submission hub
+  - [ ] 4. Home dashboard + command bar
+  - [ ] Look check · ship
+- [ ] Phase 7 · Wrap-up
+
+Shipped log (one line each: what, date live, migrations, owner to-dos):
+
+## Brief
+
+Dueable is one calm, fast workspace where a project leader assigns tasks, collects deliverables and sees
+progress, for student thesis groups, school orgs, small NGOs and grant-funded teams who report to an adviser
+or funder. It is a **free prototype for a contest**: every service must stay on a free tier.
+
+Real example: "Thesis Group 3" (Grade 12 / college). Leader Carlo creates the project from the Thesis
+template, shares an invite link in the group chat, Ana and Ben join as Members, and Prof. Maria Cruz is made
+Adviser. Carlo assigns "Write Chapter 2 – Review of Related Literature" to Ana, creates the deliverable
+"Chapter 2 draft" due Sep 17, 2026, 11:59 PM; Ana uploads a .docx, Prof. Cruz marks it "Needs revision"
+with a comment, Ana uploads v2, it gets Approved.
+
+Jobs: (1) create a project and invite people by link; (2) assign and track tasks on a board; (3) collect
+deliverables and review them; (4) see at a glance what needs doing now.
+
+Main entities: Project, ProjectMember (role), Task (+ checklist items, comments, links), Deliverable
+(+ assignees), Submission (+ versions, reviews), Activity.
+
+MVP = Google sign-in → consent → create or join a project → task board/list with side panel → submission
+hub with upload, preview and review → role-aware Home dashboard → command bar; works at 390 px and desktop,
+light and dark, live on production.
+
+Design source: quick as Linear, clear as Notion, friendly as Trello; nothing on screen that doesn't help
+someone act. A member should know what to do next within five seconds.
+
+## Privacy (minors: some members may be senior high students under 18)
+
+- Minimum data: from Google only name, email, profile photo. No birthdate, phone, school ID or address fields anywhere.
+- Emails are shown only to Leaders and Advisers of a shared project; Members see names and photos only.
+- Submission files and review comments: visible only to the submitter and the project's Leaders and Advisers. Files in a private bucket; downloads via presigned GET valid 5 minutes, issued only after a permission check.
+- Activity entries about reviews are shown only to the submitter, Leaders and Advisers.
+- No personal data (names, emails, file names, comments) in logs or error messages; log IDs only.
+- First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
+- `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
+- "Delete my account" is on the roadmap (before any real launch), not in this MVP; the notice says to email the contact to request deletion.
+
+## Roadmap
+
+1. **MVP** Projects & members: Google sign-in, consent, project templates, invite link/code, roles, switcher, settings, app shell, admin users page.
+2. **MVP** Tasks: board (drag between columns), list, side panel, checklist subtasks, comments, Drive/Docs links.
+3. **MVP** Submission hub: deliverables, uploads or Drive links, versions, review (Approve / Needs revision), late flags.
+4. **MVP** Home dashboard + command bar (Ctrl/Cmd + K).
+5. Calendar & timeline: month/week calendar of tasks and deliverables, Gantt-style phases and milestones, drag to reschedule.
+6. Meetings with Google Calendar + auto Meet links, agenda, attendance, minutes → tasks. Needs Google sensitive-scope verification (free, takes days–weeks; until then ≤100 test users and a warning screen); start verification before building.
+7. Team insights: per-member contribution, workload chart, peer evaluation pre-filled.
+8. Reports: weekly/monthly progress PDF or share link, adviser/funder templates.
+9. Reminders: in-app notifications bell; email via Resend free tier + one daily Vercel cron.
+10. Sample project for first-time visitors (useful for contest judges); "Delete my account"; backups once real data exists.
+
+## MVP features
+
+### 1. Projects & members (includes sign-in, consent, shell)
+
+- **Why / who:** Carlo (Leader) creates "Thesis Group 3" and gets his group in within two minutes; Prof. Cruz (Adviser) belongs to five groups and switches between them.
+- **Data:**
+  - `user` (Better Auth): name, email, image (Google photo URL), role `admin | user`, `consentedAt` (timestamptz, null until accepted), `lastProjectId` (uuid, nullable).
+  - `project`: id uuid; `name` (text, required, 1–60, e.g. "Thesis Group 3"); `description` (text, optional, ≤280); `template` (`thesis | org_event | grant | blank`, locked after create); `inviteCode` (text, 8 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, unique, shown as "K7P4-QX2M"); `inviteEnabled` (bool, default true); `nextTaskNumber` (int, default 1); `createdById`; `archivedAt`; timestamps.
+  - `project_member`: projectId, userId, `role` (`leader | member | adviser`), `joinedAt`, `removedAt` (archive; unique active row per project+user); timestamps.
+  - Computed, never stored: progress %, member counts, open-task counts.
+- **Templates** (create starter tasks in To do, unassigned, no due date, priority Medium):
+  - Thesis: "Choose research topic", "Write Chapter 1 – Introduction", "Write Chapter 2 – Review of Related Literature", "Write Chapter 3 – Methodology", "Gather and analyze data", "Write Chapter 4 – Results and Discussion", "Write Chapter 5 – Conclusion and Recommendations", "Prepare defense slides".
+  - Org event: "Set event goals and budget", "Book the venue", "Invite speakers", "Prepare program flow", "Promote on social media", "Prepare certificates and materials", "Write post-event report".
+  - Grant: "Review funder requirements", "Draft project summary", "Prepare budget", "Gather supporting documents", "Write narrative report", "Submit proposal".
+  - Blank: no tasks.
+- **Access (project role → actions; global `admin` adds `admin.users` only):**
+  - Leader: `project.edit`, `project.archive`, `member.invite`, `member.changeRole`, `member.remove`, all task, deliverable and review actions.
+  - Member: view project and members (names/photos only), `project.leave`, task actions per Tasks feature, submit to deliverables assigned to them.
+  - Adviser: read everything in the project (incl. emails), comment on tasks, review submissions, `project.leave`. Cannot create/edit tasks or deliverables.
+  - Anyone signed in and consented: `project.create`, join by valid code.
+  - Rule: a project always has ≥1 Leader. Blocked actions (last Leader leaving, demoting self, being removed) show: "A project needs at least one Leader. Make someone else Leader first."
+- **Screens:**
+  - **Sign-in `/sign-in`:** centered card: Dueable wordmark, tagline "Group projects, done together.", button "Continue with Google", small link "Privacy Notice". Dev only (flag): a second card "Dev sign-in" with email + password. Errors: "Sign-in didn't finish. Please try again." Banned user: "This account has been turned off. Contact the Dueable team."
+  - **Consent `/welcome`** (first sign-in, until `consentedAt`): heading "Before you start", 4 short bullets (what Dueable stores: your Google name, email and photo, plus what you add to projects; who sees it; where it's stored; how to ask for deletion), link to full notice, checkbox "I have read the Privacy Notice. If I am under 18, my parent or guardian knows I use Dueable.", button "Continue" (disabled until checked). Also gate: proxy redirects unconsented users here; server actions refuse with "Please accept the Privacy Notice first."
+  - **Root `/`:** signed out → `/sign-in`; signed in → `/p/<lastProjectId>` if still a member and not archived, else `/projects`.
+  - **Projects `/projects`:** header "Your projects" + buttons "New project", "Join with code". Grid of cards (1 col phone, 2 tablet, 3 desktop): name (1 line, truncate, full name in `title`), role pill, progress bar + "62%" (or "No tasks yet"), avatar stack (max 4, "+3"), meta line "3 tasks due this week" (member: their own; others: all). Toggle "Show archived" (only if any) shows archived cards with pill "Archived", read-only. Empty state: line illustration, "Start your first project.", button "New project", secondary link "Join with code".
+  - **New project `/projects/new`** (2 steps, step dots): Step 1 "Name your project": Name, Description (optional), template cards (Thesis · Org event · Grant · Blank, each with icon + one-line description and task count, e.g. "8 starter tasks"); button "Create project". Step 2 "Invite your group": invite link + code, desktop "Copy link" / phone "Share link" (Web Share API; fall back to Copy only if `navigator.share` is missing), hint "Anyone with this link can join as a Member. You can change roles later.", button "Go to project". Creator becomes Leader.
+  - **Join `/join/<code>`** (code case-insensitive, dash optional): signed out → sign in, then back here. Card: project name, "Led by Carlo Mendoza", "5 members", button "Join as Member". Already a member → redirect to project. Invalid, disabled or archived → "This invite link isn't valid anymore. Ask your project leader for a new one." Removed earlier → can rejoin (new active row). **Join with code** dialog on `/projects`: input "Enter invite code" (placeholder "K7P4-QX2M"), button "Join"; wrong code: "We couldn't find a project with that code." Rate-limit joins: 10 attempts per user per 10 minutes → "Too many tries. Please wait a few minutes."
+  - **Members `/p/[id]/members`:** Leader sees invite card on top: link, code, Copy/Share (as above), switch "Allow joining by link", "Reset link" (confirm: "Reset invite link? The old link and code will stop working." → "Reset"). Table (desktop) / stacked rows (phone): avatar, name (truncate), email (Leader/Adviser only), role pill, "Joined Sep 17, 2026", open tasks count. Row menu (Leader only, not on self except role change rules): "Make Leader / Make Member / Make Adviser", "Remove from project" (confirm: "Remove Ana Reyes from Thesis Group 3? Their tasks become unassigned. Their submissions stay."). Self row for non-leaders: "Leave project" (confirm: "Leave Thesis Group 3? You'll need a new invite to come back.").
+  - **Settings `/p/[id]/settings`** (Leader only; others → 404): name, description, Save; Danger zone: "Archive project" (confirm: "Archive Thesis Group 3? It becomes read-only for everyone. You can restore it from Your projects."). Archived project: banner "This project is archived." + Leader button "Restore"; all write actions refused server-side.
+  - **App shell:** desktop: slim left sidebar (project switcher on top: current project name + role pill → dropdown of active projects with role pills, "New project", "Join with code", "All projects"; nav: Home, Tasks, Submissions, Members; Settings for Leaders at bottom), top bar: search button "Search… Ctrl K" (⌘K on Mac), profile menu (name, email, theme Light/Dark/System, Privacy Notice, Admin (admins only), Sign out). Max content width 1280 px. Phone (<768 px): top bar with project name (tap → switcher bottom sheet), search icon, avatar; bottom tab bar Home · Tasks · Submit (→ Submissions) · More (Members, Settings for Leaders, switch project, theme, Privacy Notice, Sign out). Touch targets ≥44 px. Don't show nav items for unbuilt modules.
+  - **Admin `/admin/users`** (global admin only): table: name, email, joined date, projects count, status; row action "Turn off account" / "Turn on account" (Better Auth ban/unban; confirm "Turn off Ana Reyes's account? They'll be signed out and can't sign in."). No other admin features.
+- **Cases:** Leader vs Member vs Adviser controls above; a user with zero projects lands on `/projects` empty state; user in 1 vs many projects (switcher lists all); very long project name (60 chars) and very long Google names truncate everywhere with `title`; archived project read-only for all roles; only Leader of a project → cannot leave/demote/be removed (message above); member removed while viewing → next action returns "You're no longer a member of this project." and redirects to `/projects`.
+- **Browser differences:** Web Share on phones (iPhone Safari and Android Chrome support it) shows "Share link" only; desktop shows "Copy link" only. Clipboard fallback: select the text and show "Press Ctrl+C to copy". Google sign-in uses the redirect flow (works in iPhone Safari and in-app browsers); inside Facebook Messenger's in-app browser show under the button: "Having trouble? Open this page in Safari or Chrome."
+- **Ripple:** project cards, switcher, Home stats, members counts, command bar results, activity feed (member_joined, member_left, member_removed, role_changed), seed.
+- **Rules to test:** invite code generate/normalize/format; last-Leader rule; project role → action map; who sees emails; archived project blocks writes; consent gate.
+
+### 2. Tasks
+
+- **Why / who:** Carlo assigns chapters; Ana moves hers to "For review"; Carlo marks it Done. Prof. Cruz reads and comments.
+- **Data:**
+  - `task`: id uuid; projectId; `number` (int, per project, locked, from `project.nextTaskNumber` via atomic `UPDATE … RETURNING`; shown "#12"); `title` (1–120, required); `description` (plain text, ≤5,000, optional); `status` (`todo | in_progress | for_review | done`, default `todo`); `priority` (`low | medium | high`, default `medium`); `assigneeId` (nullable; must be an active member, Leader or Member role); `dueDate` (`date`, optional — a calendar day in Asia/Manila); `createdById`; `completedAt` (set when moved to Done, cleared when moved out); `archivedAt`; timestamps.
+  - `task_checklist_item` (shown as "Subtasks"): taskId, `text` (1–200), `doneAt`, `position` (int), `archivedAt`, timestamps.
+  - `task_comment`: taskId, authorId, `body` (1–2,000, plain text, line breaks kept), `archivedAt`, timestamps.
+  - `task_link`: taskId, `url` (https only, ≤2,000), `label` (optional ≤80; default: the host, or "Google Doc" / "Google Drive file" / "Google Sheet" / "Google Slides" for those hosts), addedById, `archivedAt`, timestamps.
+  - Computed: overdue (status ≠ done and Manila today > dueDate), due label, checklist "2/5", comment count.
+- **Access:**
+  - Leader: create, edit any field of any task, move to any status incl. Done, archive any task, assign anyone.
+  - Member: create (assignee defaults to self; may pick self or Unassigned only), edit and move **own** tasks (assigned to them or created by them) among To do / In progress / For review; cannot set Done or move a Done task; archive tasks they created; comment, add links and tick subtasks on own tasks; comment on any task.
+  - Adviser: read all, comment on any task.
+  - Server enforces all of this; UI hides or disables what is denied.
+- **Screens:**
+  - **`/p/[id]/tasks`** header: "Tasks", segmented toggle "Board · List", filters: Assignee (All · Me · each member · Unassigned), Priority (All · High · Medium · Low), text filter "Filter tasks", button "New task" (Leader/Member). Filters in the URL query.
+  - **Board (desktop/tablet ≥768 px):** 4 columns "To do", "In progress", "For review", "Done" with counts. Cards sorted automatically: overdue first, then due date ascending (none last), then priority High→Low, then number (no manual reordering within a column). Card face: title (2-line clamp), meta row: "#12", due chip, priority dot (High = danger, Medium = warning, Low = secondary text; dot has `aria-label` "High priority" and tooltip), checklist "2/5" if any, comment icon + count if any, assignee avatar (or dashed circle with tooltip "Unassigned"). Due chip: "Overdue · Sep 17" (danger, alert icon), "Due today" / "Due tomorrow" (warning), "Sep 17" (secondary; add ", 2027" when not the current year). Drag between columns with `@dnd-kit/core` (mouse, keyboard: space to lift, arrows, space to drop; touch long-press 250 ms on tablets). Disallowed drop (e.g. Member → Done) shows no drop highlight and, if attempted, toast "Only a Leader can mark tasks Done." Optimistic move + toast "Moved #12 to In progress" with "Undo" (5 s). "+ Add task" at the bottom of To do / In progress for roles that can create. Empty column: muted "No tasks".
+  - **Board (phone <768 px):** status tabs (horizontally scrollable pills "To do 4 · In progress 2 · For review 1 · Done 9"), one column shown at a time, full-width cards; no drag; each card's "⋯" button → "Move to…" sheet listing allowed statuses only.
+  - **List view:** desktop table: #, Title, Status pill, Assignee, Due, Priority (text + dot); sorted like the board, grouped by nothing; sortable by Due and Priority. Phone: rows with title (2 lines) + one meta line "In progress · Ana · Due today".
+  - **Task panel** (opens from card/row; URL `?task=12`; desktop right-side sheet 480 px with board still visible; phone full-height sheet; Esc/back closes): header: "#12", status select, close; title (inline edit); fields: Assignee, Due date (native `<input type="date">`, with "Clear"), Priority; Description (textarea, autosave on blur, "Saved" hint); "Subtasks" (add with Enter, checkbox, remove with Undo toast); "Links" (paste URL + optional label, "Add link"; non-https: "Use a link that starts with https://"; under input: "Make sure the file is shared with your group."); "Comments" (newest last; author avatar, name, relative time; composer "Write a comment…", Ctrl/Cmd+Enter sends); footer meta "Created by Carlo Mendoza · Sep 17, 2026"; "Archive task" (allowed roles; optimistic + Undo toast "Task archived").
+  - Leader opening a task in For review sees two buttons in the panel header: "Mark done" (success) and "Send back" (→ In progress).
+  - **New task** dialog (desktop) / sheet (phone): Title*, Assignee, Due date, Priority; button "Create task"; created in To do (or the column whose "+ Add task" was clicked); after create toast "Created #13".
+  - Empty project: empty state "No tasks yet." + button "Create your first task" (Leader/Member); Adviser sees "No tasks yet." only.
+- **Cases (exact wording):**
+  - Member on someone else's task: fields read-only, note under title "Only Ana Reyes or a Leader can edit this task."; can comment.
+  - Member on own task: status select lists To do / In progress / For review; Done option disabled with hint "A Leader marks tasks Done."; Done task: read-only note "This task is done. Ask a Leader to reopen it."
+  - Adviser: everything read-only except comments; no "New task", no drag handles.
+  - Unassigned task: avatar slot dashed; list shows "Unassigned".
+  - Removed member's tasks become Unassigned (done in the same transaction as removal).
+  - Archived project: board read-only for all, banner shown.
+  - Very long title: clamp 2 lines on cards, full in panel; 999+ tasks counts render fine.
+- **Browser differences:** native date input (iPhone wheel / Android calendar / desktop picker), no custom date picker; drag only with mouse/keyboard/tablet touch, phone uses "Move to…" sheet; shortcut label "⌘K" on Mac/iPhone with keyboard, "Ctrl K" elsewhere.
+- **Ripple:** Home stats, Needs your attention, upcoming deadlines, activity (task_created, task_moved, task_done, task_assigned, comment_added), project card progress and "due this week", members open-task counts, command bar, seed.
+- **Rules to test:** status transition matrix per role and ownership; due label and overdue at Asia/Manila midnight boundaries; board sort order; https link validation and Google label detection; progress % (0 tasks → null).
+
+### 3. Submission hub
+
+- **Why / who:** Carlo asks everyone for "Chapter 2 draft"; Ana uploads a .docx; Prof. Cruz reviews; Carlo sees "4 / 6 submitted".
+- **Data:**
+  - `deliverable`: id uuid; projectId; `title` (1–100); `instructions` (plain text ≤2,000, optional); `dueAt` (timestamptz, required; form defaults to 11:59 PM Asia/Manila); `assignMode` (`all_members | selected`); `createdById`; `archivedAt`; timestamps.
+  - `deliverable_assignee`: deliverableId, userId (used when `selected`; `all_members` = every active Member-role member, computed live).
+  - `submission`: id; deliverableId; submitterId; `status` (`submitted | needs_revision | approved`); unique (deliverableId, submitterId); timestamps.
+  - `submission_version`: id; submissionId; `versionNumber` (int, 1, 2, …, locked); `kind` (`file | link`); `fileKey` (`submissions/<uuid>.<ext>`), `fileName` (original, display only, sanitized), `fileSize` (bytes), `mimeType`; `linkUrl` (https); `note` (≤500, optional); `submittedAt`; timestamps.
+  - `submission_review`: submissionId; versionId; reviewerId; `decision` (`approved | needs_revision`); `comment` (≤2,000; required for needs_revision); createdAt.
+  - Computed: per member status `not_submitted | overdue | submitted | needs_revision | approved`; `late` = latest version `submittedAt` > `dueAt`; counts "4 / 6 submitted", "2 to review".
+  - Storage guard: total of all `fileSize` across the app; refuse new uploads above 8 GB (keeps R2 free).
+- **Access:** Leader: create/edit/archive deliverables, view all submissions, review. Adviser: view all, review. Member: view deliverables assigned to them, submit/resubmit their own, view own versions and reviews. Assigned Leaders (via `selected`) can submit too. Files: download URL only for the submitter, Leaders, Advisers.
+- **Rules:** a member may add a new version while status is `submitted` or `needs_revision` (status returns to `submitted`); after `approved` it's locked ("Approved — no more changes needed."). Late submissions are allowed and flagged. Reviews apply to the latest version. Editing `dueAt` recomputes late/overdue (never stored).
+- **Uploads:** allowed PDF, DOCX, PPTX, XLSX, PNG, JPG/JPEG, WEBP; ≤25 MB; checked by extension and MIME server-side in `createUploadUrl()` and again (size via HEAD) in the finalize action. Errors: "Dueable accepts PDF, Word, PowerPoint, Excel or image files up to 25 MB." / "Storage is full for this prototype. Submit a Google Drive link instead." Upload: browser → R2 presigned PUT with progress bar ("Uploading… 42%"), "Cancel"; failure: "Upload failed. Check your connection and try again."
+- **Screens:**
+  - **`/p/[id]/submissions`** Leader/Adviser: header "Submissions" + Leader "New deliverable"; desktop table: Deliverable, Due ("Sep 17, 2026, 11:59 PM", plus pill "Due soon" (<48 h, warning) or "Closed" (past due, secondary)), Submitted "4 / 6", To review "2" (accent chip, hidden when 0). Phone: cards with the same lines. Member: header "Submissions", list of deliverables assigned to them: title, due line, my status pill (+ "Late" pill), one action button: "Submit" / "Revise" / "View". Not assigned to anything: "Nothing to submit yet." Empty (Leader): illustration + "Create your first deliverable" button; Adviser empty: "No deliverables yet."
+  - **Deliverable form** (dialog/sheet, Leader): Title*, Instructions, Due date* (native date) + Due time (native time, default 23:59), "Who submits": radio "All members" / "Selected people" (multi-select of Leaders + Members); "Create deliverable" / "Save changes"; Archive (confirm: "Archive "Chapter 2 draft"? Its submissions stay viewable under Archived.").
+  - **Deliverable detail `/p/[id]/submissions/[deliverableId]`** Leader/Adviser desktop: top: title, due, instructions (collapsible), "4 / 6 submitted". Left column: people list with status pill + Late pill, sorted To review first, then Needs revision, Not submitted/Overdue, Approved. Selecting a person shows split view: file preview (left, large) and review panel (right): decision buttons "Approve" (success) / "Needs revision" (warning), comment box ("Feedback (required for Needs revision)"), "Send review"; version list "v2 · Sep 18, 2026, 9:14 AM · Late" with Download/Open per version; past reviews under each version. Phone: people list → tapping opens the person's view: preview card on top, review controls below with a sticky bottom bar "Approve · Needs revision".
+  - **Member detail:** title, due, instructions, my status; if may submit: tabs "Upload file" / "Google Drive link"; desktop drop zone "Drag a file here or choose a file"; phone single button "Choose file"; link input with hint "Make sure the link is shared with your project leader and adviser."; Note (optional); button "Submit" (v1) / "Submit new version" (v2+). Needs revision: warning card with reviewer name, date and comment above the form. Approved: success card "Approved by Prof. Maria Cruz · Sep 20, 2026". Version history below.
+  - **Preview:** images inline (`<img>`); PDF inline `<iframe>` on desktop only; on phones a file card with "Open PDF" (opens presigned URL in a new tab, native viewer); Office files: file card (icon, name, size "1.2 MB", "Download"); links: card "Open in Google Drive" / "Open link" in new tab. Never build our own PDF viewer.
+- **Cases (exact wording):** member status pills "Not submitted", "Overdue" (danger), "Submitted" (accent; member sees "Waiting for review"), "Needs revision" (warning), "Approved" (success), extra "Late" pill; Leader viewing a person with nothing: "Ana hasn't submitted yet."; reviewing a stale version (new version arrived): "A newer version was submitted. Review v3 instead." and refresh; former member's submissions show their name + "Former member"; Adviser sees no Create/Edit/Archive.
+- **Browser differences:** iPhone Safari converts HEIC photos to JPEG when `accept` lists image types (rely on it; HEIC not accepted directly); drag-and-drop zone desktop only; PDF iframe desktop only; downloads use `Content-Disposition: attachment` with the original file name (presigned GET with `ResponseContentDisposition`).
+- **Ripple:** Home (pending reviews, next deadline, needs-attention items), activity (deliverable_created, submission_submitted, submission_reviewed — review entries only for submitter/Leaders/Advisers), command bar, storage guard total, `/api/health` (bucket head), seed (sample files in the dev bucket).
+- **Rules to test:** upload validation (type, size, path-like/odd names, storage cap); member status + late/overdue at deadline boundaries (Manila); who may submit/resubmit/review per role and status; counts "x / y"; stale-version review refusal.
+
+### 4. Home dashboard + command bar
+
+- **Why / who:** each role opens Dueable and sees what to do now.
+- **Screen `/p/[id]`** (the project's Home):
+  - Top row, 4 stat cards (2×2 on phone): "Overall progress" (ring, "62%", "15 of 24 tasks done"; no tasks → "—" and "No tasks yet"); "Due this week" (Manila Mon–Sun; Member: own tasks; others: all; number + "tasks"); "Pending reviews" (Leader/Adviser: submissions awaiting review, button "Review" → submissions; Member: own submissions "Waiting for review"); "Next deadline" (nearest upcoming deliverable for the user: title + "Sep 17, 11:59 PM"; Member with nothing submitted gets button "Submit"; none → "No upcoming deadlines").
+  - Middle: "Needs your attention" (max 10, ordered overdue first, then soonest): Leader: overdue tasks (all), tasks in For review ("Review"), submissions to review ("Review"); Adviser: submissions to review, overdue tasks (view only, "Open"); Member: own overdue tasks ("Open"), own tasks due within 3 days ("Open"), deliverables not submitted due within 7 days or overdue ("Submit"), submissions Needs revision ("Revise"). Each row: icon, title, context line ("Overdue · Sep 17", "Ana Reyes · Chapter 2 draft"), one action button. Empty: check icon + "You're all caught up."
+  - Right column (stacks below on phone): "Upcoming" next 14 days: task due dates (chips) and deliverable deadlines (flag icon), grouped by day "Today", "Tomorrow", "Sep 21".
+  - Bottom: "Recent activity", last 20, e.g. "Ana Reyes submitted Chapter 2 draft · 10 min ago"; relative times "just now", "10 min ago", "3 hr ago", "Yesterday", then "Sep 17, 2026"; respects review-visibility rule.
+  - Progress ring animates once on load (respect `prefers-reduced-motion`).
+- **Command bar (Ctrl/Cmd + K, top-bar search button, phone search icon):** shadcn Command (`cmdk`). Groups: "Go to" (Home, Tasks, Submissions, Members, Settings for Leaders, Your projects), "Actions" ("New task" for Leader/Member, "New deliverable" for Leader, "Join with code", "Switch theme"), "Tasks" and "Deliverables" (title search in the current project, server-side, top 8, opens panel/detail), "Projects" (switch). Empty: "No results for "chapter 9"." Phone: full-screen sheet.
+- **Cases:** each role sees its own card wording and actions as above; empty project: stat cards show empty values and attention list shows "You're all caught up."; archived project: banner and no action buttons.
+- **Browser differences:** none beyond shortcut label (⌘ vs Ctrl).
+- **Ripple:** reads from Tasks, Submissions, Members; no data of its own.
+- **Rules to test:** attention list selection and ordering per role; "this week" Manila Monday boundary; relative time formatting; progress %.
+
+## Screen sketches
+
+Home, desktop:
+
+```
+┌Sidebar────┐┌Search… Ctrl K──────────────────────────(avatar)┐
+│Thesis Gr▾ ││[Progress 62%][Due this wk 5][Reviews 2][Next: Ch2]│
+│ Home      ││┌Needs your attention────────┐┌Upcoming──────────┐│
+│ Tasks     │││! #12 Write Ch.2  Overdue [Open]││Today  ⚑ Ch2 draft││
+│ Submissions││✎ Ana · Ch2 draft     [Review]││Tue    #14 Survey ││
+│ Members   ││└────────────────────────────┘└──────────────────┘│
+│ Settings  ││ Recent activity: Ana submitted Chapter 2 draft · 10m│
+└───────────┘└───────────────────────────────────────────────────┘
+```
+
+Home, phone (390):
+
+```
+┌ Thesis Group 3 ▾   🔍 (A)┐
+│[Progress 62%][Due wk 5]  │
+│[Reviews 2]  [Next: Ch2]  │
+│ Needs your attention     │
+│ ! #12 Write Ch.2 [Open]  │
+│ Upcoming · Activity …    │
+├──────────────────────────┤
+│ Home  Tasks  Submit  More│
+└──────────────────────────┘
+```
+
+Board, desktop / phone:
+
+```
+To do 4      In progress 2   For review 1   Done 9      │ [To do 4][In prog 2][Rev 1]›
+┌─────────┐  ┌─────────┐     ┌─────────┐    ┌───────┐   │ ┌──────────────────────┐
+│Write Ch.1│  │Survey   │     │Ch.2 RRL │    │Topic  │   │ │Write Ch.1          ⋯ │
+│#3 Sep 17 │  │#9 Today │     │#4 ●(A)  │    │#1 ✓   │   │ │#3 · Sep 17 · ● · (A) │
+└─────────┘  └─────────┘     └─────────┘    └───────┘   │ └──────────────────────┘
+```
+
+Submission review, desktop:
+
+```
+┌People──────────┐┌Preview (PDF / image / file card)──┐┌Review────────────┐
+│Ana  Submitted L││                                    ││[Approve][Revise] │
+│Ben  Not submit.││                                    ││Feedback…         │
+│Cy   Approved   ││                                    ││[Send review]     │
+└────────────────┘└────────────────────────────────────┘│v2 Sep 18 · Late  │
+                                                         └──────────────────┘
+```

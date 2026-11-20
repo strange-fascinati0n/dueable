@@ -1,0 +1,62 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(vercel *)",
+      "Bash(node scripts/*)",
+      "PowerShell(pnpm *)",
+      "PowerShell(git *)",
+      "PowerShell(gh *)",
+      "PowerShell(vercel *)",
+      "PowerShell(node scripts/*)",
+      "mcp__next-devtools__*"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git branch -D *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh secret *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm db:migrate:deploy*)",
+      "Bash(vercel --prod*)",
+      "Bash(vercel deploy *)",
+      "Bash(vercel rollback *)",
+      "Bash(vercel env add *)",
+      "Bash(vercel env rm *)",
+      "Bash(vercel remove *)",
+      "Bash(vercel project rm *)",
+      "Bash(*wrangler r2 bucket delete*)",
+      "PowerShell(git push *)",
+      "PowerShell(git merge *)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(git branch -D *)",
+      "PowerShell(gh repo delete *)",
+      "PowerShell(gh secret *)",
+      "PowerShell(pnpm add *)",
+      "PowerShell(pnpm remove *)",
+      "PowerShell(pnpm db:migrate:deploy*)",
+      "PowerShell(vercel --prod*)",
+      "PowerShell(vercel deploy *)",
+      "PowerShell(vercel rollback *)",
+      "PowerShell(vercel env add *)",
+      "PowerShell(vercel env rm *)",
+      "PowerShell(vercel remove *)",
+      "PowerShell(vercel project rm *)",
+      "PowerShell(*wrangler r2 bucket delete*)"
+    ],
+    "deny": [
+      "Read(.env*)",
+      "Read(!.env.example)",
+      "Read(~/.config/webapp-bootstrap/**)",
+      "Bash(*drizzle-kit push*)",
+      "PowerShell(*drizzle-kit push*)"
+    ]
+  }
+}
