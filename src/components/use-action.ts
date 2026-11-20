@@ -1,0 +1,40 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useCallback, useTransition } from "react"
+import { toast } from "sonner"
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: string; redirectTo?: string }
+
+/**
+ * Run a server action from the client: toast friendly errors, follow redirectTo
+ * (e.g. removed member → /projects), refresh server data on success.
+ */
+export function useAction() {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+
+  const run = useCallback(
+    <T>(
+      fn: () => Promise<Result<T>>,
+      opts: { success?: string; onSuccess?: (data: T) => void; refresh?: boolean } = {},
+    ) =>
+      new Promise<Result<T>>((resolve) => {
+        start(async () => {
+          const res = await fn()
+          if (!res.ok) {
+            toast.error(res.error)
+            if (res.redirectTo) router.push(res.redirectTo)
+          } else {
+            if (opts.success) toast.success(opts.success)
+            opts.onSuccess?.(res.data)
+            if (opts.refresh !== false) router.refresh()
+          }
+          resolve(res)
+        })
+      }),
+    [router],
+  )
+
+  return { run, pending }
+}

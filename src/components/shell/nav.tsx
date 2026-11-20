@@ -1,0 +1,204 @@
+"use client"
+
+import {
+  ClipboardCheck,
+  FolderOpen,
+  Home,
+  LayoutList,
+  LogOut,
+  Menu,
+  Settings,
+  Shield,
+  ShieldCheck,
+  Users,
+} from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useState } from "react"
+import { useSignOut } from "@/components/profile-menu"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
+import { useTheme } from "next-themes"
+import { SwitcherList } from "./project-switcher"
+import { useShell } from "./shell-context"
+
+type Item = { href: string; label: string; icon: typeof Home; exact?: boolean }
+
+function useProjectNav() {
+  const { project } = useShell()
+  if (!project) return { main: [] as Item[], settings: null as Item | null }
+  const base = `/p/${project.id}`
+  const main: Item[] = [
+    { href: base, label: "Home", icon: Home, exact: true },
+    { href: `${base}/tasks`, label: "Tasks", icon: LayoutList },
+    { href: `${base}/submissions`, label: "Submissions", icon: ClipboardCheck },
+    { href: `${base}/members`, label: "Members", icon: Users },
+  ]
+  const settings =
+    project.role === "leader"
+      ? { href: `${base}/settings`, label: "Settings", icon: Settings }
+      : null
+  return { main, settings }
+}
+
+function isActive(pathname: string, item: Item) {
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`)
+}
+
+function NavLink({ item }: { item: Item }) {
+  const pathname = usePathname()
+  const active = isActive(pathname, item)
+  const Icon = item.icon
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-9 items-center gap-3 rounded-md px-2 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground",
+        active && "bg-accent text-foreground",
+      )}
+    >
+      <Icon className="size-5" strokeWidth={1.5} aria-hidden />
+      {item.label}
+    </Link>
+  )
+}
+
+export function SidebarNav() {
+  const { main, settings } = useProjectNav()
+  return (
+    <nav className="flex flex-1 flex-col gap-1" aria-label="Project">
+      {main.map((i) => (
+        <NavLink key={i.href} item={i} />
+      ))}
+      <div className="flex-1" />
+      {settings ? <NavLink item={settings} /> : null}
+    </nav>
+  )
+}
+
+/** Phone bottom tab bar: Home · Tasks · Submit · More. */
+export function BottomTabs() {
+  const { project, projects, user, setJoinOpen } = useShell()
+  const pathname = usePathname()
+  const signOut = useSignOut()
+  const { theme, setTheme } = useTheme()
+  const [moreOpen, setMoreOpen] = useState(false)
+  if (!project) return null
+  const base = `/p/${project.id}`
+  const tabs: Item[] = [
+    { href: base, label: "Home", icon: Home, exact: true },
+    { href: `${base}/tasks`, label: "Tasks", icon: LayoutList },
+    { href: `${base}/submissions`, label: "Submit", icon: ClipboardCheck },
+  ]
+  const moreActive =
+    pathname.startsWith(`${base}/members`) || pathname.startsWith(`${base}/settings`)
+  const rowCls = "flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
+
+  return (
+    <nav
+      aria-label="Project"
+      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur md:hidden"
+    >
+      <div className="grid grid-cols-4">
+        {tabs.map((t) => {
+          const active = isActive(pathname, t)
+          const Icon = t.icon
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground",
+                active && "text-primary",
+              )}
+            >
+              <Icon className="size-5" strokeWidth={1.5} aria-hidden />
+              {t.label}
+            </Link>
+          )
+        })}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger
+            className={cn(
+              "flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground",
+              moreActive && "text-primary",
+            )}
+          >
+            <Menu className="size-5" strokeWidth={1.5} aria-hidden />
+            More
+          </SheetTrigger>
+          <SheetContent
+            side="bottom"
+            className="pb-safe max-h-[85dvh] overflow-y-auto rounded-t-xl"
+          >
+            <SheetHeader>
+              <SheetTitle className="truncate">{user.name}</SheetTitle>
+            </SheetHeader>
+            <div className="flex flex-col px-2 pb-4" onClick={() => setMoreOpen(false)}>
+              <Link href={`${base}/members`} className={rowCls}>
+                <Users className="size-5" strokeWidth={1.5} aria-hidden /> Members
+              </Link>
+              {project.role === "leader" ? (
+                <Link href={`${base}/settings`} className={rowCls}>
+                  <Settings className="size-5" strokeWidth={1.5} aria-hidden /> Settings
+                </Link>
+              ) : null}
+              <Link href="/projects" className={rowCls}>
+                <FolderOpen className="size-5" strokeWidth={1.5} aria-hidden /> All projects
+              </Link>
+            </div>
+            <p className="px-4 text-xs font-medium text-muted-foreground">Switch project</p>
+            <div onClick={() => setMoreOpen(false)}>
+              <SwitcherList
+                currentId={project.id}
+                projects={projects}
+                onJoin={() => setJoinOpen(true)}
+              />
+            </div>
+            <div className="flex flex-col gap-2 px-4 pb-2">
+              <p className="text-xs font-medium text-muted-foreground">Theme</p>
+              <div
+                className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
+                role="radiogroup"
+                aria-label="Theme"
+              >
+                {(["light", "dark", "system"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === t}
+                    onClick={() => setTheme(t)}
+                    className={cn(
+                      "h-10 rounded-md text-sm capitalize",
+                      theme === t ? "bg-card font-medium shadow-card" : "text-muted-foreground",
+                    )}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col px-2 pb-4">
+              <Link href="/privacy" className={rowCls}>
+                <Shield className="size-5" strokeWidth={1.5} aria-hidden /> Privacy Notice
+              </Link>
+              {user.isAdmin ? (
+                <Link href="/admin/users" className={rowCls}>
+                  <ShieldCheck className="size-5" strokeWidth={1.5} aria-hidden /> Admin
+                </Link>
+              ) : null}
+              <button type="button" onClick={() => void signOut()} className={rowCls}>
+                <LogOut className="size-5" strokeWidth={1.5} aria-hidden /> Sign out
+              </button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </nav>
+  )
+}

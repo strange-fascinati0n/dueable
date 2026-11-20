@@ -1,0 +1,28 @@
+import { asc, eq, isNull, sql } from "drizzle-orm"
+import { db } from "@/server/db"
+import { projectMember, user } from "@/server/db/schema"
+
+export async function listUsers() {
+  return db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      createdAt: user.createdAt,
+      banned: user.banned,
+      role: user.role,
+      projects: sql<number>`count(${projectMember.id})`.mapWith(Number),
+    })
+    .from(user)
+    .leftJoin(
+      projectMember,
+      sql`${projectMember.userId} = ${user.id} and ${isNull(projectMember.removedAt)}`,
+    )
+    .groupBy(user.id)
+    .orderBy(asc(user.name))
+}
+
+export async function getUserName(id: string) {
+  const [u] = await db.select({ name: user.name }).from(user).where(eq(user.id, id))
+  return u?.name ?? null
+}

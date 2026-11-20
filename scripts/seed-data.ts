@@ -1,9 +1,299 @@
-// Feature seed data. Each MVP feature extends seedFeatures().
+// Feature seed data (dev only; called by scripts/seed.ts after assertDevDb()).
+import { inArray, or } from "drizzle-orm"
+import { addDays, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
+import * as s from "../src/server/db/schema"
+import { seedSubmissions } from "./seed-submissions"
 
 export type SeedIds = Record<"ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW", string>
 
-export async function seedFeatures(_db: Db, _ids: SeedIds): Promise<void> {
-  void _db
-  void _ids
+const LONG_TITLE =
+  "Consolidate the survey responses from all three sections, clean the duplicates and prepare the summary tables for Ch. 4"
+
+/** Remove everything previously created by seed users (dev DB only). */
+async function wipe(db: Db, userIds: string[]) {
+  const projects = await db
+    .select({ id: s.project.id })
+    .from(s.project)
+    .where(inArray(s.project.createdById, userIds))
+  const pids = projects.map((p) => p.id)
+  if (pids.length) {
+    const tasks = await db
+      .select({ id: s.task.id })
+      .from(s.task)
+      .where(inArray(s.task.projectId, pids))
+    const tids = tasks.map((t) => t.id)
+    if (tids.length) {
+      await db.delete(s.taskChecklistItem).where(inArray(s.taskChecklistItem.taskId, tids))
+      await db.delete(s.taskComment).where(inArray(s.taskComment.taskId, tids))
+      await db.delete(s.taskLink).where(inArray(s.taskLink.taskId, tids))
+      await db.delete(s.task).where(inArray(s.task.id, tids))
+    }
+    if ("deliverable" in s) {
+      const { wipeSubmissions } = await import("./seed-submissions")
+      await wipeSubmissions(db, pids)
+    }
+    await db.delete(s.activity).where(inArray(s.activity.projectId, pids))
+    await db.delete(s.projectMember).where(inArray(s.projectMember.projectId, pids))
+    await db.delete(s.project).where(inArray(s.project.id, pids))
+  }
+  await db.delete(s.projectMember).where(or(inArray(s.projectMember.userId, userIds)))
+  await db.delete(s.joinAttempt).where(inArray(s.joinAttempt.userId, userIds))
+}
+
+export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
+  await wipe(db, Object.values(ids))
+  const today = manilaToday()
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000)
+
+  // --- Projects ---------------------------------------------------------------------------
+  const [thesis, cleanup, grant, archived] = await db
+    .insert(s.project)
+    .values([
+      {
+        name: "Thesis Group 3",
+        description: "Grade 12 STEM research project.",
+        template: "thesis",
+        inviteCode: "K7P4QX2M",
+        createdById: ids.ADMIN,
+        nextTaskNumber: 1,
+      },
+      {
+        name: "Barangay Clean-up Drive",
+        description: "Org event with the youth council.",
+        template: "org_event",
+        inviteCode: "B4RN6CLD",
+        createdById: ids.STAFF,
+        nextTaskNumber: 1,
+      },
+      {
+        name: "Grant Proposal 2027",
+        template: "blank",
+        inviteCode: "GR4NT227",
+        createdById: ids.ADMIN,
+        nextTaskNumber: 1,
+      },
+      {
+        name: "Science Fair 2025",
+        template: "blank",
+        inviteCode: "SC1FA1R5",
+        createdById: ids.ADMIN,
+        nextTaskNumber: 1,
+        archivedAt: daysAgo(30),
+      },
+    ])
+    .returning()
+
+  await db.insert(s.projectMember).values([
+    { projectId: thesis.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(40) },
+    { projectId: thesis.id, userId: ids.STAFF, role: "member", joinedAt: daysAgo(39) },
+    { projectId: thesis.id, userId: ids.MEMBER2, role: "member", joinedAt: daysAgo(39) },
+    { projectId: thesis.id, userId: ids.ADVISER, role: "adviser", joinedAt: daysAgo(38) },
+    { projectId: cleanup.id, userId: ids.STAFF, role: "leader", joinedAt: daysAgo(20) },
+    { projectId: cleanup.id, userId: ids.ADMIN, role: "member", joinedAt: daysAgo(19) },
+    { projectId: grant.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(2) },
+    { projectId: archived.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(300) },
+    { projectId: archived.id, userId: ids.STAFF, role: "member", joinedAt: daysAgo(300) },
+  ])
+
+  // --- Tasks (Thesis Group 3) -------------------------------------------------------------
+  type T = typeof s.task.$inferInsert
+  const t = (n: number, title: string, extra: Partial<T> = {}): T => ({
+    projectId: thesis.id,
+    number: n,
+    title,
+    createdById: ids.ADMIN,
+    ...extra,
+  })
+  const thesisTasks = await db
+    .insert(s.task)
+    .values([
+      t(1, "Choose research topic", {
+        status: "done",
+        completedAt: daysAgo(30),
+        assigneeId: ids.ADMIN,
+      }),
+      t(2, "Write Chapter 1 – Introduction", {
+        status: "done",
+        completedAt: daysAgo(15),
+        assigneeId: ids.MEMBER2,
+        priority: "high",
+      }),
+      t(3, "Write Chapter 2 – Review of Related Literature", {
+        status: "for_review",
+        assigneeId: ids.STAFF,
+        priority: "high",
+        dueDate: addDays(today, -1),
+        description: "Cover at least 15 local and foreign studies. Use APA 7th edition.",
+      }),
+      t(4, "Write Chapter 3 – Methodology", {
+        status: "in_progress",
+        assigneeId: ids.MEMBER2,
+        dueDate: addDays(today, -3),
+        priority: "high",
+      }),
+      t(5, "Gather and analyze data", {
+        status: "in_progress",
+        assigneeId: ids.STAFF,
+        dueDate: today,
+      }),
+      t(6, "Write Chapter 4 – Results and Discussion", {
+        assigneeId: ids.STAFF,
+        dueDate: addDays(today, 1),
+      }),
+      t(7, "Write Chapter 5 – Conclusion and Recommendations", {
+        dueDate: addDays(today, 12),
+        priority: "low",
+      }),
+      t(8, "Prepare defense slides", { priority: "medium" }),
+      t(9, LONG_TITLE, {
+        assigneeId: ids.MEMBER2,
+        dueDate: addDays(today, 5),
+        createdById: ids.STAFF,
+      }),
+      t(10, "Print survey questionnaires", {
+        status: "todo",
+        createdById: ids.STAFF,
+        assigneeId: ids.STAFF,
+        dueDate: addDays(today, 2),
+        priority: "low",
+      }),
+      t(11, "Book the AVR for the pilot test", {
+        status: "done",
+        completedAt: daysAgo(3),
+        assigneeId: ids.ADMIN,
+      }),
+    ])
+    .returning({ id: s.task.id, number: s.task.number })
+  const byNum = (n: number) => thesisTasks.find((x) => x.number === n)!.id
+  await db
+    .update(s.project)
+    .set({ nextTaskNumber: 12 })
+    .where(inArray(s.project.id, [thesis.id]))
+
+  await db.insert(s.taskChecklistItem).values([
+    { taskId: byNum(3), text: "Find 10 local studies", position: 1, doneAt: daysAgo(4) },
+    { taskId: byNum(3), text: "Find 5 foreign studies", position: 2, doneAt: daysAgo(2) },
+    { taskId: byNum(3), text: "Write synthesis", position: 3 },
+    { taskId: byNum(3), text: "Format references in APA", position: 4 },
+    { taskId: byNum(3), text: "Proofread", position: 5 },
+    { taskId: byNum(5), text: "Encode responses", position: 1, doneAt: daysAgo(1) },
+    { taskId: byNum(5), text: "Run descriptive statistics", position: 2 },
+  ])
+  await db.insert(s.taskComment).values([
+    {
+      taskId: byNum(3),
+      authorId: ids.STAFF,
+      body: "Draft is in the Drive folder. Moved to For review.",
+      createdAt: daysAgo(1),
+    },
+    {
+      taskId: byNum(3),
+      authorId: ids.ADVISER,
+      body: "Please add more studies from 2020 onwards.\nAlso check the citation format.",
+      createdAt: new Date(Date.now() - 3 * 3600_000),
+    },
+    {
+      taskId: byNum(4),
+      authorId: ids.ADMIN,
+      body: "Ben, can you share your outline today?",
+      createdAt: daysAgo(2),
+    },
+  ])
+  await db.insert(s.taskLink).values([
+    {
+      taskId: byNum(3),
+      url: "https://docs.google.com/document/d/1seedChapter2Draft/edit",
+      label: "Google Doc",
+      addedById: ids.STAFF,
+    },
+    {
+      taskId: byNum(5),
+      url: "https://docs.google.com/spreadsheets/d/1seedSurveyData/edit",
+      label: "Google Sheet",
+      addedById: ids.STAFF,
+    },
+  ])
+
+  // --- Tasks (Barangay Clean-up Drive) ----------------------------------------------------
+  await db.insert(s.task).values(
+    [
+      "Set event goals and budget",
+      "Book the venue",
+      "Invite speakers",
+      "Prepare program flow",
+      "Promote on social media",
+    ].map((title, i) => ({
+      projectId: cleanup.id,
+      number: i + 1,
+      title,
+      createdById: ids.STAFF,
+      status: (i < 2 ? "done" : i === 2 ? "in_progress" : "todo") as s.TaskStatus,
+      completedAt: i < 2 ? daysAgo(5 - i) : null,
+      assigneeId: i === 2 || i === 4 ? ids.ADMIN : null,
+      dueDate: i === 4 ? addDays(today, 3) : null,
+    })),
+  )
+  await db
+    .update(s.project)
+    .set({ nextTaskNumber: 6 })
+    .where(inArray(s.project.id, [cleanup.id]))
+  await db
+    .insert(s.task)
+    .values({
+      projectId: archived.id,
+      number: 1,
+      title: "Submit fair entry",
+      status: "done",
+      completedAt: daysAgo(310),
+      createdById: ids.ADMIN,
+    })
+  await db
+    .update(s.project)
+    .set({ nextTaskNumber: 2 })
+    .where(inArray(s.project.id, [archived.id]))
+
+  // --- Activity ---------------------------------------------------------------------------
+  await db.insert(s.activity).values([
+    { projectId: thesis.id, actorId: ids.STAFF, type: "member_joined", createdAt: daysAgo(39) },
+    { projectId: thesis.id, actorId: ids.MEMBER2, type: "member_joined", createdAt: daysAgo(39) },
+    {
+      projectId: thesis.id,
+      actorId: ids.ADMIN,
+      type: "role_changed",
+      subjectUserId: ids.ADVISER,
+      payload: { role: "adviser" },
+      createdAt: daysAgo(38),
+    },
+    {
+      projectId: thesis.id,
+      actorId: ids.ADMIN,
+      type: "task_done",
+      taskId: byNum(11),
+      payload: { number: 11, title: "Book the AVR for the pilot test" },
+      createdAt: daysAgo(3),
+    },
+    {
+      projectId: thesis.id,
+      actorId: ids.STAFF,
+      type: "task_moved",
+      taskId: byNum(3),
+      payload: {
+        number: 3,
+        title: "Write Chapter 2 – Review of Related Literature",
+        status: "for_review",
+      },
+      createdAt: daysAgo(1),
+    },
+    {
+      projectId: thesis.id,
+      actorId: ids.ADVISER,
+      type: "comment_added",
+      taskId: byNum(3),
+      payload: { number: 3, title: "Write Chapter 2 – Review of Related Literature" },
+      createdAt: new Date(Date.now() - 3 * 3600_000),
+    },
+  ])
+
+  await seedSubmissions(db, ids, { thesisId: thesis.id, cleanupId: cleanup.id })
 }
