@@ -29,7 +29,7 @@ async function wipe(db: Db, userIds: string[]) {
       await db.delete(s.taskLink).where(inArray(s.taskLink.taskId, tids))
       await db.delete(s.task).where(inArray(s.task.id, tids))
     }
-    if ("deliverable" in s) {
+    {
       const { wipeSubmissions } = await import("./seed-submissions")
       await wipeSubmissions(db, pids)
     }
@@ -238,16 +238,14 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     .update(s.project)
     .set({ nextTaskNumber: 6 })
     .where(inArray(s.project.id, [cleanup.id]))
-  await db
-    .insert(s.task)
-    .values({
-      projectId: archived.id,
-      number: 1,
-      title: "Submit fair entry",
-      status: "done",
-      completedAt: daysAgo(310),
-      createdById: ids.ADMIN,
-    })
+  await db.insert(s.task).values({
+    projectId: archived.id,
+    number: 1,
+    title: "Submit fair entry",
+    status: "done",
+    completedAt: daysAgo(310),
+    createdById: ids.ADMIN,
+  })
   await db
     .update(s.project)
     .set({ nextTaskNumber: 2 })

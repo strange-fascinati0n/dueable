@@ -22,3 +22,25 @@ export async function acceptConsent(input: { agreed: boolean }): Promise<ActionR
   if (result.ok) redirect("/")
   return result
 }
+
+const SEED_KEYS = ["ADMIN", "STAFF", "MEMBER2", "ADVISER", "NEW"] as const
+
+/**
+ * Dev-only quick sign-in as a seeded test user. The password never leaves the server.
+ * Refused unless DEV_PASSWORD_LOGIN is on (which env validation forbids on Vercel).
+ */
+export async function devSignInAs(key: string): Promise<ActionResult> {
+  const result = await runAction(async () => {
+    const { env } = await import("@/env")
+    if (!env.DEV_PASSWORD_LOGIN || process.env.VERCEL) throw new ActionError("Not available.")
+    const k = SEED_KEYS.find((s) => s === key)
+    const email = k ? process.env[`SEED_${k}_EMAIL`] : undefined
+    const password = k ? process.env[`SEED_${k}_PASSWORD`] : undefined
+    if (!email || !password) throw new ActionError("Run pnpm db:seed first.")
+    const { auth } = await import("@/server/auth")
+    const { headers } = await import("next/headers")
+    await auth.api.signInEmail({ body: { email, password }, headers: await headers() })
+  })
+  if (result.ok) redirect("/")
+  return result
+}

@@ -59,15 +59,15 @@ export async function listTasks(
       assigneeImage: user.image,
       createdById: task.createdById,
       checklistDone:
-        sql<number>`(select count(*) from ${taskChecklistItem} where ${taskChecklistItem.taskId} = ${task.id} and ${taskChecklistItem.archivedAt} is null and ${taskChecklistItem.doneAt} is not null)`.mapWith(
+        sql<number>`(select count(*) from task_checklist_item ci where ci.task_id = "task"."id" and ci.archived_at is null and ci.done_at is not null)`.mapWith(
           Number,
         ),
       checklistTotal:
-        sql<number>`(select count(*) from ${taskChecklistItem} where ${taskChecklistItem.taskId} = ${task.id} and ${taskChecklistItem.archivedAt} is null)`.mapWith(
+        sql<number>`(select count(*) from task_checklist_item ci where ci.task_id = "task"."id" and ci.archived_at is null)`.mapWith(
           Number,
         ),
       commentCount:
-        sql<number>`(select count(*) from ${taskComment} where ${taskComment.taskId} = ${task.id} and ${taskComment.archivedAt} is null)`.mapWith(
+        sql<number>`(select count(*) from task_comment tc where tc.task_id = "task"."id" and tc.archived_at is null)`.mapWith(
           Number,
         ),
     })

@@ -130,7 +130,7 @@ export async function listMembers(projectId: string, viewerRole: MemberRole): Pr
       role: projectMember.role,
       joinedAt: projectMember.joinedAt,
       openTasks:
-        sql<number>`(select count(*) from ${task} where ${task.projectId} = ${projectId} and ${task.assigneeId} = ${user.id} and ${task.status} <> 'done' and ${task.archivedAt} is null)`.mapWith(
+        sql<number>`(select count(*) from task t where t.project_id = ${projectId} and t.assignee_id = "user"."id" and t.status <> 'done' and t.archived_at is null)`.mapWith(
           Number,
         ),
     })

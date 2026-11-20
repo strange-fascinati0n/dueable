@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
+import { DevQuickSignIn } from "@/features/auth/components/dev-quick-sign-in"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { env } from "@/env"
 import {
@@ -50,7 +51,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
             </p>
           </CardHeader>
           <CardContent>
-            <DevSignInForm next={next} />
+            <div className="flex flex-col gap-4">
+              {process.env.SEED_ADMIN_EMAIL ? <DevQuickSignIn /> : null}
+              <DevSignInForm next={next} />
+            </div>
           </CardContent>
         </Card>
       ) : null}
