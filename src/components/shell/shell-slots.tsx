@@ -1,12 +1,11 @@
 "use client"
 
-// Slots filled by later features (command bar). Kept empty until built: no controls for unbuilt modules.
+import { CommandBar, SearchButton } from "./command-bar"
 
-export function TopBarSearch(_props: { compact?: boolean }) {
-  void _props
-  return null
+export function TopBarSearch({ compact }: { compact?: boolean }) {
+  return <SearchButton compact={compact} />
 }
 
 export function ShellExtras() {
-  return null
+  return <CommandBar />
 }

@@ -212,12 +212,14 @@ export function NewDeliverableButton({
   projectId,
   people,
   label = "New deliverable",
+  defaultOpen = false,
 }: {
   projectId: string
   people: Assignee[]
   label?: string
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const router = useRouter()
   return (
     <>

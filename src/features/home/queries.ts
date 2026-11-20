@@ -1,0 +1,74 @@
+import { and, desc, eq, isNull, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { db } from "@/server/db"
+import { activity, deliverable, submission, task, user, type MemberRole } from "@/server/db/schema"
+import { type ActivityEntry, canSeeActivity, type HomeTask, type ReviewItem } from "./service"
+
+export async function homeTasks(projectId: string): Promise<HomeTask[]> {
+  return db
+    .select({
+      id: task.id,
+      number: task.number,
+      title: task.title,
+      status: task.status,
+      dueDate: task.dueDate,
+      assigneeId: task.assigneeId,
+    })
+    .from(task)
+    .where(and(eq(task.projectId, projectId), isNull(task.archivedAt)))
+}
+
+/** Submissions waiting for a review (status submitted), oldest first. */
+export async function reviewQueue(projectId: string): Promise<ReviewItem[]> {
+  const rows = await db
+    .select({
+      submissionId: submission.id,
+      deliverableId: deliverable.id,
+      deliverableTitle: deliverable.title,
+      submitterName: user.name,
+      submittedAtMs:
+        sql<number>`(select (extract(epoch from max(sv.submitted_at)) * 1000)::bigint from submission_version sv where sv.submission_id = "submission"."id")`.mapWith(
+          Number,
+        ),
+    })
+    .from(submission)
+    .innerJoin(deliverable, eq(deliverable.id, submission.deliverableId))
+    .innerJoin(user, eq(user.id, submission.submitterId))
+    .where(
+      and(
+        eq(deliverable.projectId, projectId),
+        isNull(deliverable.archivedAt),
+        eq(submission.status, "submitted"),
+      ),
+    )
+  return rows
+    .map((r) => ({ ...r, submittedAt: new Date(r.submittedAtMs) }))
+    .sort((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime())
+}
+
+const actor = alias(user, "actor")
+const subject = alias(user, "subject")
+
+export async function recentActivity(
+  projectId: string,
+  viewer: { id: string; role: MemberRole },
+  limit = 20,
+): Promise<ActivityEntry[]> {
+  const rows = await db
+    .select({
+      id: activity.id,
+      type: activity.type,
+      actorName: actor.name,
+      subjectName: subject.name,
+      subjectUserId: activity.subjectUserId,
+      payload: activity.payload,
+      createdAt: activity.createdAt,
+    })
+    .from(activity)
+    .innerJoin(actor, eq(actor.id, activity.actorId))
+    .leftJoin(subject, eq(subject.id, activity.subjectUserId))
+    .where(eq(activity.projectId, projectId))
+    .orderBy(desc(activity.createdAt))
+    .limit(limit * 3)
+  return rows.filter((r) => canSeeActivity(r, viewer)).slice(0, limit)
+}

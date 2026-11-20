@@ -107,13 +107,13 @@ export function TasksView({
     (state, m: { id: string; status: TaskStatus }) =>
       state.map((t) => (t.id === m.id ? { ...t, status: m.status } : t)),
   )
-  const [newTask, setNewTask] = useState<{ open: boolean; status: TaskStatus }>({
-    open: false,
+  const canCreate = !readOnly && canCreateTask(viewer.role)
+  const [newTask, setNewTask] = useState<{ open: boolean; status: TaskStatus }>(() => ({
+    open: canCreate && sp.get("new") === "1",
     status: "todo",
-  })
+  }))
   const [mobileStatus, setMobileStatus] = useState<TaskStatus>("todo")
   const [moveFor, setMoveFor] = useState<TaskCard | null>(null)
-  const canCreate = !readOnly && canCreateTask(viewer.role)
 
   const openTask = (n: number) => set({ task: String(n) })
 
@@ -268,7 +268,10 @@ export function TasksView({
           projectId={projectId}
           open={newTask.open}
           status={newTask.status}
-          onOpenChange={(open) => setNewTask((s) => ({ ...s, open }))}
+          onOpenChange={(open) => {
+            setNewTask((s) => ({ ...s, open }))
+            if (!open && sp.get("new")) set({ new: null })
+          }}
           members={members}
           viewer={viewer}
         />
@@ -315,7 +318,10 @@ export function TasksView({
         projectId={projectId}
         open={newTask.open}
         status={newTask.status}
-        onOpenChange={(open) => setNewTask((s) => ({ ...s, open }))}
+        onOpenChange={(open) => {
+          setNewTask((s) => ({ ...s, open }))
+          if (!open && sp.get("new")) set({ new: null })
+        }}
         members={members}
         viewer={viewer}
       />

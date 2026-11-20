@@ -96,7 +96,7 @@ export default async function SubmissionsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-display">{showArchived ? "Archived deliverables" : "Submissions"}</h1>
         {canCreate && !showArchived ? (
-          <NewDeliverableButton projectId={id} people={people} />
+          <NewDeliverableButton projectId={id} people={people} defaultOpen={sp.new === "1"} />
         ) : null}
       </div>
 

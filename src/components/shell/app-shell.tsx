@@ -47,10 +47,10 @@ export function AppShell({
                   <Logo />
                 </Link>
               )}
-              <div className={cn("hidden flex-1 md:flex", !hasProject && "md:hidden")}>
+              <div className="hidden flex-1 md:flex">
                 <TopBarSearch />
               </div>
-              <div className={cn("md:hidden", !hasProject && "hidden")}>
+              <div className="md:hidden">
                 <TopBarSearch compact />
               </div>
               <ProfileMenu user={data.user} />
