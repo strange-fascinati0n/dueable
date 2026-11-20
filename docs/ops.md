@@ -76,6 +76,36 @@ Load bootstrap creds inside the command: `set -a; . ~/.config/webapp-bootstrap/c
 - **Google Cloud:** sign-in (openid/email/profile) is free. Billing account is "Paid" since 2026-11-20 (accidental
   upgrade); no billable services are used. Recommended: a $1 budget alert.
 
-## Deploy, rollback, launch
+## Deploy (see CLAUDE.md "Ship")
 
-Filled in Phase 7.
+- **Default until launch: straight to production.** `pnpm verify` → `git push origin HEAD:main` → Vercel builds
+  in `sin1`, running `pnpm db:migrate:deploy && pnpm build` (production migrates during the build). Poll
+  `vercel ls --prod`, then `curl https://dueable.vercel.app/api/health`.
+- **Preview path** (on request, or for data-changing migrations, auth, money, env vars, infra): push the branch;
+  the preview build migrates the shared Neon `preview` branch; check with `vercel curl <url>/api/health`.
+- CI (GitHub Actions) runs lint, typecheck, tests and build with `SKIP_ENV_VALIDATION=1`; deploys don't wait.
+
+## Roll back
+
+Vercel → Deployments → previous production deployment → **Instant Rollback** (or `vercel rollback`). Old code
+keeps working on the newer schema because migrations are additive only. Then fix forward.
+
+## At launch (before contest judging)
+
+1. Wipe production test data (owner decision: a reviewed one-off on the production branch, or reset the Neon
+   `main` branch) and empty the `dueable-files` bucket.
+2. Switch the default ship path to **preview first** in CLAUDE.md.
+3. Check the Privacy Notice against RA 10173.
+
+## Dev database and seed
+
+- `pnpm db:migrate` / `pnpm db:seed` only run against the Neon `dev` branch (guard: `DEV_DATABASE_ENDPOINT`).
+- The seed creates 5 test users (passwords in `.env.local` as `SEED_*`), 4 projects, tasks in every state and
+  deliverables with real sample files (PDF, PNG, DOCX) in `dueable-files-dev`. The local dev sign-in card lists
+  the seeded users as one-click buttons.
+
+## Later (via Ops prompts)
+
+Backups and restore; custom domain; Vercel Pro only if Dueable becomes commercial (Hobby is non-commercial);
+Neon compute/storage limits; pruning preview data; Google sensitive-scope verification (start before Meetings);
+moving off Vercel if ever needed.

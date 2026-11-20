@@ -8,15 +8,19 @@
 - [x] Phase 3 · Provision (GitHub, Vercel, Neon, R2, Google OAuth, env vars) (2026-11-20)
 - [x] Phase 4 · Foundations (env, DB, auth, permissions, storage, health, formats, shell, seed) (2026-11-20; migration 0000 auth tables)
 - [x] Phase 5 · First deploy (2026-11-20; https://dueable.vercel.app, health ok, owner signed in as admin)
-- [ ] Phase 6 · MVP
+- [x] Phase 6 · MVP (built 2026-11-21)
   - [x] 1. Projects & members
   - [x] 2. Tasks
   - [x] 3. Submission hub
   - [x] 4. Home dashboard + command bar
-  - [ ] Look check · ship
-- [ ] Phase 7 · Wrap-up
+  - [x] Look check (2026-11-21) · ship
+- [x] Phase 7 · Wrap-up docs (2026-11-21)
 
 Shipped log (one line each: what, date live, migrations, owner to-dos):
+
+- MVP (Projects & members, Tasks, Submission hub, Home + command bar) · ships on owner's push OK · migrations
+  0001–0003 (additive) · to-dos: check Privacy Notice against RA 10173; test Member/Adviser with a second Google
+  account.
 
 ## Brief
 

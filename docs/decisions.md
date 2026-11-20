@@ -32,3 +32,6 @@ Newest last. Format: `- **<n> · <topic>** (<source>): <value>`
 - **28 · Preview auth URL** (default): `BETTER_AUTH_URL` is set for production and development only; previews use `https://$VERCEL_URL`, and Google sign-in goes through production via `oAuthProxy`.
 - **29 · Dev quick sign-in** (default): the dev-only "Dev sign-in" card also lists the seeded test users as one-click buttons; the server reads their passwords from `.env.local`, so they never pass through the browser or chat. Same flag as the password form (`DEV_PASSWORD_LOGIN`, refused on Vercel).
 - **30 · Leaving a project** (default): leaving (like being removed) unassigns that person's tasks; changing someone to Adviser also unassigns their tasks, since Advisers can't hold tasks.
+- **31 · Archived deliverables** (default): Leaders/Advisers reach them via an "Archived" link under Submissions; Members only see deliverables assigned to them.
+- **32 · Assigned Leaders** (default): a Leader picked under "Selected people" submits from their own row in the people list.
+- **33 · Task panel** (default): a modal side sheet (board dimmed behind it); due-date inputs use the browser native format.
