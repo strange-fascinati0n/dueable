@@ -28,3 +28,5 @@ Newest last. Format: `- **<n> · <topic>** (<source>): <value>`
 - **24 · Archived project** (default): every write action checks `archivedAt` server-side, including comments and subtasks; only Leader "Restore" is allowed.
 - **25 · Storage cap** (default): computed as the sum of `submission_version.fileSize` in the database (no bucket listing).
 - **26 · Join rate limit** (default): counted from a `join_attempt` log table (10 per user per 10 min); Better Auth's DB rate limiter covers sign-in.
+- **27 · Preview database** (default): Vercel's Neon connection would not allow a branch per preview (option disabled), so the integration is Production-only and all previews share one Neon `preview` branch (env vars added by hand). Previews never touch the production database.
+- **28 · Preview auth URL** (default): `BETTER_AUTH_URL` is set for production and development only; previews use `https://$VERCEL_URL`, and Google sign-in goes through production via `oAuthProxy`.

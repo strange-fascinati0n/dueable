@@ -5,7 +5,7 @@
 - [x] Phase 0 · Preflight (2026-11-20)
 - [x] Phase 1 · Plan approved (2026-11-20)
 - [x] Phase 2 · Scaffold, gates, agent files (2026-11-20)
-- [ ] Phase 3 · Provision (GitHub, Vercel, Neon, R2, Google OAuth, env vars)
+- [x] Phase 3 · Provision (GitHub, Vercel, Neon, R2, Google OAuth, env vars) (2026-11-20)
 - [ ] Phase 4 · Foundations (env, DB, auth, permissions, storage, health, formats, shell, seed)
 - [ ] Phase 5 · First deploy
 - [ ] Phase 6 · MVP
