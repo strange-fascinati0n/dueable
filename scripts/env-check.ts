@@ -1,7 +1,7 @@
 // Prints which env vars are set or missing. Never prints values.
-import { loadEnvConfig } from "@next/env"
+import { loadLocalEnv } from "./load-env"
 
-loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error })
+loadLocalEnv()
 
 const required = [
   "DATABASE_URL",

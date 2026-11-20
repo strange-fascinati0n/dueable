@@ -1,0 +1,87 @@
+import { betterAuth } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { nextCookies } from "better-auth/next-js"
+import { admin } from "better-auth/plugins/admin"
+import { oAuthProxy } from "better-auth/plugins/oauth-proxy"
+import { eq } from "drizzle-orm"
+import { env } from "@/env"
+import { authBaseUrl, productionUrl, roleAfterSignIn, roleForEmail } from "./auth-rules"
+import { db } from "./db"
+import * as schema from "./db/schema"
+
+const baseURL = authBaseUrl(env)
+const prodURL = productionUrl(env)
+
+export const BANNED_MESSAGE = "This account has been turned off. Contact the Dueable team."
+
+export const auth = betterAuth({
+  appName: "Dueable",
+  baseURL,
+  secret: env.BETTER_AUTH_SECRET,
+  trustedOrigins: [baseURL, prodURL, "http://localhost:3000"],
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  advanced: {
+    database: { generateId: "uuid" },
+  },
+  user: {
+    additionalFields: {
+      consentedAt: { type: "date", required: false, input: false },
+      lastProjectId: { type: "string", required: false, input: false },
+    },
+  },
+  emailAndPassword: {
+    // Dev-only: seeded test users. Sign-up by password is always off.
+    enabled: env.DEV_PASSWORD_LOGIN,
+    disableSignUp: true,
+  },
+  socialProviders: {
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      prompt: "select_account",
+      scope: ["openid", "email", "profile"],
+    },
+  },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 60,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({
+          data: { ...user, role: roleForEmail(user.email, env.ADMIN_EMAILS) },
+        }),
+      },
+    },
+    session: {
+      create: {
+        // Re-check ADMIN_EMAILS on every sign-in so admins can be added later via env (promote only).
+        after: async (session) => {
+          const [u] = await db
+            .select({ email: schema.user.email, role: schema.user.role })
+            .from(schema.user)
+            .where(eq(schema.user.id, session.userId))
+          if (!u) return
+          const role = roleAfterSignIn(u.role, u.email, env.ADMIN_EMAILS)
+          if (u.role !== role) {
+            await db.update(schema.user).set({ role }).where(eq(schema.user.id, session.userId))
+          }
+        },
+      },
+    },
+  },
+  plugins: [
+    admin({
+      defaultRole: "user",
+      adminRoles: ["admin"],
+      bannedUserMessage: BANNED_MESSAGE,
+    }),
+    oAuthProxy({ productionURL: prodURL, currentURL: baseURL }),
+    nextCookies(),
+  ],
+})
+
+export type Session = typeof auth.$Infer.Session

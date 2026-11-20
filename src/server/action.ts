@@ -1,0 +1,33 @@
+import { unstable_rethrow } from "next/navigation"
+
+/** A friendly, user-facing error from a server action. */
+export class ActionError extends Error {
+  constructor(
+    message: string,
+    public redirectTo?: string,
+  ) {
+    super(message)
+    this.name = "ActionError"
+  }
+}
+
+export type ActionResult<T = void> =
+  { ok: true; data: T } | { ok: false; error: string; redirectTo?: string }
+
+export const GENERIC_ERROR = "Something went wrong. Please try again."
+
+/**
+ * Run a server action body and turn known errors into a result. Logs only the error class/code,
+ * never messages that could contain personal data.
+ */
+export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await fn() }
+  } catch (e) {
+    unstable_rethrow(e)
+    if (e instanceof ActionError) return { ok: false, error: e.message, redirectTo: e.redirectTo }
+    const code = (e as { code?: string })?.code
+    console.error("[action] failed", e instanceof Error ? e.name : "unknown", code ?? "")
+    return { ok: false, error: GENERIC_ERROR }
+  }
+}

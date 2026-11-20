@@ -7,7 +7,7 @@ Newest last. Format: `- **<n> · <topic>** (<source>): <value>`
 - **3 · Users** (owner, recommended): public; anyone with a Google account can sign up and create or join projects.
 - **4 · Sign-in** (owner, recommended): Google only (openid, email, profile; consent screen "In production"); dev-only email+password for seeded test users.
 - **5 · Roles** (owner, recommended): global `admin` (via `ADMIN_EMAILS`) / `user`; per project Leader (one or more), Member, Adviser.
-- **6 · Admins** (owner): `ADMIN_EMAILS` is a comma-separated list, first = Privacy Notice contact. Re-applied on every sign-in, so adding an email later (env var + redeploy) promotes that account next time it signs in; removing demotes it.
+- **6 · Admins** (owner): `ADMIN_EMAILS` is a comma-separated list, first = Privacy Notice contact. Checked on sign-up and on every sign-in, promote-only: adding an email later (env var + redeploy) makes that account admin next time it signs in. Removing an admin is done deliberately (DB/admin), not automatically.
 - **7 · Uploads** (owner, recommended): PDF, DOCX, PPTX, XLSX, PNG, JPG, WEBP ≤ 25 MB, private bucket, or a Drive link; app-wide stop at 8 GB stored.
 - **8 · Privacy (minors)** (owner, recommended): privacy section, consent screen, notice flagged for RA 10173 check.
 - **9 · MVP scope** (owner, recommended): Projects & members, Tasks, Submission hub, Home + command bar.

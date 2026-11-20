@@ -24,3 +24,6 @@ Docs first: check the installed version's docs (`node_modules/next/dist/docs/`, 
   unless needed.
 - pnpm 12 blocks dependency build scripts; allow them in `pnpm-workspace.yaml` (`allowBuilds`).
 - Zod 4: `z.email()`, `z.url()`, `z.uuid()` are top-level; `.error.issues` not `.errors`.
+- shadcn button/input were made taller on touch screens (`pointer-coarse:h-11`) for 44 px targets; re-apply after re-adding them with the CLI.
+- `pg` warns about `sslmode=require` semantics changing; harmless with Neon URLs (TLS still on).
+- Node 24 `process.loadEnvFile` loads `.env.local` in scripts (`scripts/load-env.ts`); `@next/env` is not a direct dependency.

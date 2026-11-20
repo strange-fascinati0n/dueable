@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest"
+import { ACTIONS, can, canGlobal, canSeeEmails, WRITE_ACTIONS, type Action } from "./permissions"
+
+// Expected table: role → actions allowed. Every action not listed is denied.
+const expected: Record<"leader" | "member" | "adviser", Action[]> = {
+  leader: [...ACTIONS],
+  member: [
+    "project.view",
+    "project.leave",
+    "member.view",
+    "task.view",
+    "task.create",
+    "task.editOwn",
+    "task.comment",
+    "deliverable.view",
+    "submission.submitOwn",
+  ],
+  adviser: [
+    "project.view",
+    "project.leave",
+    "member.view",
+    "member.viewEmail",
+    "task.view",
+    "task.comment",
+    "deliverable.view",
+    "deliverable.viewAll",
+    "submission.viewAll",
+    "submission.review",
+    "activity.viewReviews",
+  ],
+}
+
+describe("project role × action table", () => {
+  for (const role of ["leader", "member", "adviser"] as const) {
+    for (const action of ACTIONS) {
+      const allowed = expected[role].includes(action)
+      it(`${role} ${allowed ? "can" : "cannot"} ${action}`, () => {
+        expect(can(role, action)).toBe(allowed)
+      })
+    }
+  }
+
+  it("signed out / non-member can do nothing", () => {
+    for (const action of ACTIONS) {
+      expect(can(null, action)).toBe(false)
+      expect(can(undefined, action)).toBe(false)
+    }
+  })
+
+  it("advisers cannot create or edit tasks or deliverables", () => {
+    for (const a of [
+      "task.create",
+      "task.editAny",
+      "task.editOwn",
+      "deliverable.create",
+      "deliverable.edit",
+    ] as const) {
+      expect(can("adviser", a)).toBe(false)
+    }
+  })
+
+  it("only leaders mark tasks done", () => {
+    expect(can("leader", "task.markDone")).toBe(true)
+    expect(can("member", "task.markDone")).toBe(false)
+    expect(can("adviser", "task.markDone")).toBe(false)
+  })
+})
+
+describe("global admin row", () => {
+  it("only admin can manage users", () => {
+    expect(canGlobal("admin", "admin.users")).toBe(true)
+    expect(canGlobal("user", "admin.users")).toBe(false)
+    expect(canGlobal(null, "admin.users")).toBe(false)
+  })
+})
+
+describe("who sees emails", () => {
+  it("leaders and advisers only", () => {
+    expect(canSeeEmails("leader")).toBe(true)
+    expect(canSeeEmails("adviser")).toBe(true)
+    expect(canSeeEmails("member")).toBe(false)
+    expect(canSeeEmails(null)).toBe(false)
+  })
+})
+
+describe("write actions", () => {
+  it("views are not writes; edits are", () => {
+    expect(WRITE_ACTIONS.has("task.view")).toBe(false)
+    expect(WRITE_ACTIONS.has("submission.viewAll")).toBe(false)
+    expect(WRITE_ACTIONS.has("task.comment")).toBe(true)
+    expect(WRITE_ACTIONS.has("submission.review")).toBe(true)
+  })
+})

@@ -19,7 +19,7 @@
     "db:studio": "tsx scripts/check-dev-db.ts && drizzle-kit studio",
     "db:migrate": "tsx scripts/check-dev-db.ts && drizzle-kit migrate",
     "db:migrate:deploy": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts",
+    "db:seed": "tsx --tsconfig tsconfig.json scripts/seed.ts",
     "env:check": "tsx scripts/env-check.ts",
     "format": "prettier --write .",
     "prepare": "husky"
