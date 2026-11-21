@@ -14,7 +14,7 @@ import {
   type Viewer,
 } from "../service"
 
-export type ChipVariant = "compact" | "full"
+export type ChipVariant = "compact" | "full" | "stacked"
 
 function itemHref(projectId: string, item: CalItem) {
   return item.kind === "task"
@@ -71,33 +71,68 @@ export function ChipFace({
   }
   const lock = item.kind === "task" ? taskLockNote(viewer, item) : null
 
-  const body = (
+  const stacked = variant === "stacked"
+  const title = (
+    <span
+      className={cn(
+        "min-w-0 flex-1",
+        variant === "compact" ? "truncate" : "line-clamp-2 break-words",
+        item.kind === "task" && item.status === "done" && "line-through",
+      )}
+    >
+      {item.title}
+    </span>
+  )
+  const number =
+    item.kind === "task" ? (
+      <span className="tabular shrink-0 opacity-75">#{item.number}</span>
+    ) : full || stacked ? (
+      <span className="tabular shrink-0 opacity-80">{deadlineTime(item.dueAt)}</span>
+    ) : null
+  const srText = (
     <>
-      {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
-      {item.kind === "task" ? (
-        <span className="tabular shrink-0 opacity-75">#{item.number}</span>
-      ) : null}
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate",
-          item.kind === "task" && item.status === "done" && "line-through",
-        )}
-      >
-        {item.title}
-      </span>
       {status ? <span className="sr-only">, {status}</span> : null}
       {lock ? <span className="sr-only">. {lock}</span> : null}
-      {full && item.kind === "deliverable" ? (
-        <span className="tabular shrink-0 text-xs opacity-80">{deadlineTime(item.dueAt)}</span>
-      ) : null}
     </>
   )
+  // Week view: title on top (2 lines), "#6"/time + priority + avatar underneath.
+  const body = stacked ? (
+    <span className="flex min-w-0 flex-1 items-start gap-1.5">
+      {Icon ? <Icon className="mt-px size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
+      {title}
+      {srText}
+    </span>
+  ) : (
+    <>
+      {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
+      {item.kind === "task" ? number : null}
+      {title}
+      {srText}
+      {item.kind === "deliverable" ? number : null}
+    </>
+  )
+  const meta =
+    item.kind === "task" ? (
+      <span className={cn("relative z-10 flex shrink-0 items-center gap-1", stacked && "w-full")}>
+        {stacked ? <span className="mr-auto">{number}</span> : null}
+        <PriorityDot priority={item.priority} />
+        {full || stacked ? (
+          <AssigneeAvatar name={item.assigneeName} image={item.assigneeImage} />
+        ) : null}
+      </span>
+    ) : stacked ? (
+      <span className="flex items-center">{number}</span>
+    ) : null
 
   return (
     <div
       className={cn(
-        "relative flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium",
-        full ? "min-h-9 py-1 pointer-coarse:min-h-11" : "h-6 pointer-coarse:h-7",
+        "relative flex min-w-0 rounded-md px-1.5 text-xs font-medium",
+        stacked
+          ? "flex-col gap-1 py-1.5"
+          : full
+            ? "min-h-9 items-center gap-1.5 py-1 pointer-coarse:min-h-11"
+            : "h-6 items-center gap-1.5 pointer-coarse:h-7",
         tone,
         dragging && "opacity-50",
         overlay && "rotate-1 shadow-overlay",
@@ -114,12 +149,7 @@ export function ChipFace({
           {body}
         </Link>
       )}
-      {item.kind === "task" ? (
-        <span className="relative z-10 flex shrink-0 items-center gap-1">
-          <PriorityDot priority={item.priority} />
-          {full ? <AssigneeAvatar name={item.assigneeName} image={item.assigneeImage} /> : null}
-        </span>
-      ) : null}
+      {meta}
     </div>
   )
 }

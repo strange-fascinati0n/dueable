@@ -22,6 +22,7 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 import { RolePill } from "@/components/role-pill"
 import { Button } from "@/components/ui/button"
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -117,110 +118,117 @@ export function CommandBar() {
       description="Go to a page, run an action or find a task"
       className={cn("max-sm:top-0 max-sm:h-dvh max-sm:max-w-full max-sm:rounded-none!")}
     >
-      <CommandInput placeholder="Search…" value={q} onValueChange={setQ} />
-      <CommandList className="max-sm:max-h-none max-sm:flex-1">
-        <CommandEmpty>No results for &ldquo;{query}&rdquo;.</CommandEmpty>
-        {base ? (
-          <CommandGroup heading="Go to">
-            <CommandItem onSelect={() => go(base)}>
-              <Home aria-hidden /> Home
-            </CommandItem>
-            <CommandItem onSelect={() => go(`${base}/tasks`)}>
-              <LayoutList aria-hidden /> Tasks
-            </CommandItem>
-            <CommandItem onSelect={() => go(`${base}/calendar`)}>
-              <CalendarDays aria-hidden /> Calendar
-            </CommandItem>
-            <CommandItem onSelect={() => go(`${base}/submissions`)}>
-              <ClipboardCheck aria-hidden /> Submissions
-            </CommandItem>
-            <CommandItem onSelect={() => go(`${base}/members`)}>
-              <Users aria-hidden /> Members
-            </CommandItem>
-            {role === "leader" ? (
-              <CommandItem onSelect={() => go(`${base}/settings`)}>
-                <Settings aria-hidden /> Settings
+      {/* cmdk needs its <Command> root around the input and list. */}
+      <Command className="max-sm:h-full">
+        <CommandInput placeholder="Search…" value={q} onValueChange={setQ} />
+        <CommandList className="max-sm:max-h-none max-sm:flex-1">
+          <CommandEmpty>No results for &ldquo;{query}&rdquo;.</CommandEmpty>
+          {base ? (
+            <CommandGroup heading="Go to">
+              <CommandItem onSelect={() => go(base)}>
+                <Home aria-hidden /> Home
+              </CommandItem>
+              <CommandItem onSelect={() => go(`${base}/tasks`)}>
+                <LayoutList aria-hidden /> Tasks
+              </CommandItem>
+              <CommandItem onSelect={() => go(`${base}/calendar`)}>
+                <CalendarDays aria-hidden /> Calendar
+              </CommandItem>
+              <CommandItem onSelect={() => go(`${base}/submissions`)}>
+                <ClipboardCheck aria-hidden /> Submissions
+              </CommandItem>
+              <CommandItem onSelect={() => go(`${base}/members`)}>
+                <Users aria-hidden /> Members
+              </CommandItem>
+              {role === "leader" ? (
+                <CommandItem onSelect={() => go(`${base}/settings`)}>
+                  <Settings aria-hidden /> Settings
+                </CommandItem>
+              ) : null}
+              <CommandItem onSelect={() => go("/projects")}>
+                <FolderOpen aria-hidden /> Your projects
+              </CommandItem>
+            </CommandGroup>
+          ) : null}
+          <CommandGroup heading="Actions">
+            {base && writable && (role === "leader" || role === "member") ? (
+              <CommandItem onSelect={() => go(`${base}/tasks?new=1`)}>
+                <Plus aria-hidden /> New task
               </CommandItem>
             ) : null}
-            <CommandItem onSelect={() => go("/projects")}>
-              <FolderOpen aria-hidden /> Your projects
-            </CommandItem>
-          </CommandGroup>
-        ) : null}
-        <CommandGroup heading="Actions">
-          {base && writable && (role === "leader" || role === "member") ? (
-            <CommandItem onSelect={() => go(`${base}/tasks?new=1`)}>
-              <Plus aria-hidden /> New task
-            </CommandItem>
-          ) : null}
-          {base && writable && role === "leader" ? (
-            <CommandItem onSelect={() => go(`${base}/submissions?new=1`)}>
-              <Plus aria-hidden /> New deliverable
-            </CommandItem>
-          ) : null}
-          {base && writable && role === "leader" ? (
-            <CommandItem onSelect={() => go(`${base}/calendar?view=timeline&new=phase`)}>
-              <GanttChart aria-hidden /> Add phase
-            </CommandItem>
-          ) : null}
-          <CommandItem
-            onSelect={() => {
-              setOpen(false)
-              setJoinOpen(true)
-            }}
-          >
-            <LogIn aria-hidden /> Join with code
-          </CommandItem>
-          <CommandItem
-            onSelect={() => {
-              setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              setOpen(false)
-            }}
-          >
-            <SunMoon aria-hidden /> Switch theme
-          </CommandItem>
-        </CommandGroup>
-        {base && shown.tasks.length ? (
-          <CommandGroup heading="Tasks">
-            {shown.tasks.map((t) => (
-              <CommandItem
-                key={t.number}
-                value={`task ${t.number} ${t.title}`}
-                onSelect={() => go(`${base}/tasks?task=${t.number}`)}
-              >
-                <ListTodo aria-hidden />
-                <span className="tabular text-muted-foreground">#{t.number}</span>
-                <span className="truncate">{t.title}</span>
+            {base && writable && role === "leader" ? (
+              <CommandItem onSelect={() => go(`${base}/submissions?new=1`)}>
+                <Plus aria-hidden /> New deliverable
               </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-        {base && shown.deliverables.length ? (
-          <CommandGroup heading="Deliverables">
-            {shown.deliverables.map((d) => (
-              <CommandItem
-                key={d.id}
-                value={`deliverable ${d.title}`}
-                onSelect={() => go(`${base}/submissions/${d.id}`)}
-              >
-                <Flag aria-hidden />
-                <span className="truncate">{d.title}</span>
+            ) : null}
+            {base && writable && role === "leader" ? (
+              <CommandItem onSelect={() => go(`${base}/calendar?view=timeline&new=phase`)}>
+                <GanttChart aria-hidden /> Add phase
               </CommandItem>
-            ))}
+            ) : null}
+            <CommandItem
+              onSelect={() => {
+                setOpen(false)
+                setJoinOpen(true)
+              }}
+            >
+              <LogIn aria-hidden /> Join with code
+            </CommandItem>
+            <CommandItem
+              onSelect={() => {
+                setTheme(resolvedTheme === "dark" ? "light" : "dark")
+                setOpen(false)
+              }}
+            >
+              <SunMoon aria-hidden /> Switch theme
+            </CommandItem>
           </CommandGroup>
-        ) : null}
-        {projects.length ? (
-          <CommandGroup heading="Projects">
-            {projects.map((p) => (
-              <CommandItem key={p.id} value={`project ${p.name}`} onSelect={() => go(`/p/${p.id}`)}>
-                <FolderOpen aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                <RolePill role={p.role} />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-      </CommandList>
+          {base && shown.tasks.length ? (
+            <CommandGroup heading="Tasks">
+              {shown.tasks.map((t) => (
+                <CommandItem
+                  key={t.number}
+                  value={`task ${t.number} ${t.title}`}
+                  onSelect={() => go(`${base}/tasks?task=${t.number}`)}
+                >
+                  <ListTodo aria-hidden />
+                  <span className="tabular text-muted-foreground">#{t.number}</span>
+                  <span className="truncate">{t.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {base && shown.deliverables.length ? (
+            <CommandGroup heading="Deliverables">
+              {shown.deliverables.map((d) => (
+                <CommandItem
+                  key={d.id}
+                  value={`deliverable ${d.title}`}
+                  onSelect={() => go(`${base}/submissions/${d.id}`)}
+                >
+                  <Flag aria-hidden />
+                  <span className="truncate">{d.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {projects.length ? (
+            <CommandGroup heading="Projects">
+              {projects.map((p) => (
+                <CommandItem
+                  key={p.id}
+                  value={`project ${p.name}`}
+                  onSelect={() => go(`/p/${p.id}`)}
+                >
+                  <FolderOpen aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  <RolePill role={p.role} />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+        </CommandList>
+      </Command>
     </CommandDialog>
   )
 }

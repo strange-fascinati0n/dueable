@@ -366,7 +366,7 @@ export function CalendarView({
               ) : (
                 <MonthGrid days={month} {...gridProps} />
               )}
-              <DragOverlay>
+              <DragOverlay dropAnimation={null}>
                 {active ? (
                   <ChipFace
                     item={active}
@@ -374,7 +374,7 @@ export function CalendarView({
                     viewer={viewer}
                     today={today}
                     now={now}
-                    variant={view === "week" ? "full" : "compact"}
+                    variant={view === "week" ? "stacked" : "compact"}
                     overlay
                   />
                 ) : null}

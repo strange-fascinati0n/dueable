@@ -13,7 +13,7 @@ import {
 import { CircleCheck, Circle, Contrast, Diamond, Flag, Plus } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react"
+import { useCallback, useMemo, useOptimistic, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/empty-state"
 import { StatusPill, type Tone } from "@/components/status-pill"
@@ -260,10 +260,25 @@ function Chart({
       behavior: smooth ? "smooth" : "auto",
     })
   }
-  useEffect(() => {
-    scrollToToday(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Scroll to today once the chart has a width (it is display:none on phones). A callback ref
+  // (not an effect) so it also runs when the node is (re)attached.
+  const todayLeft = todayX + NAME_W
+  const attachScroller = useCallback(
+    (el: HTMLDivElement | null) => {
+      scroller.current = el
+      if (!el) return
+      let done = false
+      const ro = new ResizeObserver(() => {
+        if (done || el.clientWidth === 0) return
+        done = true
+        el.scrollLeft = Math.max(0, todayLeft - el.clientWidth / 3)
+        ro.disconnect()
+      })
+      ro.observe(el)
+      return () => ro.disconnect()
+    },
+    [todayLeft],
+  )
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -296,7 +311,16 @@ function Chart({
   const gridBg = {
     backgroundImage: `repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px ${7 * DAY_W}px)`,
   }
-  const visibleDeadlines = deadlines.filter((d) => d.day >= range.start && d.day <= range.end)
+  // Each flag label may use the space up to the next flag (icon only when crowded).
+  const flagX = (day: string) => daysBetween(range.start, day) * DAY_W + 4
+  const visibleDeadlines = deadlines
+    .filter((d) => d.day >= range.start && d.day <= range.end)
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())
+    .map((d, i, all) => {
+      const next = all[i + 1]
+      const room = next ? flagX(next.day) - flagX(d.day) - 4 : 144
+      return { ...d, x: flagX(d.day), maxW: Math.max(16, Math.min(144, room)) }
+    })
 
   return (
     <div className="hidden flex-col gap-3 md:flex">
@@ -317,7 +341,7 @@ function Chart({
         onDragCancel={() => setDrag(null)}
       >
         <div
-          ref={scroller}
+          ref={attachScroller}
           className="overflow-x-auto rounded-xl border bg-card shadow-card"
           tabIndex={0}
           aria-label="Timeline, scroll sideways"
@@ -350,8 +374,8 @@ function Chart({
                   key={d.id}
                   href={`/p/${projectId}/submissions/${d.id}`}
                   title={`${d.title} · ${formatShortDate(d.day, now)}`}
-                  className="absolute top-2 flex h-6 max-w-36 items-center gap-1 rounded-sm pr-1 text-xs font-medium text-primary hover:underline"
-                  style={{ left: daysBetween(range.start, d.day) * DAY_W + 4 }}
+                  className="absolute top-2 flex h-6 items-center gap-1 overflow-hidden rounded-sm text-xs font-medium text-primary hover:underline"
+                  style={{ left: d.x, maxWidth: d.maxW }}
                 >
                   <Flag className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate">{d.title}</span>
@@ -451,7 +475,7 @@ function Row({
   return (
     <div className={cn("flex", className)}>
       <div
-        className="sticky left-0 z-10 flex shrink-0 items-center border-r bg-card px-3 text-sm font-medium"
+        className="sticky left-0 z-30 flex shrink-0 items-center border-r bg-card px-3 text-sm font-medium"
         style={{ width: NAME_W }}
       >
         {label}

@@ -31,7 +31,7 @@ export function WeekGrid({ days, ...p }: GridProps & { days: GridDay[] }) {
                 viewer={p.viewer}
                 today={p.today}
                 now={p.now}
-                variant="full"
+                variant="stacked"
                 enabled={p.canDrag(it)}
               />
             ))}
