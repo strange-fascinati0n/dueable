@@ -59,6 +59,13 @@ describe("project role × action table", () => {
     }
   })
 
+  it("only leaders edit the timeline (phases & milestones)", () => {
+    expect(can("leader", "timeline.edit")).toBe(true)
+    expect(can("member", "timeline.edit")).toBe(false)
+    expect(can("adviser", "timeline.edit")).toBe(false)
+    expect(WRITE_ACTIONS.has("timeline.edit")).toBe(true)
+  })
+
   it("only leaders mark tasks done", () => {
     expect(can("leader", "task.markDone")).toBe(true)
     expect(can("member", "task.markDone")).toBe(false)

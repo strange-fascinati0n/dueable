@@ -79,6 +79,7 @@ export type ActivityType =
   | "deliverable_created"
   | "submission_submitted"
   | "submission_reviewed"
+  | "deadline_moved"
 
 export const activity = pgTable(
   "activity",

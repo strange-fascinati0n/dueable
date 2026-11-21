@@ -32,6 +32,8 @@ export const ACTIONS = [
   "deliverable.create",
   "deliverable.edit",
   "deliverable.archive",
+  // timeline (phases & milestones)
+  "timeline.edit",
   "submission.viewAll",
   "submission.review",
   "submission.submitOwn",

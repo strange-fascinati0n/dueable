@@ -266,6 +266,10 @@ export function activityText(e: ActivityEntry): string {
       return p.decision === "approved"
         ? `${e.actorName} approved ${e.subjectName ?? "a"}'s ${p.title}`.replace(" a's", " a")
         : `${e.actorName} asked ${e.subjectName ?? "someone"} to revise ${p.title}`
+    case "deadline_moved":
+      return typeof p.to === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.to)
+        ? `${e.actorName} moved ${p.title} to ${formatShortDate(p.to, e.createdAt)}`
+        : `${e.actorName} moved ${p.title}`
     default:
       return `${e.actorName} made a change`
   }

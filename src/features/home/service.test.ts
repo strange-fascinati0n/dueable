@@ -184,4 +184,19 @@ describe("activity", () => {
       }),
     ).toBe("Ana Reyes moved #12 Survey to In progress")
   })
+  it("deadline moved (visible to everyone; year only when it differs)", () => {
+    const moved = {
+      ...e,
+      type: "deadline_moved" as const,
+      actorName: "Carlo Mendoza",
+      subjectName: null,
+      subjectUserId: null,
+      payload: { title: "Chapter 2 draft", from: "2026-09-17", to: "2026-09-25" },
+    }
+    expect(activityText(moved)).toBe("Carlo Mendoza moved Chapter 2 draft to Sep 25")
+    expect(activityText({ ...moved, payload: { ...moved.payload, to: "2027-01-04" } })).toBe(
+      "Carlo Mendoza moved Chapter 2 draft to Jan 4, 2027",
+    )
+    expect(canSeeActivity(moved, { id: "ben", role: "member" })).toBe(true)
+  })
 })
