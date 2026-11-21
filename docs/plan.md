@@ -21,6 +21,11 @@ Shipped log (one line each: what, date live, migrations, owner to-dos):
 - MVP (Projects & members, Tasks, Submission hub, Home + command bar) · ships on owner's push OK · migrations
   0001–0003 (additive) · to-dos: check Privacy Notice against RA 10173; test Member/Adviser with a second Google
   account.
+- Calendar & timeline (month/week calendar with drag to reschedule + Undo, deadline move with confirm,
+  phone week strip + agenda; phases & milestones timeline with move/resize; nav, More sheet, command bar
+  "Calendar"/"Add phase", Home "Open calendar"; also fixes the command bar crashing on open) · 2026-11-21 ·
+  migration 0004 (additive: `phase`, `milestone`) · to-dos: on production add phases to a real project and
+  try a drag on a tablet (long-press).
 
 ## Brief
 
