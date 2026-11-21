@@ -39,6 +39,11 @@ export const ACTIONS = [
   "submission.submitOwn",
   // activity
   "activity.viewReviews",
+  // insights & peer evaluation
+  "insights.viewAll",
+  "peerReview.manage",
+  "peerReview.rate",
+  "peerReview.viewResults",
 ] as const
 export type Action = (typeof ACTIONS)[number]
 
@@ -54,6 +59,7 @@ const MEMBER: readonly Action[] = [
   "task.comment",
   "deliverable.view",
   "submission.submitOwn",
+  "peerReview.rate",
 ]
 
 const ADVISER: readonly Action[] = [
@@ -68,6 +74,8 @@ const ADVISER: readonly Action[] = [
   "submission.viewAll",
   "submission.review",
   "activity.viewReviews",
+  "insights.viewAll",
+  "peerReview.viewResults",
 ]
 
 const MAP: Record<ProjectRole, ReadonlySet<Action>> = {
@@ -95,7 +103,9 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set(
       a !== "member.viewEmail" &&
       a !== "deliverable.viewAll" &&
       a !== "submission.viewAll" &&
-      a !== "activity.viewReviews",
+      a !== "activity.viewReviews" &&
+      a !== "insights.viewAll" &&
+      a !== "peerReview.viewResults",
   ),
 )
 

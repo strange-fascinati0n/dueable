@@ -14,6 +14,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "task.comment",
     "deliverable.view",
     "submission.submitOwn",
+    "peerReview.rate",
   ],
   adviser: [
     "project.view",
@@ -27,6 +28,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "submission.viewAll",
     "submission.review",
     "activity.viewReviews",
+    "insights.viewAll",
+    "peerReview.viewResults",
   ],
 }
 
@@ -64,6 +67,25 @@ describe("project role × action table", () => {
     expect(can("member", "timeline.edit")).toBe(false)
     expect(can("adviser", "timeline.edit")).toBe(false)
     expect(WRITE_ACTIONS.has("timeline.edit")).toBe(true)
+  })
+
+  it("insights and peer evaluation: who sees all, manages, rates, reads results", () => {
+    expect(["leader", "adviser"].every((r) => can(r as "leader", "insights.viewAll"))).toBe(true)
+    expect(can("member", "insights.viewAll")).toBe(false)
+    expect(can("leader", "peerReview.manage")).toBe(true)
+    expect(can("member", "peerReview.manage")).toBe(false)
+    expect(can("adviser", "peerReview.manage")).toBe(false)
+    expect(can("leader", "peerReview.rate")).toBe(true)
+    expect(can("member", "peerReview.rate")).toBe(true)
+    expect(can("adviser", "peerReview.rate")).toBe(false)
+    expect(can("leader", "peerReview.viewResults")).toBe(true)
+    expect(can("adviser", "peerReview.viewResults")).toBe(true)
+    expect(can("member", "peerReview.viewResults")).toBe(false)
+    // Views stay readable on archived projects; managing and rating are writes.
+    expect(WRITE_ACTIONS.has("insights.viewAll")).toBe(false)
+    expect(WRITE_ACTIONS.has("peerReview.viewResults")).toBe(false)
+    expect(WRITE_ACTIONS.has("peerReview.manage")).toBe(true)
+    expect(WRITE_ACTIONS.has("peerReview.rate")).toBe(true)
   })
 
   it("only leaders mark tasks done", () => {

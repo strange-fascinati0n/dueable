@@ -1,6 +1,6 @@
 "use server"
 
-import { and, count, eq, gte, isNull } from "drizzle-orm"
+import { and, count, eq, gte, isNull, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { recordActivity } from "@/features/activity/record"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
@@ -262,12 +262,18 @@ export async function changeMemberRole(input: {
     }
     await db.transaction(async (tx) => {
       await tx.update(projectMember).set({ role: data.role }).where(eq(projectMember.id, target.id))
-      // Advisers can't hold tasks: unassign their open tasks.
+      // Advisers can't hold tasks: unassign their open tasks (done work stays credited).
       if (data.role === "adviser") {
         await tx
           .update(task)
           .set({ assigneeId: null })
-          .where(and(eq(task.projectId, data.projectId), eq(task.assigneeId, data.userId)))
+          .where(
+            and(
+              eq(task.projectId, data.projectId),
+              eq(task.assigneeId, data.userId),
+              ne(task.status, "done"),
+            ),
+          )
       }
       await recordActivity(
         {
@@ -316,7 +322,13 @@ export async function removeMember(input: {
       await tx
         .update(task)
         .set({ assigneeId: null })
-        .where(and(eq(task.projectId, data.projectId), eq(task.assigneeId, data.userId)))
+        .where(
+          and(
+            eq(task.projectId, data.projectId),
+            eq(task.assigneeId, data.userId),
+            ne(task.status, "done"),
+          ),
+        )
       await recordActivity(
         {
           projectId: data.projectId,
@@ -353,7 +365,13 @@ export async function leaveProject(input: { projectId: string }): Promise<Action
       await tx
         .update(task)
         .set({ assigneeId: null })
-        .where(and(eq(task.projectId, projectId), eq(task.assigneeId, ctx.user.id)))
+        .where(
+          and(
+            eq(task.projectId, projectId),
+            eq(task.assigneeId, ctx.user.id),
+            ne(task.status, "done"),
+          ),
+        )
       await recordActivity({ projectId, actorId: ctx.user.id, type: "member_left" }, tx)
     })
     refresh(projectId)
