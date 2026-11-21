@@ -306,11 +306,11 @@ export function emptyMonthText(day: string) {
 }
 
 /** Inclusive day range to load so month grid, week view and phone agenda all have data. */
-export function loadRange(view: CalView, date: string) {
+export function loadRange(date: string) {
   const grid = monthGrid(date, date)
   const from = [grid[0].day, mondayOf(date)].sort()[0]
   const to = [grid[41].day, addDays(mondayOf(date), 6), addDays(date, AGENDA_DAYS - 1)].sort()[2]
-  return view === "timeline" ? null : { from, to }
+  return { from, to }
 }
 
 // --- Text -------------------------------------------------------------------------------------

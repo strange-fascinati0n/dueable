@@ -1,0 +1,48 @@
+import type { Metadata } from "next"
+import { CalendarView } from "@/features/calendar/components/calendar-view"
+import { calendarDeliverables, calendarTasks } from "@/features/calendar/queries"
+import { loadRange, parseCalendarParams } from "@/features/calendar/service"
+import { manilaToday } from "@/lib/format"
+import { requirePermission } from "@/server/project-access"
+
+export const metadata: Metadata = { title: "Calendar" }
+
+export default async function CalendarPage({
+  params,
+  searchParams,
+}: PageProps<"/p/[id]/calendar">) {
+  const { id } = await params
+  const sp = await searchParams
+  const ctx = await requirePermission(id, "task.view")
+  const now = new Date()
+  const today = manilaToday(now)
+  const { view, date, filters } = parseCalendarParams(sp, today)
+  const viewer = { id: ctx.user.id, role: ctx.role }
+  const readOnly = Boolean(ctx.project.archivedAt)
+  const range = loadRange(date)
+  const [tasks, deliverables] = await Promise.all([
+    view === "timeline" ? Promise.resolve([]) : calendarTasks(id, range.from, range.to),
+    calendarDeliverables(id, viewer),
+  ])
+  const items = [
+    ...tasks,
+    ...(view === "timeline"
+      ? []
+      : deliverables.filter((d) => d.day >= range.from && d.day <= range.to)),
+  ]
+
+  return (
+    <CalendarView
+      projectId={id}
+      items={items}
+      viewer={viewer}
+      readOnly={readOnly}
+      today={today}
+      nowMs={now.getTime()}
+      view={view}
+      date={date}
+      filters={filters}
+      timeline={null}
+    />
+  )
+}
