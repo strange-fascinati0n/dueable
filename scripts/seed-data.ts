@@ -1,5 +1,5 @@
 // Feature seed data (dev only; called by scripts/seed.ts after assertDevDb()).
-import { inArray, or } from "drizzle-orm"
+import { and, eq, inArray, or } from "drizzle-orm"
 import { addDays, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
@@ -29,6 +29,8 @@ async function wipe(db: Db, userIds: string[]) {
       await db.delete(s.taskLink).where(inArray(s.taskLink.taskId, tids))
       await db.delete(s.task).where(inArray(s.task.id, tids))
     }
+    await db.delete(s.milestone).where(inArray(s.milestone.projectId, pids))
+    await db.delete(s.phase).where(inArray(s.phase.projectId, pids))
     {
       const { wipeSubmissions } = await import("./seed-submissions")
       await wipeSubmissions(db, pids)
@@ -162,13 +164,25 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
         status: "done",
         completedAt: daysAgo(3),
         assigneeId: ids.ADMIN,
+        dueDate: addDays(today, -3),
       }),
+      // Same day as #9 (and the "Survey instrument" deadline) → month cell shows "+2 more".
+      t(12, "Encode survey responses (Section A)", {
+        assigneeId: ids.STAFF,
+        dueDate: addDays(today, 5),
+        priority: "high",
+      }),
+      t(13, "Encode survey responses (Section B)", {
+        assigneeId: ids.MEMBER2,
+        dueDate: addDays(today, 5),
+      }),
+      t(14, "Check encoded data for typos", { dueDate: addDays(today, 5), priority: "low" }),
     ])
     .returning({ id: s.task.id, number: s.task.number })
   const byNum = (n: number) => thesisTasks.find((x) => x.number === n)!.id
   await db
     .update(s.project)
-    .set({ nextTaskNumber: 12 })
+    .set({ nextTaskNumber: 15 })
     .where(inArray(s.project.id, [thesis.id]))
 
   await db.insert(s.taskChecklistItem).values([
@@ -294,4 +308,56 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
   ])
 
   await seedSubmissions(db, ids, { thesisId: thesis.id, cleanupId: cleanup.id })
+
+  // --- Timeline: phases & milestones ------------------------------------------------------
+  await db.insert(s.phase).values([
+    {
+      projectId: thesis.id,
+      name: "Proposal",
+      startDate: addDays(today, -50),
+      endDate: addDays(today, -21),
+    },
+    {
+      projectId: thesis.id,
+      name: "Data gathering",
+      startDate: addDays(today, -20),
+      endDate: addDays(today, 9),
+    },
+    {
+      projectId: thesis.id,
+      name: "Writing",
+      startDate: addDays(today, 10),
+      endDate: addDays(today, 40),
+    },
+    {
+      projectId: thesis.id,
+      name: "Defense",
+      startDate: addDays(today, 41),
+      endDate: addDays(today, 60),
+    },
+    {
+      projectId: archived.id,
+      name: "Build exhibit",
+      startDate: addDays(today, -330),
+      endDate: addDays(today, -305),
+    },
+  ])
+  const [slides] = await db
+    .select({ id: s.deliverable.id })
+    .from(s.deliverable)
+    .where(
+      and(
+        eq(s.deliverable.projectId, thesis.id),
+        eq(s.deliverable.title, "Defense slides outline"),
+      ),
+    )
+  await db.insert(s.milestone).values([
+    { projectId: thesis.id, name: "Proposal defense", date: addDays(today, -21) },
+    {
+      projectId: thesis.id,
+      name: "Final defense",
+      date: addDays(today, 60),
+      deliverableId: slides?.id ?? null,
+    },
+  ])
 }
