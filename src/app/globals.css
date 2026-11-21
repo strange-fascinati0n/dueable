@@ -192,3 +192,62 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print (Insights → Print / Save as PDF): page content only, light colours even in dark mode. */
+@media print {
+  .dark {
+    --background: #ffffff;
+    --foreground: #111318;
+    --card: #ffffff;
+    --card-foreground: #111318;
+    --primary: #4f46e5;
+    --muted: #f3f4f6;
+    --muted-foreground: #4b5060;
+    --accent: #f1f1f5;
+    --border: #d4d6dc;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  aside,
+  header.sticky,
+  nav[aria-label="Project"],
+  [data-print="hide"],
+  [data-sonner-toaster],
+  button:not(thead button) {
+    display: none !important;
+  }
+  [data-print="header"] {
+    display: flex !important;
+    margin-bottom: 8px;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .shadow-card {
+    box-shadow: none !important;
+  }
+  [data-print="table"] {
+    overflow: visible !important;
+  }
+  tr,
+  [data-print="card"],
+  [data-print="row"],
+  [data-print="avoid-break"] li {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  details > summary {
+    list-style: none;
+  }
+}
