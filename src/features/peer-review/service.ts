@@ -160,7 +160,7 @@ export type RateeResult = {
  */
 export function buildResults(
   round: { closedAt: Date | null },
-  ratings: RatingRow[],
+  ratings: Omit<RatingRow, "raterId">[],
   people: ResultPerson[],
 ): RateeResult[] | null {
   if (!round.closedAt) return null

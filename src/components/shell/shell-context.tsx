@@ -3,7 +3,14 @@
 import { createContext, useContext, useMemo, useState } from "react"
 import type { MemberRole } from "@/server/db/schema"
 
-export type ShellProject = { id: string; name: string; role: MemberRole; archived: boolean }
+export type ShellProject = {
+  id: string
+  name: string
+  role: MemberRole
+  archived: boolean
+  /** A peer-evaluation round is open (command bar hides "Start peer evaluation"). */
+  openRound?: boolean
+}
 export type ShellData = {
   user: { name: string; email: string; image: string | null; isAdmin: boolean }
   projects: { id: string; name: string; role: MemberRole }[]
