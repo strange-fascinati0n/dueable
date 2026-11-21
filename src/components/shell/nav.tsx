@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  CalendarDays,
   ClipboardCheck,
   Home,
   LayoutList,
@@ -30,6 +31,7 @@ function useProjectNav() {
   const main: Item[] = [
     { href: base, label: "Home", icon: Home, exact: true },
     { href: `${base}/tasks`, label: "Tasks", icon: LayoutList },
+    { href: `${base}/calendar`, label: "Calendar", icon: CalendarDays },
     { href: `${base}/submissions`, label: "Submissions", icon: ClipboardCheck },
     { href: `${base}/members`, label: "Members", icon: Users },
   ]
@@ -93,7 +95,9 @@ export function BottomTabs() {
     { href: `${base}/submissions`, label: "Submit", icon: ClipboardCheck },
   ]
   const moreActive =
-    pathname.startsWith(`${base}/members`) || pathname.startsWith(`${base}/settings`)
+    pathname.startsWith(`${base}/calendar`) ||
+    pathname.startsWith(`${base}/members`) ||
+    pathname.startsWith(`${base}/settings`)
   const rowCls = "flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
 
   return (
@@ -138,6 +142,9 @@ export function BottomTabs() {
               <SheetTitle className="truncate">{user.name}</SheetTitle>
             </SheetHeader>
             <div className="flex flex-col px-2 pb-4" onClick={() => setMoreOpen(false)}>
+              <Link href={`${base}/calendar`} className={rowCls}>
+                <CalendarDays className="size-5" strokeWidth={1.5} aria-hidden /> Calendar
+              </Link>
               <Link href={`${base}/members`} className={rowCls}>
                 <Users className="size-5" strokeWidth={1.5} aria-hidden /> Members
               </Link>

@@ -218,7 +218,15 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
         </section>
 
         <section className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-lead font-semibold">Upcoming</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lead font-semibold">Upcoming</h2>
+            <Link
+              href={`${base}/calendar`}
+              className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline md:min-h-0"
+            >
+              Open calendar
+            </Link>
+          </div>
           <Card className="flex flex-col gap-4 p-4 shadow-card">
             {upcomingGroups.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing in the next 2 weeks.</p>

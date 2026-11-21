@@ -1,9 +1,11 @@
 "use client"
 
 import {
+  CalendarDays,
   ClipboardCheck,
   Flag,
   FolderOpen,
+  GanttChart,
   Home,
   LayoutList,
   ListTodo,
@@ -126,6 +128,9 @@ export function CommandBar() {
             <CommandItem onSelect={() => go(`${base}/tasks`)}>
               <LayoutList aria-hidden /> Tasks
             </CommandItem>
+            <CommandItem onSelect={() => go(`${base}/calendar`)}>
+              <CalendarDays aria-hidden /> Calendar
+            </CommandItem>
             <CommandItem onSelect={() => go(`${base}/submissions`)}>
               <ClipboardCheck aria-hidden /> Submissions
             </CommandItem>
@@ -151,6 +156,11 @@ export function CommandBar() {
           {base && writable && role === "leader" ? (
             <CommandItem onSelect={() => go(`${base}/submissions?new=1`)}>
               <Plus aria-hidden /> New deliverable
+            </CommandItem>
+          ) : null}
+          {base && writable && role === "leader" ? (
+            <CommandItem onSelect={() => go(`${base}/calendar?view=timeline&new=phase`)}>
+              <GanttChart aria-hidden /> Add phase
             </CommandItem>
           ) : null}
           <CommandItem
