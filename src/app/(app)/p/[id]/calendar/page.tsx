@@ -2,7 +2,10 @@ import type { Metadata } from "next"
 import { CalendarView } from "@/features/calendar/components/calendar-view"
 import { calendarDeliverables, calendarTasks } from "@/features/calendar/queries"
 import { loadRange, parseCalendarParams } from "@/features/calendar/service"
+import { TimelineView } from "@/features/timeline/components/timeline-view"
+import { listMilestones, listPhases } from "@/features/timeline/queries"
 import { manilaToday } from "@/lib/format"
+import { can } from "@/server/permissions"
 import { requirePermission } from "@/server/project-access"
 
 export const metadata: Metadata = { title: "Calendar" }
@@ -24,6 +27,11 @@ export default async function CalendarPage({
     view === "timeline" ? Promise.resolve([]) : calendarTasks(id, range.from, range.to),
     calendarDeliverables(id, viewer),
   ])
+  const isTimeline = view === "timeline"
+  const [phases, milestones] = isTimeline
+    ? await Promise.all([listPhases(id), listMilestones(id, deliverables)])
+    : [[], []]
+  const canEditTimeline = can(ctx.role, "timeline.edit") && !readOnly
   const items = [
     ...tasks,
     ...(view === "timeline"
@@ -42,7 +50,23 @@ export default async function CalendarPage({
       view={view}
       date={date}
       filters={filters}
-      timeline={null}
+      timeline={
+        isTimeline ? (
+          <TimelineView
+            projectId={id}
+            phases={phases}
+            milestones={milestones}
+            deadlines={deliverables}
+            deliverableOptions={
+              canEditTimeline ? deliverables.map((d) => ({ id: d.id, title: d.title })) : []
+            }
+            today={today}
+            nowMs={now.getTime()}
+            canEdit={canEditTimeline}
+            openNew={sp.new === "phase"}
+          />
+        ) : null
+      }
     />
   )
 }
