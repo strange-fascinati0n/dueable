@@ -1,0 +1,98 @@
+import type { Metadata } from "next"
+import { EmptyState } from "@/components/empty-state"
+import {
+  ContributionCard,
+  ContributionCards,
+  ContributionTable,
+} from "@/features/insights/components/contribution"
+import { PrintButton } from "@/features/insights/components/print"
+import { RangeSwitch } from "@/features/insights/components/range-switch"
+import { WorkloadChart } from "@/features/insights/components/workload-chart"
+import { projectInsights } from "@/features/insights/queries"
+import {
+  EMPTY_PROJECT,
+  parseRange,
+  RANGE_PRINT_LABEL,
+  YOUR_CONTRIBUTION,
+} from "@/features/insights/service"
+import { PeerSection } from "@/features/peer-review/components/peer-section"
+import { peerSection } from "@/features/peer-review/queries"
+import { defaultRoundTitle } from "@/features/peer-review/service"
+import { formatDate } from "@/lib/format"
+import { can } from "@/server/permissions"
+import { requirePermission } from "@/server/project-access"
+
+export const metadata: Metadata = { title: "Insights" }
+
+export default async function InsightsPage({
+  params,
+  searchParams,
+}: PageProps<"/p/[id]/insights">) {
+  const { id } = await params
+  const sp = await searchParams
+  const ctx = await requirePermission(id, "project.view")
+  const range = parseRange(sp.range)
+  const now = new Date()
+  const seeAll = can(ctx.role, "insights.viewAll")
+  const archived = Boolean(ctx.project.archivedAt)
+  const [insights, peer] = await Promise.all([
+    projectInsights(id, { id: ctx.user.id, seeAll }, range, now),
+    peerSection(id, { id: ctx.user.id, role: ctx.role }, archived),
+  ])
+  const mine = seeAll ? null : (insights.rows[0] ?? null)
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="hidden flex-col gap-0.5 print:flex" data-print="header">
+        <p className="text-title font-semibold">{ctx.project.name}</p>
+        <p className="text-sm">
+          Insights · {RANGE_PRINT_LABEL[range]} · Printed {formatDate(now)}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="flex-1 text-display">Insights</h1>
+        <RangeSwitch value={range} className="order-last w-full md:order-none md:w-auto" />
+        <PrintButton />
+      </div>
+
+      <section className="flex flex-col gap-4" aria-labelledby="contribution-h">
+        <h2 id="contribution-h" className="text-title">
+          Contribution
+        </h2>
+        {insights.empty ? (
+          <EmptyState title={EMPTY_PROJECT} className="rounded-xl border bg-card py-10" />
+        ) : seeAll ? (
+          <>
+            <div className="hidden md:block">
+              <ContributionTable rows={insights.rows} former={insights.former} />
+            </div>
+            <div className="md:hidden">
+              <ContributionCards rows={insights.rows} former={insights.former} />
+            </div>
+          </>
+        ) : mine ? (
+          <div className="max-w-xl">
+            <ContributionCard row={mine} heading={YOUR_CONTRIBUTION} />
+          </div>
+        ) : null}
+
+        {!insights.empty && insights.workload.length ? (
+          <div className="flex flex-col gap-3 pt-2" data-print={seeAll ? undefined : "hide"}>
+            <h3 className="text-lead font-semibold">Workload (open tasks)</h3>
+            <WorkloadChart bars={insights.workload} />
+          </div>
+        ) : null}
+      </section>
+
+      <PeerSection
+        projectId={id}
+        role={ctx.role}
+        data={peer}
+        nowMs={now.getTime()}
+        defaultTitle={defaultRoundTitle(now)}
+        openNew={sp.new === "round"}
+      />
+    </div>
+  )
+}
