@@ -5,7 +5,7 @@ import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
 import { seedSubmissions } from "./seed-submissions"
 
-export type SeedIds = Record<"ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW", string>
+export type SeedIds = Record<"ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW" | "FORMER", string>
 
 const LONG_TITLE =
   "Consolidate the survey responses from all three sections, clean the duplicates and prepare the summary tables for Ch. 4"
@@ -28,6 +28,15 @@ async function wipe(db: Db, userIds: string[]) {
       await db.delete(s.taskComment).where(inArray(s.taskComment.taskId, tids))
       await db.delete(s.taskLink).where(inArray(s.taskLink.taskId, tids))
       await db.delete(s.task).where(inArray(s.task.id, tids))
+    }
+    const rounds = await db
+      .select({ id: s.peerReviewRound.id })
+      .from(s.peerReviewRound)
+      .where(inArray(s.peerReviewRound.projectId, pids))
+    if (rounds.length) {
+      const rids = rounds.map((r) => r.id)
+      await db.delete(s.peerRating).where(inArray(s.peerRating.roundId, rids))
+      await db.delete(s.peerReviewRound).where(inArray(s.peerReviewRound.id, rids))
     }
     await db.delete(s.milestone).where(inArray(s.milestone.projectId, pids))
     await db.delete(s.phase).where(inArray(s.phase.projectId, pids))
@@ -91,6 +100,13 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     { projectId: thesis.id, userId: ids.STAFF, role: "member", joinedAt: daysAgo(39) },
     { projectId: thesis.id, userId: ids.MEMBER2, role: "member", joinedAt: daysAgo(39) },
     { projectId: thesis.id, userId: ids.ADVISER, role: "adviser", joinedAt: daysAgo(38) },
+    {
+      projectId: thesis.id,
+      userId: ids.FORMER,
+      role: "member",
+      joinedAt: daysAgo(39),
+      removedAt: daysAgo(10),
+    },
     { projectId: cleanup.id, userId: ids.STAFF, role: "leader", joinedAt: daysAgo(20) },
     { projectId: cleanup.id, userId: ids.ADMIN, role: "member", joinedAt: daysAgo(19) },
     { projectId: grant.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(2) },
@@ -177,12 +193,51 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
         dueDate: addDays(today, 5),
       }),
       t(14, "Check encoded data for typos", { dueDate: addDays(today, 5), priority: "low" }),
+      // Insights: Ana on time + late + no due date; Ben's 2nd overdue; Paolo (removed) past work.
+      t(15, "Draft survey questionnaire", {
+        status: "done",
+        assigneeId: ids.STAFF,
+        dueDate: addDays(today, -20),
+        completedAt: daysAgo(21),
+      }),
+      t(16, "Pilot-test the questionnaire", {
+        status: "done",
+        assigneeId: ids.STAFF,
+        dueDate: addDays(today, -12),
+        completedAt: daysAgo(11),
+      }),
+      t(17, "Summarize interview notes", {
+        status: "done",
+        assigneeId: ids.STAFF,
+        completedAt: daysAgo(6),
+      }),
+      t(18, "Collect signed consent forms", {
+        assigneeId: ids.MEMBER2,
+        dueDate: addDays(today, -2),
+      }),
+      t(19, "Build the literature matrix", {
+        status: "done",
+        assigneeId: ids.FORMER,
+        dueDate: addDays(today, -25),
+        completedAt: daysAgo(26),
+      }),
+      t(20, "Transcribe pilot interviews", {
+        status: "done",
+        assigneeId: ids.FORMER,
+        dueDate: addDays(today, -18),
+        completedAt: daysAgo(18),
+      }),
+      t(21, "Draft the sampling plan", {
+        status: "done",
+        assigneeId: ids.FORMER,
+        completedAt: daysAgo(16),
+      }),
     ])
     .returning({ id: s.task.id, number: s.task.number })
   const byNum = (n: number) => thesisTasks.find((x) => x.number === n)!.id
   await db
     .update(s.project)
-    .set({ nextTaskNumber: 15 })
+    .set({ nextTaskNumber: 22 })
     .where(inArray(s.project.id, [thesis.id]))
 
   await db.insert(s.taskChecklistItem).values([
@@ -212,6 +267,12 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       authorId: ids.ADMIN,
       body: "Ben, can you share your outline today?",
       createdAt: daysAgo(2),
+    },
+    {
+      taskId: byNum(20),
+      authorId: ids.FORMER,
+      body: "Transcripts are in the shared folder.",
+      createdAt: daysAgo(18),
     },
   ])
   await db.insert(s.taskLink).values([
@@ -268,6 +329,13 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
   // --- Activity ---------------------------------------------------------------------------
   await db.insert(s.activity).values([
     { projectId: thesis.id, actorId: ids.STAFF, type: "member_joined", createdAt: daysAgo(39) },
+    {
+      projectId: thesis.id,
+      actorId: ids.ADMIN,
+      type: "member_removed",
+      subjectUserId: ids.FORMER,
+      createdAt: daysAgo(10),
+    },
     { projectId: thesis.id, actorId: ids.MEMBER2, type: "member_joined", createdAt: daysAgo(39) },
     {
       projectId: thesis.id,
@@ -360,4 +428,60 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       deliverableId: slides?.id ?? null,
     },
   ])
+
+  // --- Peer evaluation (Thesis Group 3; Clean-up Drive has none) --------------------------
+  const [midterm, final] = await db
+    .insert(s.peerReviewRound)
+    .values([
+      {
+        projectId: thesis.id,
+        title: "Midterm peer evaluation",
+        createdById: ids.ADMIN,
+        createdAt: daysAgo(20),
+        closedAt: daysAgo(14),
+      },
+      {
+        projectId: thesis.id,
+        title: "Final peer evaluation",
+        createdById: ids.ADMIN,
+        createdAt: daysAgo(2),
+      },
+    ])
+    .returning()
+  const C = ids.ADMIN
+  const A = ids.STAFF
+  const B = ids.MEMBER2
+  const P = ids.FORMER
+  const rating = (
+    roundId: string,
+    raterId: string,
+    rateeId: string,
+    score: number,
+    comment: string | null,
+    ago: number,
+  ) => ({
+    roundId,
+    raterId,
+    rateeId,
+    score,
+    comment,
+    updatedAt: daysAgo(ago),
+    createdAt: daysAgo(ago),
+  })
+  await db
+    .insert(s.peerRating)
+    .values([
+      rating(midterm.id, C, A, 5, "Organized the survey and kept everyone on schedule.", 15),
+      rating(midterm.id, C, B, 3, "Good ideas, but drafts came in late.", 15),
+      rating(midterm.id, C, P, 4, null, 15),
+      rating(midterm.id, A, C, 4, "Clear task assignments.", 16),
+      rating(midterm.id, A, B, 3, null, 16),
+      rating(midterm.id, A, P, 5, "Transcripts were thorough.", 16),
+      rating(midterm.id, B, C, 5, null, 17),
+      rating(midterm.id, B, A, 5, "Always helped me with the citations.", 17),
+      rating(midterm.id, P, A, 4, null, 18),
+      rating(midterm.id, P, B, 4, "Asks good questions in meetings.", 18),
+      rating(midterm.id, P, C, 4, null, 18),
+      rating(final.id, A, C, 4, "Kept the timeline realistic.", 1),
+    ])
 }

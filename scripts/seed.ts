@@ -10,7 +10,7 @@ loadLocalEnv()
 assertDevDb()
 
 type SeedUser = {
-  key: "ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW"
+  key: "ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW" | "FORMER"
   name: string
   email: string
   consented: boolean
@@ -27,6 +27,8 @@ export const SEED_USERS: SeedUser[] = [
   },
   { key: "ADVISER", name: "Prof. Maria Cruz", email: "maria.cruz@dueable.test", consented: true },
   { key: "NEW", name: "Nina Santos", email: "nina.santos@dueable.test", consented: false },
+  // Removed from Thesis Group 3 with past work (Insights "Former members").
+  { key: "FORMER", name: "Paolo Garcia", email: "paolo.garcia@dueable.test", consented: true },
 ]
 
 /** Replace or append SEED_* lines in .env.local without printing anything. */

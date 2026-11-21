@@ -318,15 +318,13 @@ export async function seedSubmissions(
       },
     ])
     .returning()
-  await db
-    .insert(s.submissionReview)
-    .values({
-      submissionId: anaSurvey.id,
-      versionId: sv1.id,
-      reviewerId: ids.ADMIN,
-      decision: "approved",
-      createdAt: h(20),
-    })
+  await db.insert(s.submissionReview).values({
+    submissionId: anaSurvey.id,
+    versionId: sv1.id,
+    reviewerId: ids.ADMIN,
+    decision: "approved",
+    createdAt: h(20),
+  })
 
   // Archived topic proposal: Ana link, approved.
   const [anaTopic] = await db
@@ -343,15 +341,13 @@ export async function seedSubmissions(
       submittedAt: h(24 * 32),
     })
     .returning()
-  await db
-    .insert(s.submissionReview)
-    .values({
-      submissionId: anaTopic.id,
-      versionId: tv.id,
-      reviewerId: ids.ADVISER,
-      decision: "approved",
-      createdAt: h(24 * 31),
-    })
+  await db.insert(s.submissionReview).values({
+    submissionId: anaTopic.id,
+    versionId: tv.id,
+    reviewerId: ids.ADVISER,
+    decision: "approved",
+    createdAt: h(24 * 31),
+  })
 
   await db.insert(s.activity).values([
     {
