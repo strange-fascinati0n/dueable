@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  BarChart3,
   CalendarDays,
   ClipboardCheck,
   Home,
@@ -34,6 +35,7 @@ function useProjectNav() {
     { href: `${base}/calendar`, label: "Calendar", icon: CalendarDays },
     { href: `${base}/submissions`, label: "Submissions", icon: ClipboardCheck },
     { href: `${base}/members`, label: "Members", icon: Users },
+    { href: `${base}/insights`, label: "Insights", icon: BarChart3 },
   ]
   const settings =
     project.role === "leader"
@@ -97,6 +99,7 @@ export function BottomTabs() {
   const moreActive =
     pathname.startsWith(`${base}/calendar`) ||
     pathname.startsWith(`${base}/members`) ||
+    pathname.startsWith(`${base}/insights`) ||
     pathname.startsWith(`${base}/settings`)
   const rowCls = "flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
 
@@ -147,6 +150,9 @@ export function BottomTabs() {
               </Link>
               <Link href={`${base}/members`} className={rowCls}>
                 <Users className="size-5" strokeWidth={1.5} aria-hidden /> Members
+              </Link>
+              <Link href={`${base}/insights`} className={rowCls}>
+                <BarChart3 className="size-5" strokeWidth={1.5} aria-hidden /> Insights
               </Link>
               {project.role === "leader" ? (
                 <Link href={`${base}/settings`} className={rowCls}>

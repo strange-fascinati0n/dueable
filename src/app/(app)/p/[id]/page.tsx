@@ -7,6 +7,7 @@ import {
   ListTodo,
   RotateCcw,
   Send,
+  Star,
 } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -16,6 +17,8 @@ import { ProgressRing } from "@/features/home/components/progress-ring"
 import { homeTasks, recentActivity, reviewQueue } from "@/features/home/queries"
 import { activityText, attentionItems, dueThisWeek, upcoming } from "@/features/home/service"
 import { progressPercent } from "@/features/projects/service"
+import { homeRatePrompt } from "@/features/peer-review/queries"
+import { rateAttention } from "@/features/peer-review/service"
 import { listDeliverables } from "@/features/submissions/queries"
 import { formatRelative, formatShortDateTime, manilaToday, manilaWeekRange } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -47,6 +50,7 @@ const KIND_ICON = {
   review_submission: ClipboardCheck,
   submit: Send,
   revise: RotateCcw,
+  rate: Star,
 }
 
 export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
@@ -56,11 +60,12 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
   const readOnly = Boolean(ctx.project.archivedAt)
   const now = new Date()
   const today = manilaToday(now)
-  const [tasks, reviews, deliverables, activity] = await Promise.all([
+  const [tasks, reviews, deliverables, activity, ratePrompt] = await Promise.all([
     homeTasks(id),
     ctx.role === "member" ? Promise.resolve([]) : reviewQueue(id),
     listDeliverables(id, viewer),
     recentActivity(id, viewer),
+    ctx.role === "adviser" || readOnly ? Promise.resolve(null) : homeRatePrompt(id, ctx.user.id),
   ])
 
   const total = tasks.length
@@ -85,6 +90,12 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
     mine,
     today,
     now,
+    rate: rateAttention({
+      role: ctx.role,
+      archived: readOnly,
+      round: ratePrompt?.round ?? null,
+      mine: ratePrompt?.mine ?? null,
+    }),
   })
   const upcomingGroups = upcoming(tasks, relevant, today, now, ctx.role, ctx.user.id)
   const base = `/p/${id}`

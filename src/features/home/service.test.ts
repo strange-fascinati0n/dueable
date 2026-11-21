@@ -200,3 +200,31 @@ describe("activity", () => {
     expect(canSeeActivity(moved, { id: "ben", role: "member" })).toBe(true)
   })
 })
+
+describe("attention: rate your teammates", () => {
+  const base = {
+    viewerId: "u1",
+    projectId: "p1",
+    tasks: [],
+    reviews: [],
+    mine: [],
+    today: "2026-11-21",
+    now: new Date("2026-11-21T02:00:00Z"),
+  }
+  it("shows one Rate item only when the viewer has unrated teammates", () => {
+    const rate = { title: "Rate your teammates", context: "Midterm peer evaluation", when: 1 }
+    const items = attentionItems({ ...base, role: "member", rate })
+    expect(items).toEqual([
+      expect.objectContaining({
+        kind: "rate",
+        title: "Rate your teammates",
+        context: "Midterm peer evaluation",
+        action: "Rate",
+        href: "/p/p1/insights/rate",
+        overdue: false,
+      }),
+    ])
+    expect(attentionItems({ ...base, role: "member", rate: null })).toEqual([])
+    expect(attentionItems({ ...base, role: "leader" })).toEqual([])
+  })
+})

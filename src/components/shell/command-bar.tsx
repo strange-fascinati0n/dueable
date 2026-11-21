@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  BarChart3,
   CalendarDays,
   ClipboardCheck,
   Flag,
@@ -13,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  Star,
   SunMoon,
   Users,
 } from "lucide-react"
@@ -140,6 +142,9 @@ export function CommandBar() {
               <CommandItem onSelect={() => go(`${base}/members`)}>
                 <Users aria-hidden /> Members
               </CommandItem>
+              <CommandItem onSelect={() => go(`${base}/insights`)}>
+                <BarChart3 aria-hidden /> Insights
+              </CommandItem>
               {role === "leader" ? (
                 <CommandItem onSelect={() => go(`${base}/settings`)}>
                   <Settings aria-hidden /> Settings
@@ -164,6 +169,11 @@ export function CommandBar() {
             {base && writable && role === "leader" ? (
               <CommandItem onSelect={() => go(`${base}/calendar?view=timeline&new=phase`)}>
                 <GanttChart aria-hidden /> Add phase
+              </CommandItem>
+            ) : null}
+            {base && writable && role === "leader" && !project?.openRound ? (
+              <CommandItem onSelect={() => go(`${base}/insights?new=round`)}>
+                <Star aria-hidden /> Start peer evaluation
               </CommandItem>
             ) : null}
             <CommandItem

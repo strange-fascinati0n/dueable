@@ -30,10 +30,10 @@ export type MyDeliverable = {
 
 export type AttentionItem = {
   key: string
-  kind: "task" | "review_task" | "review_submission" | "submit" | "revise"
+  kind: "task" | "review_task" | "review_submission" | "submit" | "revise" | "rate"
   title: string
   context: string
-  action: "Open" | "Review" | "Submit" | "Revise"
+  action: "Open" | "Review" | "Submit" | "Revise" | "Rate"
   href: string
   overdue: boolean
   /** Sort time (ms): due date / deadline / submitted time. */
@@ -57,6 +57,8 @@ export function attentionItems(input: {
   mine: MyDeliverable[]
   today: string
   now: Date
+  /** Open peer-evaluation round the viewer hasn't finished rating (from peer-review rateAttention). */
+  rate?: { title: string; context: string; when: number } | null
 }): AttentionItem[] {
   const { role, viewerId, projectId, tasks, reviews, mine, today, now } = input
   const base = `/p/${projectId}`
@@ -144,6 +146,18 @@ export function attentionItems(input: {
         })
       }
     }
+  }
+  if (input.rate) {
+    items.push({
+      key: "rate",
+      kind: "rate",
+      title: input.rate.title,
+      context: input.rate.context,
+      action: "Rate",
+      href: `${base}/insights/rate`,
+      overdue: false,
+      when: input.rate.when,
+    })
   }
   return items
     .sort((a, b) => (a.overdue === b.overdue ? a.when - b.when : a.overdue ? -1 : 1))
