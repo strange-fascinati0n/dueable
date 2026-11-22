@@ -58,6 +58,9 @@ describe("demo dataset", () => {
     expect(d.rounds).toHaveLength(1)
     expect(d.rounds[0].closedAt).toBeUndefined()
     expect(d.ratings.length).toBeGreaterThan(0)
+    expect(d.reports).toHaveLength(1)
+    expect(d.reports[0]).toMatchObject({ template: "adviser", createdById: d.members[0].userId })
+    expect(d.reports[0].endDate! < d.reports[0].startDate!).toBe(false)
     expect(d.ratings.every((r) => r.raterId !== r.rateeId)).toBe(true)
   })
 

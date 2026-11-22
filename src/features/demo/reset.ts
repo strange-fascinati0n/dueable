@@ -52,6 +52,7 @@ async function clearDemoProject(tx: Tx, projectId: string, userIds: string[]) {
     .delete(s.notification)
     .where(or(inArray(s.notification.projectId, pid), inArray(s.notification.userId, userIds)))
   await tx.delete(s.notificationCheck).where(inArray(s.notificationCheck.userId, userIds))
+  await tx.delete(s.report).where(eq(s.report.projectId, projectId))
   await tx.delete(s.milestone).where(eq(s.milestone.projectId, projectId))
   await tx.delete(s.phase).where(eq(s.phase.projectId, projectId))
   const roundIds = tx
@@ -156,6 +157,7 @@ export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?:
     await tx.insert(s.milestone).values(data.milestones)
     await tx.insert(s.peerReviewRound).values(data.rounds)
     await tx.insert(s.peerRating).values(data.ratings)
+    await tx.insert(s.report).values(data.reports)
     await tx.insert(s.activity).values(data.activity)
     await tx.insert(s.notification).values(data.notifications)
     // Today's lazy due reminders count as done, so the bell shows exactly the dataset's 3 unread.

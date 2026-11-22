@@ -2,7 +2,8 @@
 import { and, eq, inArray, or } from "drizzle-orm"
 import { anonymizedUser } from "../src/features/account/service"
 import { ensureDemo } from "../src/features/demo/reset"
-import { addDays, manilaToday } from "../src/lib/format"
+import { defaultTitle, quickRange } from "../src/features/reports/service"
+import { addDays, manilaParts, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
 import { seedSubmissions } from "./seed-submissions"
@@ -24,12 +25,18 @@ async function upsertDeletedUser(db: Db) {
 const LONG_TITLE =
   "Consolidate the survey responses from all three sections, clean the duplicates and prepare the summary tables for Ch. 4"
 
+const SEED_INVITE_CODES = ["K7P4QX2M", "B4RN6CLD", "GR4NT227", "SC1FA1R5"]
+
 /** Remove everything previously created by seed users (dev DB only). */
 async function wipe(db: Db, userIds: string[]) {
+  // Also match the seed's fixed invite codes: a seed project survives its creator's account
+  // deletion (anonymized user, new id on re-seed) and would block the next insert.
   const projects = await db
     .select({ id: s.project.id })
     .from(s.project)
-    .where(inArray(s.project.createdById, userIds))
+    .where(
+      or(inArray(s.project.createdById, userIds), inArray(s.project.inviteCode, SEED_INVITE_CODES)),
+    )
   const pids = projects.map((p) => p.id)
   await db
     .delete(s.notification)
@@ -60,6 +67,7 @@ async function wipe(db: Db, userIds: string[]) {
       await db.delete(s.peerRating).where(inArray(s.peerRating.roundId, rids))
       await db.delete(s.peerReviewRound).where(inArray(s.peerReviewRound.id, rids))
     }
+    await db.delete(s.report).where(inArray(s.report.projectId, pids))
     await db.delete(s.milestone).where(inArray(s.milestone.projectId, pids))
     await db.delete(s.phase).where(inArray(s.phase.projectId, pids))
     {
@@ -675,6 +683,67 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       rating(midterm.id, P, C, 4, null, 18),
       rating(final.id, A, C, 4, "Kept the timeline realistic.", 1),
     ])
+
+  // --- Reports ----------------------------------------------------------------------------
+  // Thesis Group 3: last month (Adviser, notes incl. a 2,000-char one) + a Funder Q4 update + one
+  // archived; Barangay Clean-up Drive: one Funder report by Ana (its Leader).
+  const now = new Date()
+  const lastMonth = quickRange("last_month", now)
+  const q4Year = manilaParts(now).year
+  const longNote = Array.from(
+    { length: 40 },
+    (_, i) =>
+      `${i + 1}. Survey permits from the barangay hall were delayed again this week.${i % 5 === 4 ? "\n" : " "}`,
+  )
+    .join("")
+    .slice(0, 2000)
+  await db.insert(s.report).values([
+    {
+      projectId: thesis.id,
+      title: defaultTitle(lastMonth, now),
+      startDate: lastMonth.from,
+      endDate: lastMonth.to,
+      template: "adviser",
+      highlights: "Chapter 2 approved.\nSurvey questionnaire validated by Prof. Cruz.",
+      problems: longNote,
+      nextSteps: "Finish data gathering.\nDraft Chapter 4 tables.",
+      createdById: ids.ADMIN,
+      createdAt: daysAgo(3),
+      updatedAt: daysAgo(3),
+    },
+    {
+      projectId: thesis.id,
+      title: "Funder update – Q4",
+      startDate: `${q4Year}-10-01`,
+      endDate: `${q4Year}-12-31`,
+      template: "funder",
+      highlights: "Data gathering on schedule.",
+      createdById: ids.ADMIN,
+      createdAt: daysAgo(1),
+      updatedAt: daysAgo(1),
+    },
+    {
+      projectId: thesis.id,
+      title: "Old draft report",
+      startDate: addDays(today, -60),
+      endDate: addDays(today, -31),
+      template: "adviser",
+      createdById: ids.ADMIN,
+      archivedAt: daysAgo(5),
+    },
+    {
+      projectId: cleanup.id,
+      title: "Clean-up drive funder report",
+      startDate: lastMonth.from,
+      endDate: addDays(today, 0),
+      template: "funder",
+      highlights: "120 volunteers joined the first clean-up.",
+      problems: "Garbage pickup schedule changed twice.",
+      createdById: ids.STAFF,
+      createdAt: daysAgo(2),
+      updatedAt: daysAgo(2),
+    },
+  ])
 
   // Shared demo (same builder and reset as the app's "Try the demo").
   await ensureDemo(db, new Date(), { force: true })

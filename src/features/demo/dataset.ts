@@ -1,4 +1,5 @@
 // Pure, date-relative demo dataset ("Demo · Thesis Group"). No database here: reset.ts inserts the rows.
+import { defaultTitle, quickRange } from "@/features/reports/service"
 import { addDays, manilaDateTime } from "@/lib/format"
 import type {
   activity,
@@ -9,6 +10,7 @@ import type {
   peerReviewRound,
   phase,
   projectMember,
+  report,
   submission,
   submissionReview,
   submissionVersion,
@@ -56,6 +58,7 @@ export type DemoDataset = {
   milestones: Insert<typeof milestone>[]
   rounds: Insert<typeof peerReviewRound>[]
   ratings: Insert<typeof peerRating>[]
+  reports: Insert<typeof report>[]
   activity: Insert<typeof activity>[]
   notifications: Insert<typeof notification>[]
 }
@@ -338,6 +341,25 @@ export function buildDemoDataset(input: {
     { roundId: round, raterId: u.kristina, rateeId: u.leader, score: 4 },
   ]
 
+  // One saved report (last Mon–Sun week) so the demo shows Reports filled in.
+  const lastWeek = quickRange("last_week", now)
+  const reports: DemoDataset["reports"] = [
+    {
+      id: newId(),
+      projectId: p,
+      title: defaultTitle(lastWeek, now),
+      startDate: lastWeek.from,
+      endDate: lastWeek.to,
+      template: "adviser",
+      highlights: "Research questions approved.\nSurvey form drafted and shared with the group.",
+      problems: "Two survey sections still need the adviser's comments.",
+      nextSteps: "Pilot the survey with 10 classmates.\nStart the related literature summary.",
+      createdById: u.leader,
+      createdAt: ago(1),
+      updatedAt: ago(1),
+    },
+  ]
+
   const act = (
     actor: string,
     type: Insert<typeof activity>["type"],
@@ -450,6 +472,7 @@ export function buildDemoDataset(input: {
     milestones,
     rounds,
     ratings,
+    reports,
     activity: activityRows,
     notifications,
   }
