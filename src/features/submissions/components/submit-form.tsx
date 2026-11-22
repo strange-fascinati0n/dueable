@@ -4,10 +4,12 @@ import { FileUp, Loader2, Upload, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
+import { useShell } from "@/components/shell/shell-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { DEMO_UPLOADS_OFF } from "@/features/demo/service"
 import { formatFileSize } from "@/lib/format"
 import {
   ACCEPT_ATTR,
@@ -50,7 +52,9 @@ export function SubmitForm({
   versionCount: number
 }) {
   const router = useRouter()
-  const [tab, setTab] = useState<"file" | "link">("file")
+  // Shared demo: link submissions only (no storage use).
+  const uploadsOff = useShell().user.isDemo
+  const [tab, setTab] = useState<"file" | "link">(uploadsOff ? "link" : "file")
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState("")
   const [note, setNote] = useState("")
@@ -136,6 +140,8 @@ export function SubmitForm({
             type="button"
             role="tab"
             aria-selected={tab === t}
+            disabled={t === "file" && uploadsOff}
+            title={t === "file" && uploadsOff ? DEMO_UPLOADS_OFF : undefined}
             onClick={() => {
               setTab(t)
               setError(null)
@@ -143,12 +149,14 @@ export function SubmitForm({
             className={cn(
               "h-8 rounded-md px-3 text-sm pointer-coarse:h-10",
               tab === t ? "bg-card font-medium shadow-card" : "text-muted-foreground",
+              "disabled:cursor-not-allowed disabled:opacity-50",
             )}
           >
             {t === "file" ? "Upload file" : "Google Drive link"}
           </button>
         ))}
       </div>
+      {uploadsOff ? <p className="text-xs text-muted-foreground">{DEMO_UPLOADS_OFF}</p> : null}
 
       {tab === "file" ? (
         <div className="flex flex-col gap-2">

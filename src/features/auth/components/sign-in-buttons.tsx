@@ -1,8 +1,9 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
+import { Loader2, PlayCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -78,6 +79,62 @@ export function GoogleSignInButton({ next }: { next?: string }) {
       ) : null}
     </div>
   )
+}
+
+/** Shared demo: Better Auth's demo endpoint starts a 2-hour session as "Demo Leader". */
+export function DemoSignInButton() {
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onClick() {
+    setPending(true)
+    setError(null)
+    const { error } = await authClient.$fetch("/demo/sign-in", { method: "POST" })
+    if (error) {
+      setError(
+        error.status === 429
+          ? "Too many tries. Please wait a minute."
+          : (error.message ?? SIGN_IN_FAILED),
+      )
+      setPending(false)
+      return
+    }
+    router.replace("/")
+    router.refresh()
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button size="lg" variant="secondary" className="w-full" onClick={onClick} disabled={pending}>
+        {pending ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : (
+          <PlayCircle className="size-4" aria-hidden />
+        )}
+        Try the demo
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        Shared demo, no sign-in. Resets daily.
+      </p>
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** One toast for a notice after a forced sign-out (deleted account, demo closed/ended). */
+export function NoticeToast({ message }: { message: string }) {
+  const shown = useRef(false)
+  useEffect(() => {
+    if (shown.current) return
+    shown.current = true
+    toast(message)
+  }, [message])
+  return null
 }
 
 export function DevSignInForm({ next }: { next?: string }) {

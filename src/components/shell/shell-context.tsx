@@ -12,7 +12,7 @@ export type ShellProject = {
   openRound?: boolean
 }
 export type ShellData = {
-  user: { name: string; email: string; image: string | null; isAdmin: boolean }
+  user: { name: string; email: string; image: string | null; isAdmin: boolean; isDemo: boolean }
   projects: { id: string; name: string; role: MemberRole }[]
   project: ShellProject | null
   /** Unread notifications at render time (the bell refreshes it on navigation). */

@@ -17,7 +17,7 @@ import { useShell } from "./shell-context"
 
 /** Desktop: dropdown under the current project name. */
 export function ProjectSwitcher() {
-  const { project, projects, setJoinOpen } = useShell()
+  const { project, projects, setJoinOpen, user } = useShell()
   const router = useRouter()
   return (
     <DropdownMenu>
@@ -43,14 +43,19 @@ export function ProjectSwitcher() {
           </DropdownMenuItem>
         ))}
         {projects.length ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem asChild>
-          <Link href="/projects/new">
-            <Plus className="size-4" aria-hidden /> New project
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setJoinOpen(true)}>
-          <LogIn className="size-4" aria-hidden /> Join with code
-        </DropdownMenuItem>
+        {/* The shared demo account stays inside the demo project. */}
+        {user.isDemo ? null : (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/projects/new">
+                <Plus className="size-4" aria-hidden /> New project
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setJoinOpen(true)}>
+              <LogIn className="size-4" aria-hidden /> Join with code
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/projects">
             <FolderOpen className="size-4" aria-hidden /> All projects
@@ -63,7 +68,7 @@ export function ProjectSwitcher() {
 
 /** Phone: project name in the top bar → bottom sheet. */
 export function MobileProjectSwitcher() {
-  const { project, projects, setJoinOpen } = useShell()
+  const { project, projects, setJoinOpen, user } = useShell()
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -81,7 +86,7 @@ export function MobileProjectSwitcher() {
         <SwitcherList
           currentId={project?.id}
           projects={projects}
-          onJoin={() => setJoinOpen(true)}
+          onJoin={user.isDemo ? undefined : () => setJoinOpen(true)}
         />
       </SheetContent>
     </Sheet>
@@ -95,7 +100,8 @@ export function SwitcherList({
 }: {
   currentId?: string
   projects: { id: string; name: string; role: "leader" | "member" | "adviser" }[]
-  onJoin: () => void
+  /** Omitted for the shared demo account: no "New project" / "Join with code". */
+  onJoin?: () => void
 }) {
   return (
     <nav className="flex flex-col overflow-y-auto px-2 pb-4">
@@ -114,19 +120,23 @@ export function SwitcherList({
         </Link>
       ))}
       <div className="my-2 border-t" />
-      <Link
-        href="/projects/new"
-        className="flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-accent"
-      >
-        <Plus className="size-4" aria-hidden /> New project
-      </Link>
-      <button
-        type="button"
-        onClick={onJoin}
-        className="flex min-h-11 items-center gap-2 rounded-md px-2 text-left hover:bg-accent"
-      >
-        <LogIn className="size-4" aria-hidden /> Join with code
-      </button>
+      {onJoin ? (
+        <>
+          <Link
+            href="/projects/new"
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-accent"
+          >
+            <Plus className="size-4" aria-hidden /> New project
+          </Link>
+          <button
+            type="button"
+            onClick={onJoin}
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 text-left hover:bg-accent"
+          >
+            <LogIn className="size-4" aria-hidden /> Join with code
+          </button>
+        </>
+      ) : null}
       <Link
         href="/projects"
         className="flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-accent"

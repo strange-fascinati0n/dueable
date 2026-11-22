@@ -79,6 +79,7 @@ export function CommandBar() {
     projects,
     setJoinOpen,
     setNotificationsOpen,
+    user,
   } = useShell()
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
@@ -195,14 +196,16 @@ export function CommandBar() {
                 <Star aria-hidden /> Start peer evaluation
               </CommandItem>
             ) : null}
-            <CommandItem
-              onSelect={() => {
-                setOpen(false)
-                setJoinOpen(true)
-              }}
-            >
-              <LogIn aria-hidden /> Join with code
-            </CommandItem>
+            {user.isDemo ? null : (
+              <CommandItem
+                onSelect={() => {
+                  setOpen(false)
+                  setJoinOpen(true)
+                }}
+              >
+                <LogIn aria-hidden /> Join with code
+              </CommandItem>
+            )}
             <CommandItem
               onSelect={() => {
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")

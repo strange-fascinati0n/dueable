@@ -4,6 +4,7 @@ import { Logo } from "@/components/logo"
 import { ProfileMenu } from "@/components/profile-menu"
 import { JoinCodeDialog } from "@/features/projects/components/join-code-dialog"
 import { cn } from "@/lib/utils"
+import { DemoBanner } from "./demo-banner"
 import { BottomTabs, SidebarNav } from "./nav"
 import { MobileProjectSwitcher, ProjectSwitcher } from "./project-switcher"
 import { type ShellData, ShellProvider } from "./shell-context"
@@ -36,6 +37,7 @@ export function AppShell({
           </aside>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col">
+          {data.user.isDemo ? <DemoBanner /> : null}
           <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
             <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center gap-2 px-4">
               {hasProject ? (

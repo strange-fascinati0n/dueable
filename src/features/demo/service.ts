@@ -9,6 +9,7 @@ export const DEMO_EXPIRED = "The demo session ended. You can start it again anyt
 export const DEMO_UPLOADS_OFF = "File uploads are off in the demo."
 export const DEMO_HELPER = "Turned off in the demo"
 export const DEMO_EMAIL_HIDDEN = "Hidden in the demo"
+export const DEMO_INVITES_OFF = "Invites are off in the demo."
 
 /** Demo sessions last 2 hours from sign-in (never refreshed). */
 export const DEMO_SESSION_MS = 2 * 60 * 60 * 1000

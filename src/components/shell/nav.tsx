@@ -166,7 +166,7 @@ export function BottomTabs() {
               <SwitcherList
                 currentId={project.id}
                 projects={projects}
-                onJoin={() => setJoinOpen(true)}
+                onJoin={user.isDemo ? undefined : () => setJoinOpen(true)}
               />
             </div>
             <div className="flex flex-col gap-2 px-4 pb-2">

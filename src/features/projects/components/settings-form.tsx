@@ -8,7 +8,9 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useShell } from "@/components/shell/shell-context"
 import { useAction } from "@/components/use-action"
+import { DEMO_HELPER } from "@/features/demo/service"
 import { archiveProject, updateProject } from "../actions"
 
 export function SettingsForm({
@@ -24,6 +26,9 @@ export function SettingsForm({
 }) {
   const { run, pending } = useAction()
   const [confirm, setConfirm] = useState(false)
+  // Shared demo: rename/archive would change the demo for everyone until the daily reset.
+  const demo = useShell().user.isDemo
+  const locked = archived || demo
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,7 +57,7 @@ export function SettingsForm({
               defaultValue={name}
               required
               maxLength={60}
-              disabled={archived}
+              disabled={locked}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -65,13 +70,14 @@ export function SettingsForm({
               defaultValue={description ?? ""}
               maxLength={280}
               rows={3}
-              disabled={archived}
+              disabled={locked}
             />
           </div>
-          <Button type="submit" className="self-start" disabled={pending || archived}>
+          <Button type="submit" className="self-start" disabled={pending || locked}>
             {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             Save
           </Button>
+          {demo ? <p className="text-xs text-muted-foreground">{DEMO_HELPER}</p> : null}
         </form>
       </Card>
 
@@ -81,9 +87,15 @@ export function SettingsForm({
           <p className="text-sm text-muted-foreground">
             Archiving makes the project read-only for everyone. You can restore it later.
           </p>
-          <Button variant="destructive" className="self-start" onClick={() => setConfirm(true)}>
+          <Button
+            variant="destructive"
+            className="self-start"
+            disabled={demo}
+            onClick={() => setConfirm(true)}
+          >
             <Archive className="size-4" aria-hidden /> Archive project
           </Button>
+          {demo ? <p className="text-xs text-muted-foreground">{DEMO_HELPER}</p> : null}
         </Card>
       ) : null}
 
