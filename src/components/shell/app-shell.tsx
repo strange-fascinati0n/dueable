@@ -79,7 +79,7 @@ export function AppShell({
 
 export function ArchivedBanner({ action }: { action?: React.ReactNode }) {
   return (
-    <div className="border-b bg-muted">
+    <div className="border-b bg-muted" data-banner>
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2 text-sm">
         <Archive className="size-4 text-muted-foreground" aria-hidden />
         <span className="flex-1">This project is archived.</span>

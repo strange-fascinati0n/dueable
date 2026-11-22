@@ -255,3 +255,37 @@
     list-style: none;
   }
 }
+
+/* Reports → Print / Save as PDF: A4 portrait, 15 mm margins, page numbers where the browser supports
+   margin boxes. Scoped to pages that contain a report so Insights printing is unchanged. */
+@page report {
+  size: A4 portrait;
+  margin: 15mm;
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-size: 9pt;
+    color: #4b5060;
+  }
+}
+@media print {
+  [data-report] {
+    page: report;
+  }
+  body:has([data-report]) [data-banner] {
+    display: none !important;
+  }
+  [data-report] .report-frame {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  [data-report] .report-h2,
+  [data-report] .report-h3 {
+    break-after: avoid;
+  }
+  [data-report] section {
+    break-inside: auto;
+  }
+  [data-report] h1 {
+    font-size: 20pt;
+  }
+}

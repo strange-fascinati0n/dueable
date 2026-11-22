@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 export function DemoBanner() {
   const signOut = useSignOut()
   return (
-    <div className="border-b bg-primary/10 text-foreground">
+    <div className="border-b bg-primary/10 text-foreground" data-banner>
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm">
         <Info className="size-4 shrink-0" aria-hidden />
         <p className="min-w-0 flex-1 basis-56">
