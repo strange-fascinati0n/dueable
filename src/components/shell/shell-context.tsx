@@ -15,6 +15,8 @@ export type ShellData = {
   user: { name: string; email: string; image: string | null; isAdmin: boolean }
   projects: { id: string; name: string; role: MemberRole }[]
   project: ShellProject | null
+  /** Unread notifications at render time (the bell refreshes it on navigation). */
+  unread: number
 }
 
 type Ctx = ShellData & {
@@ -22,6 +24,8 @@ type Ctx = ShellData & {
   setCommandOpen: (open: boolean) => void
   joinOpen: boolean
   setJoinOpen: (open: boolean) => void
+  notificationsOpen: boolean
+  setNotificationsOpen: (open: boolean) => void
 }
 
 const ShellContext = createContext<Ctx | null>(null)
@@ -29,9 +33,18 @@ const ShellContext = createContext<Ctx | null>(null)
 export function ShellProvider({ data, children }: { data: ShellData; children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const value = useMemo(
-    () => ({ ...data, commandOpen, setCommandOpen, joinOpen, setJoinOpen }),
-    [data, commandOpen, joinOpen],
+    () => ({
+      ...data,
+      commandOpen,
+      setCommandOpen,
+      joinOpen,
+      setJoinOpen,
+      notificationsOpen,
+      setNotificationsOpen,
+    }),
+    [data, commandOpen, joinOpen, notificationsOpen],
   )
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>
 }

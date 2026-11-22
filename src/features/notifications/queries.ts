@@ -1,0 +1,193 @@
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { addDays, manilaToday } from "@/lib/format"
+import { db } from "@/server/db"
+import {
+  deliverable,
+  deliverableAssignee,
+  notification,
+  notificationCheck,
+  project,
+  projectMember,
+  submission,
+  task,
+  user,
+} from "@/server/db/schema"
+import {
+  DELIVERABLE_SOON_MS,
+  dueReminders,
+  OVERDUE_BACKLOG_DAYS,
+  PANEL_DAYS,
+  PANEL_LIMIT,
+  shouldRunDueCheck,
+} from "./service"
+
+const DAY_MS = 86_400_000
+const actor = alias(user, "actor")
+
+/** Only rows from projects where the recipient is still an active member. */
+const activeMembership = and(
+  eq(projectMember.projectId, notification.projectId),
+  eq(projectMember.userId, notification.userId),
+  isNull(projectMember.removedAt),
+)
+
+function since(now: Date) {
+  return new Date(now.getTime() - PANEL_DAYS * DAY_MS)
+}
+
+/** The bell list: own rows, last 30 days, max 50, newest first. */
+export async function listNotifications(userId: string, now: Date = new Date()) {
+  return db
+    .select({
+      id: notification.id,
+      kind: notification.kind,
+      projectId: notification.projectId,
+      projectName: project.name,
+      taskId: notification.taskId,
+      deliverableId: notification.deliverableId,
+      actorId: notification.actorId,
+      actorName: actor.name,
+      payload: notification.payload,
+      readAt: notification.readAt,
+      createdAt: notification.createdAt,
+    })
+    .from(notification)
+    .innerJoin(projectMember, activeMembership)
+    .innerJoin(project, eq(project.id, notification.projectId))
+    .leftJoin(actor, eq(actor.id, notification.actorId))
+    .where(and(eq(notification.userId, userId), gte(notification.createdAt, since(now))))
+    .orderBy(desc(notification.createdAt))
+    .limit(PANEL_LIMIT)
+}
+
+/** Unread rows in the same window the bell shows. */
+export async function unreadCount(userId: string, now: Date = new Date()): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(notification)
+    .innerJoin(projectMember, activeMembership)
+    .where(
+      and(
+        eq(notification.userId, userId),
+        isNull(notification.readAt),
+        gte(notification.createdAt, since(now)),
+      ),
+    )
+  return Number(row?.n ?? 0)
+}
+
+/**
+ * Lazy "due soon" / "overdue" reminders for the current user only, at most once per Manila day.
+ * Never throws: a failed check just means no new reminders this time.
+ */
+export async function ensureDueReminders(userId: string, now: Date = new Date()): Promise<void> {
+  try {
+    const today = manilaToday(now)
+    const [last] = await db
+      .select({ day: notificationCheck.day })
+      .from(notificationCheck)
+      .where(eq(notificationCheck.userId, userId))
+    if (!shouldRunDueCheck(last?.day ?? null, today)) return
+    const claimed = await db
+      .insert(notificationCheck)
+      .values({ userId, day: today })
+      .onConflictDoUpdate({
+        target: notificationCheck.userId,
+        set: { day: today },
+        setWhere: sql`${notificationCheck.day} < ${today}`,
+      })
+      .returning({ id: notificationCheck.id })
+    if (claimed.length === 0) return
+
+    const mine = and(
+      eq(projectMember.userId, userId),
+      isNull(projectMember.removedAt),
+      isNull(project.archivedAt),
+    )
+    const tasks = await db
+      .select({
+        id: task.id,
+        projectId: task.projectId,
+        number: task.number,
+        title: task.title,
+        status: task.status,
+        dueDate: task.dueDate,
+      })
+      .from(task)
+      .innerJoin(project, eq(project.id, task.projectId))
+      .innerJoin(projectMember, eq(projectMember.projectId, task.projectId))
+      .where(
+        and(
+          mine,
+          eq(task.assigneeId, userId),
+          isNull(task.archivedAt),
+          ne(task.status, "done"),
+          isNotNull(task.dueDate),
+          gte(task.dueDate, addDays(today, -OVERDUE_BACKLOG_DAYS)),
+          lte(task.dueDate, addDays(today, 1)),
+        ),
+      )
+
+    const candidates = await db
+      .select({
+        id: deliverable.id,
+        projectId: deliverable.projectId,
+        title: deliverable.title,
+        dueAt: deliverable.dueAt,
+        assignMode: deliverable.assignMode,
+        role: projectMember.role,
+      })
+      .from(deliverable)
+      .innerJoin(project, eq(project.id, deliverable.projectId))
+      .innerJoin(projectMember, eq(projectMember.projectId, deliverable.projectId))
+      .where(
+        and(
+          mine,
+          isNull(deliverable.archivedAt),
+          gte(deliverable.dueAt, new Date(now.getTime() - OVERDUE_BACKLOG_DAYS * DAY_MS)),
+          lte(deliverable.dueAt, new Date(now.getTime() + DELIVERABLE_SOON_MS)),
+        ),
+      )
+    const ids = candidates.map((d) => d.id)
+    const [selected, submitted] = ids.length
+      ? await Promise.all([
+          db
+            .select({ id: deliverableAssignee.deliverableId })
+            .from(deliverableAssignee)
+            .where(
+              and(
+                inArray(deliverableAssignee.deliverableId, ids),
+                eq(deliverableAssignee.userId, userId),
+              ),
+            ),
+          db
+            .select({ id: submission.deliverableId })
+            .from(submission)
+            .where(and(inArray(submission.deliverableId, ids), eq(submission.submitterId, userId))),
+        ])
+      : [[], []]
+    const selectedIds = new Set(selected.map((r) => r.id))
+    const submittedIds = new Set(submitted.map((r) => r.id))
+    const deliverables = candidates
+      .filter((d) =>
+        d.assignMode === "all_members"
+          ? d.role === "member"
+          : d.role !== "adviser" && selectedIds.has(d.id),
+      )
+      .map((d) => ({ ...d, submitted: submittedIds.has(d.id) }))
+
+    const rows = dueReminders({ userId, tasks, deliverables, now })
+    if (rows.length === 0) return
+    await db
+      .insert(notification)
+      .values(rows)
+      .onConflictDoNothing({ target: [notification.userId, notification.dedupeKey] })
+  } catch (e) {
+    console.error(
+      "[notifications] due check failed",
+      e instanceof Error ? e.name : "unknown",
+      (e as { code?: string })?.code ?? "",
+    )
+  }
+}
