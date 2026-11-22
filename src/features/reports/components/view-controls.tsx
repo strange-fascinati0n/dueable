@@ -17,16 +17,19 @@ export function ViewControls({
   range,
   template,
   nowMs,
+  custom = false,
 }: {
   projectId: string
   range: DayRange
   template: ReportTemplate
   nowMs: number
+  /** Open with "Custom" selected (the list page's "Custom range"). */
+  custom?: boolean
 }) {
   const router = useRouter()
   const [value, setValue] = useState<PeriodValue>({
     ...range,
-    pick: matchQuickPick(range, new Date(nowMs)) ?? "custom",
+    pick: custom ? "custom" : (matchQuickPick(range, new Date(nowMs)) ?? "custom"),
   })
   const go = (r: DayRange, t: ReportTemplate) =>
     router.push(viewHref(projectId, r, t), { scroll: false })

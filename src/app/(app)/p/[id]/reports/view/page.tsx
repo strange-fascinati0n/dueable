@@ -16,7 +16,8 @@ export default async function ReportViewPage({
   const { id } = await params
   const ctx = await requirePermission(id, "report.view")
   const now = new Date()
-  const { from, to, template } = parseViewParams(await searchParams, now)
+  const sp = await searchParams
+  const { from, to, template } = parseViewParams(sp, now)
   const range = { from, to }
   const archived = Boolean(ctx.project.archivedAt)
   const controls = reportControls(ctx.role, archived, false)
@@ -33,7 +34,13 @@ export default async function ReportViewPage({
   const saveAsHref = `/p/${id}/reports/new?from=${from}&to=${to}&template=${template}`
   return (
     <div className="flex flex-col gap-6">
-      <ViewControls projectId={id} range={range} template={template} nowMs={now.getTime()} />
+      <ViewControls
+        projectId={id}
+        range={range}
+        template={template}
+        nowMs={now.getTime()}
+        custom={sp.custom === "1"}
+      />
       <ReportView
         data={data}
         showEmptyNotes={false}

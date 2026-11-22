@@ -1,16 +1,22 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { z } from "zod"
+import { ReportForm } from "@/features/reports/components/report-form"
 import { ReportToolbar } from "@/features/reports/components/report-toolbar"
 import { ReportView } from "@/features/reports/components/report-view"
 import { getReport, loadReport } from "@/features/reports/queries"
-import { reportControls } from "@/features/reports/service"
+import { matchQuickPick, reportControls } from "@/features/reports/service"
 import { requirePermission } from "@/server/project-access"
 
 export const metadata: Metadata = { title: "Report" }
 
-export default async function ReportPage({ params }: PageProps<"/p/[id]/reports/[reportId]">) {
+/** Saved report; `?edit=1` shows the form to Leaders of writable projects (others see the report). */
+export default async function ReportPage({
+  params,
+  searchParams,
+}: PageProps<"/p/[id]/reports/[reportId]">) {
   const { id, reportId } = await params
+  const sp = await searchParams
   const ctx = await requirePermission(id, "report.view")
   if (!z.uuid().safeParse(reportId).success) notFound()
   const r = await getReport(id, reportId)
@@ -18,14 +24,34 @@ export default async function ReportPage({ params }: PageProps<"/p/[id]/reports/
   const now = new Date()
   const archived = Boolean(ctx.project.archivedAt)
   const controls = reportControls(ctx.role, archived, true)
+  const range = { from: r.startDate, to: r.endDate }
+  const notes = { highlights: r.highlights, problems: r.problems, nextSteps: r.nextSteps }
+
+  if (sp.edit === "1" && controls.edit) {
+    return (
+      <ReportForm
+        projectId={id}
+        reportId={r.id}
+        nowMs={now.getTime()}
+        cancelHref={`/p/${id}/reports/${r.id}`}
+        initial={{
+          title: r.title,
+          period: { ...range, pick: matchQuickPick(range, now) ?? "custom" },
+          template: r.template,
+          notes,
+        }}
+      />
+    )
+  }
+
   const data = await loadReport({
     projectId: id,
     projectName: ctx.project.name,
     title: r.title,
-    range: { from: r.startDate, to: r.endDate },
+    range,
     template: r.template,
     preparedBy: r.createdByName,
-    notes: { highlights: r.highlights, problems: r.problems, nextSteps: r.nextSteps },
+    notes,
     now,
   })
   return (

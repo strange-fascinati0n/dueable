@@ -442,15 +442,20 @@ export function ReportView({
   showEmptyNotes,
   title,
   actions,
+  preview = false,
 }: {
   data: ReportData
   showEmptyNotes: boolean
   /** Toolbar beside the title (hidden in print). */
   actions?: React.ReactNode
+  /** Inside the form's live preview (no h1). */
+  preview?: boolean
   /** Shown as the report title (the form's live title in the preview). */
   title?: string
 }) {
   const heading = title ?? data.title
+  // The form page already has its own h1; the preview's title is plain text there.
+  const Heading = preview ? "p" : "h1"
   return (
     <article data-report className="min-w-0">
       {/* A table so the browser repeats the header and footer on every printed page. */}
@@ -472,7 +477,9 @@ export function ReportView({
             <td className="flex flex-col gap-8 print:table-cell print:[&>*+*]:mt-8">
               <header className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-start gap-3">
-                  <h1 className="min-w-0 flex-1 basis-64 text-display break-words">{heading}</h1>
+                  <Heading className="min-w-0 flex-1 basis-64 text-display break-words">
+                    {heading}
+                  </Heading>
                   {actions ? (
                     <div className="flex flex-wrap items-center gap-2" data-print="hide">
                       {actions}
