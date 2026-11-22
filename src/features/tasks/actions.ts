@@ -4,6 +4,7 @@ import { and, eq, isNull, max, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
 import { recordActivity } from "@/features/activity/record"
+import { notifyTaskAssigned } from "@/features/notifications/notify"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { db } from "@/server/db"
 import {
@@ -86,7 +87,7 @@ export async function createTask(
     if (!canCreateTask(ctx.role)) throw new ActionError(NO_PERMISSION)
     if (data.status === "done" || data.status === "for_review") throw new ActionError(NO_PERMISSION)
     await assertAssignable(ctx, data.assigneeId)
-    const number = await db.transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       const [{ n }] = await tx
         .update(project)
         .set({ nextTaskNumber: sql`${project.nextTaskNumber} + 1` })
@@ -115,10 +116,17 @@ export async function createTask(
         },
         tx,
       )
-      return row.number
+      return row
+    })
+    await notifyTaskAssigned({
+      actorId: ctx.user.id,
+      projectId: data.projectId,
+      task: { id: created.id, number: created.number, title: data.title },
+      before: null,
+      after: data.assigneeId,
     })
     refresh(data.projectId)
-    return { number }
+    return { number: created.number }
   })
 }
 
@@ -154,6 +162,15 @@ export async function updateTask(input: z.input<typeof updateTaskInput>): Promis
         )
       }
     })
+    if (assigneeChanged) {
+      await notifyTaskAssigned({
+        actorId: ctx.user.id,
+        projectId: t.projectId,
+        task: { id: t.id, number: t.number, title: patch.title ?? t.title },
+        before: t.assigneeId,
+        after: data.assigneeId ?? null,
+      })
+    }
     refresh(t.projectId)
   })
 }

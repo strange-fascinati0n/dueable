@@ -1,0 +1,166 @@
+// Event notifications, written after the main action succeeds. Never throws; logs kinds only.
+import { and, eq, isNull } from "drizzle-orm"
+import { assigneesFor } from "@/features/submissions/service"
+import { db } from "@/server/db"
+import {
+  deliverableAssignee,
+  notification,
+  type NotificationKind,
+  projectMember,
+} from "@/server/db/schema"
+import {
+  deliverableAssignRecipients,
+  type NewNotification,
+  reviewRecipient,
+  submissionReceivedRecipients,
+  taskAssignRecipient,
+} from "./service"
+
+function logFailure(kind: NotificationKind | "lookup", e: unknown) {
+  console.error(
+    "[notify] failed",
+    kind,
+    e instanceof Error ? e.name : "unknown",
+    (e as { code?: string })?.code ?? "",
+  )
+}
+
+async function safely(kind: NotificationKind, fn: () => Promise<NewNotification[]>) {
+  try {
+    const rows = await fn()
+    if (rows.length) await db.insert(notification).values(rows)
+  } catch (e) {
+    logFailure(kind, e)
+  }
+}
+
+async function activeMembers(projectId: string) {
+  return db
+    .select({ userId: projectMember.userId, role: projectMember.role })
+    .from(projectMember)
+    .where(and(eq(projectMember.projectId, projectId), isNull(projectMember.removedAt)))
+}
+
+/** Who must submit this deliverable right now (same rule as the submissions hub). */
+export async function deliverableAssigneeIds(d: {
+  id: string
+  projectId: string
+  assignMode: "all_members" | "selected"
+}): Promise<string[] | null> {
+  try {
+    const [members, selected] = await Promise.all([
+      activeMembers(d.projectId),
+      db
+        .select({ userId: deliverableAssignee.userId })
+        .from(deliverableAssignee)
+        .where(eq(deliverableAssignee.deliverableId, d.id)),
+    ])
+    return assigneesFor(
+      d.assignMode,
+      selected.map((s) => s.userId),
+      members,
+    )
+  } catch (e) {
+    logFailure("lookup", e)
+    return null
+  }
+}
+
+export async function notifyTaskAssigned(input: {
+  actorId: string
+  projectId: string
+  task: { id: string; number: number; title: string }
+  before: string | null
+  after: string | null
+}) {
+  await safely("task_assigned", async () => {
+    const to = taskAssignRecipient(input.actorId, input.before, input.after)
+    if (!to) return []
+    return [
+      {
+        userId: to,
+        projectId: input.projectId,
+        kind: "task_assigned",
+        actorId: input.actorId,
+        taskId: input.task.id,
+        payload: { number: input.task.number, title: input.task.title },
+      },
+    ]
+  })
+}
+
+/** New deliverable, or people newly added on edit. `before` = [] on create; null = unknown (skip). */
+export async function notifyDeliverableAssigned(input: {
+  actorId: string
+  deliverable: {
+    id: string
+    projectId: string
+    title: string
+    dueAt: Date
+    assignMode: "all_members" | "selected"
+  }
+  before: string[] | null
+}) {
+  if (input.before === null) return
+  const before = input.before
+  await safely("deliverable_assigned", async () => {
+    const d = input.deliverable
+    const after = await deliverableAssigneeIds(d)
+    if (!after) return []
+    return deliverableAssignRecipients(before, after, input.actorId).map((userId) => ({
+      userId,
+      projectId: d.projectId,
+      kind: "deliverable_assigned" as const,
+      actorId: input.actorId,
+      deliverableId: d.id,
+      payload: { title: d.title, dueAt: d.dueAt.getTime() },
+    }))
+  })
+}
+
+export async function notifySubmissionReceived(input: {
+  submitterId: string
+  projectId: string
+  deliverable: { id: string; title: string }
+  submissionId: string
+  version: number
+}) {
+  await safely("submission_received", async () => {
+    const members = await activeMembers(input.projectId)
+    return submissionReceivedRecipients(members, input.submitterId).map((userId) => ({
+      userId,
+      projectId: input.projectId,
+      kind: "submission_received" as const,
+      actorId: input.submitterId,
+      deliverableId: input.deliverable.id,
+      submissionId: input.submissionId,
+      payload: { title: input.deliverable.title, version: input.version },
+    }))
+  })
+}
+
+export async function notifyReviewed(input: {
+  reviewerId: string
+  submitterId: string
+  projectId: string
+  deliverable: { id: string; title: string }
+  submissionId: string
+  decision: "approved" | "needs_revision"
+}) {
+  const kind = input.decision === "approved" ? "submission_approved" : "submission_needs_revision"
+  await safely(kind, async () => {
+    const to = reviewRecipient(input.submitterId, input.reviewerId)
+    if (!to) return []
+    return [
+      {
+        userId: to,
+        projectId: input.projectId,
+        kind,
+        actorId: input.reviewerId,
+        deliverableId: input.deliverable.id,
+        submissionId: input.submissionId,
+        payload: { title: input.deliverable.title },
+      },
+    ]
+  })
+}

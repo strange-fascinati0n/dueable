@@ -4,6 +4,12 @@ import { and, eq, isNull, max } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
 import { recordActivity } from "@/features/activity/record"
+import {
+  deliverableAssigneeIds,
+  notifyDeliverableAssigned,
+  notifyReviewed,
+  notifySubmissionReceived,
+} from "@/features/notifications/notify"
 import { validateLink } from "@/features/tasks/service"
 import { manilaDateTime } from "@/lib/format"
 import { isSubmissionKey, validateUpload } from "@/lib/upload-rules"
@@ -73,6 +79,7 @@ export async function createDeliverable(
   return runAction(async () => {
     const data = parse(createDeliverableInput, input)
     const ctx = await requireProjectAction(data.projectId, "deliverable.create")
+    const dueAt = manilaDateTime(data.dueDate, data.dueTime)
     const id = await db.transaction(async (tx) => {
       const [d] = await tx
         .insert(deliverable)
@@ -80,7 +87,7 @@ export async function createDeliverable(
           projectId: data.projectId,
           title: data.title,
           instructions: data.instructions,
-          dueAt: manilaDateTime(data.dueDate, data.dueTime),
+          dueAt,
           assignMode: data.assignMode,
           createdById: ctx.user.id,
         })
@@ -98,6 +105,17 @@ export async function createDeliverable(
       )
       return d.id
     })
+    await notifyDeliverableAssigned({
+      actorId: ctx.user.id,
+      deliverable: {
+        id,
+        projectId: data.projectId,
+        title: data.title,
+        dueAt,
+        assignMode: data.assignMode,
+      },
+      before: [],
+    })
     refresh(data.projectId)
     return { id }
   })
@@ -109,18 +127,31 @@ export async function updateDeliverable(
   return runAction(async () => {
     const data = parse(updateDeliverableInput, input)
     const d = await deliverableById(data.deliverableId)
-    await requireProjectAction(d.projectId, "deliverable.edit")
+    const ctx = await requireProjectAction(d.projectId, "deliverable.edit")
+    const before = await deliverableAssigneeIds(d)
+    const dueAt = manilaDateTime(data.dueDate, data.dueTime)
     await db.transaction(async (tx) => {
       await tx
         .update(deliverable)
         .set({
           title: data.title,
           instructions: data.instructions,
-          dueAt: manilaDateTime(data.dueDate, data.dueTime),
+          dueAt,
           assignMode: data.assignMode,
         })
         .where(eq(deliverable.id, d.id))
       await writeAssignees(tx, d.projectId, d.id, data.assignMode, data.assigneeIds)
+    })
+    await notifyDeliverableAssigned({
+      actorId: ctx.user.id,
+      deliverable: {
+        id: d.id,
+        projectId: d.projectId,
+        title: data.title,
+        dueAt,
+        assignMode: data.assignMode,
+      },
+      before,
     })
     refresh(d.projectId)
   })
@@ -177,7 +208,7 @@ async function addVersion(
 ) {
   const { d } = ctx
   const userId = ctx.ctx.user.id
-  await db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     let submissionId = ctx.existing?.id
     if (!submissionId) {
       const [s] = await tx
@@ -208,6 +239,14 @@ async function addVersion(
       },
       tx,
     )
+    return { submissionId, versionNumber }
+  })
+  await notifySubmissionReceived({
+    submitterId: userId,
+    projectId: d.projectId,
+    deliverable: { id: d.id, title: d.title },
+    submissionId: saved.submissionId,
+    version: saved.versionNumber,
   })
   refresh(d.projectId)
 }
@@ -298,6 +337,14 @@ export async function reviewSubmission(input: z.input<typeof reviewInput>): Prom
         },
         tx,
       )
+    })
+    await notifyReviewed({
+      reviewerId: ctx.user.id,
+      submitterId: s.submitterId,
+      projectId: d.projectId,
+      deliverable: { id: d.id, title: d.title },
+      submissionId: s.id,
+      decision: data.decision,
     })
     refresh(d.projectId)
   })
