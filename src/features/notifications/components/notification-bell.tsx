@@ -170,7 +170,13 @@ export function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setNotificationsOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="end" className="w-[380px] max-w-[calc(100vw-2rem)] gap-0 p-0">
+      <PopoverContent
+        align="end"
+        className="w-[380px] max-w-[calc(100vw-2rem)] gap-0 p-0"
+        // Opened from the command bar, the dialog hands focus back to its trigger: don't treat
+        // that as dismissal. Outside clicks and Esc still close.
+        onFocusOutside={(e) => e.preventDefault()}
+      >
         <div className="flex min-h-12 items-center gap-2 border-b py-1.5 pr-2 pl-4">
           <h2 className="flex-1 font-heading text-base font-medium">Notifications</h2>
           {markAllButton}
