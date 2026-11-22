@@ -1,11 +1,25 @@
 // Feature seed data (dev only; called by scripts/seed.ts after assertDevDb()).
 import { and, eq, inArray, or } from "drizzle-orm"
+import { anonymizedUser } from "../src/features/account/service"
+import { ensureDemo } from "../src/features/demo/reset"
 import { addDays, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
 import { seedSubmissions } from "./seed-submissions"
 
 export type SeedIds = Record<"ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW" | "FORMER", string>
+
+/** A seeded person who already deleted their account (fixed id, so re-seeding reuses the row). */
+const DELETED_SEED_ID = "00000000-0000-4000-8000-00000000dead"
+
+async function upsertDeletedUser(db: Db) {
+  const patch = anonymizedUser(DELETED_SEED_ID, new Date(Date.now() - 3 * 86_400_000))
+  await db
+    .insert(s.user)
+    .values({ id: DELETED_SEED_ID, ...patch, consentedAt: new Date(Date.now() - 40 * 86_400_000) })
+    .onConflictDoUpdate({ target: s.user.id, set: patch })
+  return DELETED_SEED_ID
+}
 
 const LONG_TITLE =
   "Consolidate the survey responses from all three sections, clean the duplicates and prepare the summary tables for Ch. 4"
@@ -61,7 +75,8 @@ async function wipe(db: Db, userIds: string[]) {
 }
 
 export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
-  await wipe(db, Object.values(ids))
+  const gone = await upsertDeletedUser(db)
+  await wipe(db, [...Object.values(ids), gone])
   const today = manilaToday()
   const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000)
 
@@ -243,9 +258,33 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     ])
     .returning({ id: s.task.id, number: s.task.number })
   const byNum = (n: number) => thesisTasks.find((x) => x.number === n)!.id
+  // Deleted account: past member with a done task and a comment, shown as "Deleted user".
+  await db.insert(s.projectMember).values({
+    projectId: thesis.id,
+    userId: gone,
+    role: "member",
+    joinedAt: daysAgo(39),
+    removedAt: daysAgo(3),
+  })
+  await db.insert(s.task).values({
+    projectId: thesis.id,
+    number: 22,
+    title: "Photocopy the survey forms",
+    status: "done",
+    assigneeId: gone,
+    createdById: ids.ADMIN,
+    dueDate: addDays(today, -12),
+    completedAt: daysAgo(12),
+  })
+  await db.insert(s.activity).values({
+    projectId: thesis.id,
+    actorId: gone,
+    type: "member_left",
+    createdAt: daysAgo(3),
+  })
   await db
     .update(s.project)
-    .set({ nextTaskNumber: 22 })
+    .set({ nextTaskNumber: 23 })
     .where(inArray(s.project.id, [thesis.id]))
 
   await db.insert(s.taskChecklistItem).values([
@@ -275,6 +314,12 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       authorId: ids.ADMIN,
       body: "Ben, can you share your outline today?",
       createdAt: daysAgo(2),
+    },
+    {
+      taskId: byNum(3),
+      authorId: gone,
+      body: "I added two more local studies to the matrix.",
+      createdAt: daysAgo(5),
     },
     {
       taskId: byNum(20),
@@ -630,4 +675,7 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       rating(midterm.id, P, C, 4, null, 18),
       rating(final.id, A, C, 4, "Kept the timeline realistic.", 1),
     ])
+
+  // Shared demo (same builder and reset as the app's "Try the demo").
+  await ensureDemo(db, new Date(), { force: true })
 }

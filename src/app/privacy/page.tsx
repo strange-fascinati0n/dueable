@@ -83,6 +83,32 @@ export default function PrivacyPage() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-lead">Deleting your account</h2>
+        <p>
+          You can delete your account yourself under Account → Delete my account. Your name, email,
+          photo and Google sign-in are erased right away. Your tasks, comments and submissions
+          (including files) stay in your groups as “Deleted user”, so your group keeps its work.
+          Tasks you hadn&apos;t finished go back to unassigned. This can&apos;t be undone; you can
+          sign in with Google again later as a new account.
+        </p>
+        <p>
+          If you are the only Leader of an active project, make someone else Leader or archive the
+          project first.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lead">Demo</h2>
+        <p>
+          “Try the demo” opens a shared demo account with made-up teammates. Everyone who tries the
+          demo sees the same project, so anything you type there is visible to other visitors until
+          it resets once a day. Please don&apos;t enter personal data in the demo. File uploads are
+          turned off there, and we don&apos;t collect anything about you beyond the basic sign-in
+          record.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-lead">Under 18?</h2>
         <p>If you are under 18, please make sure your parent or guardian knows you use Dueable.</p>
       </section>
