@@ -73,7 +73,7 @@ someone act. A member should know what to do next within five seconds.
 6. Meetings with Google Calendar + auto Meet links, agenda, attendance, minutes → tasks. Needs Google sensitive-scope verification (free, takes days–weeks; until then ≤100 test users and a warning screen); start verification before building.
 7. Team insights: per-member contribution, workload chart, peer evaluation pre-filled.
 8. Reports: weekly/monthly progress PDF or share link, adviser/funder templates.
-9. Reminders: in-app notifications bell; email via Resend free tier + one daily Vercel cron.
+9. Reminders: in-app notifications bell (shipped 2026-11-22). Next: email digest + instant review emails, waiting on a domain (owner).
 10. Sample project for first-time visitors (useful for contest judges); "Delete my account"; backups once real data exists.
 
 ## MVP features
@@ -243,3 +243,8 @@ Submission review, desktop:
   command bar "Insights"/"Start peer evaluation", Home "Rate your teammates"; done tasks now stay assigned when
   someone leaves) · 2026-11-22 · migration 0005 (additive: `peer_review_round`, `peer_rating`) · to-dos: run a
   real round with two Google accounts on production; Print → Save as PDF on a phone.
+- Reminders bell (top-bar bell on every signed-in page: popover on desktop, bottom sheet on phones; due soon /
+  overdue made lazily once per Manila day on app load, plus assigned / submitted / review notifications from the
+  actions; "Mark all as read"; command bar "Notifications") · 2026-11-22 · migration 0006 (additive:
+  `notification`, `notification_check`) · to-dos: run the bell checklist with two Google accounts on production,
+  incl. iPhone Safari + Android Chrome sheet and dark mode (the localhost look check couldn't open a browser).
