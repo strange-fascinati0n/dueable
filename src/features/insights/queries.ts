@@ -61,6 +61,7 @@ export async function loadInsightData(
         status: task.status,
         dueDate: task.dueDate,
         completedAt: task.completedAt,
+        createdAt: task.createdAt,
       })
       .from(task)
       .where(and(eq(task.projectId, projectId), isNull(task.archivedAt))),

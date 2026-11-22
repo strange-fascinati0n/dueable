@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm"
 import { projectPeople } from "@/features/insights/queries"
 import { db } from "@/server/db"
 import { peerRating, peerReviewRound, type MemberRole } from "@/server/db/schema"
@@ -139,6 +139,27 @@ export async function peerSection(
         results: results?.get(r.id) ?? null,
       })),
   }
+}
+
+/**
+ * Reports: scores from rounds closed inside [from, to) (UTC instants). Only ratee + score: no rater
+ * ids, no comments. Callers must already have checked the viewer may see results.
+ */
+export async function closedRoundScores(
+  projectId: string,
+  range: { from: Date; to: Date },
+): Promise<{ rateeId: string; score: number }[]> {
+  return db
+    .select({ rateeId: peerRating.rateeId, score: peerRating.score })
+    .from(peerRating)
+    .innerJoin(peerReviewRound, eq(peerReviewRound.id, peerRating.roundId))
+    .where(
+      and(
+        eq(peerReviewRound.projectId, projectId),
+        gte(peerReviewRound.closedAt, range.from),
+        lt(peerReviewRound.closedAt, range.to),
+      ),
+    )
 }
 
 /** Home: the viewer's open-round progress (raters only). */
