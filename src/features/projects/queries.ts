@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm"
+import { DEMO_EMAIL_HIDDEN } from "@/features/demo/service"
 import { manilaWeekRange } from "@/lib/format"
 import { db } from "@/server/db"
 import { project, projectMember, task, user, type MemberRole } from "@/server/db/schema"
@@ -118,8 +119,15 @@ export type MemberRow = {
   openTasks: number
 }
 
-/** Active members. Emails only when the viewer is a Leader or Adviser. */
-export async function listMembers(projectId: string, viewerRole: MemberRole): Promise<MemberRow[]> {
+/**
+ * Active members. Emails only when the viewer is a Leader or Adviser; in the shared demo project the
+ * personas' synthetic emails are replaced by "Hidden in the demo".
+ */
+export async function listMembers(
+  projectId: string,
+  viewerRole: MemberRole,
+  opts: { hideEmails?: boolean } = {},
+): Promise<MemberRow[]> {
   const showEmail = canSeeEmails(viewerRole)
   const rows = await db
     .select({
@@ -141,7 +149,10 @@ export async function listMembers(projectId: string, viewerRole: MemberRole): Pr
       sql`case ${projectMember.role} when 'leader' then 0 when 'adviser' then 1 else 2 end`,
       asc(user.name),
     )
-  return rows.map((r) => ({ ...r, email: showEmail ? r.email : null }))
+  return rows.map((r) => ({
+    ...r,
+    email: showEmail ? (opts.hideEmails ? DEMO_EMAIL_HIDDEN : r.email) : null,
+  }))
 }
 
 export async function countActiveLeaders(projectId: string): Promise<number> {

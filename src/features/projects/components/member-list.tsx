@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAction } from "@/components/use-action"
+import { DEMO_HELPER } from "@/features/demo/service"
 import { formatDate } from "@/lib/format"
 import type { MemberRole } from "@/server/db/schema"
 import { changeMemberRole, leaveProject, removeMember } from "../actions"
@@ -28,6 +29,8 @@ type Props = {
   viewerId: string
   viewerRole: MemberRole
   readOnly: boolean
+  /** Shared demo: remove/leave are shown but turned off. */
+  demo?: boolean
 }
 
 type Pending = { kind: "remove"; m: MemberRow } | { kind: "leave" } | null
@@ -37,6 +40,7 @@ function RowMenu({
   isSelf,
   viewerRole,
   readOnly,
+  demo,
   onRole,
   onAsk,
 }: {
@@ -44,6 +48,7 @@ function RowMenu({
   isSelf: boolean
   viewerRole: MemberRole
   readOnly: boolean
+  demo?: boolean
   onRole: (role: MemberRole) => void
   onAsk: (p: Pending) => void
 }) {
@@ -69,22 +74,36 @@ function RowMenu({
         {leader && !isSelf ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => onAsk({ kind: "remove", m })}>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={demo}
+              onSelect={() => onAsk({ kind: "remove", m })}
+            >
               <UserMinus className="size-4" aria-hidden /> Remove from project
             </DropdownMenuItem>
+            {demo ? <DemoOffNote /> : null}
           </>
         ) : null}
         {isSelf ? (
           <>
             {leader ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem variant="destructive" onSelect={() => onAsk({ kind: "leave" })}>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={demo}
+              onSelect={() => onAsk({ kind: "leave" })}
+            >
               <LogOut className="size-4" aria-hidden /> Leave project
             </DropdownMenuItem>
+            {demo ? <DemoOffNote /> : null}
           </>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function DemoOffNote() {
+  return <p className="px-2 pb-1 text-xs text-muted-foreground">{DEMO_HELPER}</p>
 }
 
 export function MemberList({
@@ -94,6 +113,7 @@ export function MemberList({
   viewerId,
   viewerRole,
   readOnly,
+  demo,
 }: Props) {
   const { run } = useAction()
   const router = useRouter()
@@ -150,6 +170,7 @@ export function MemberList({
                     isSelf={m.userId === viewerId}
                     viewerRole={viewerRole}
                     readOnly={readOnly}
+                    demo={demo}
                     onRole={(r) => setRole(m, r)}
                     onAsk={setAsk}
                   />
@@ -188,6 +209,7 @@ export function MemberList({
               isSelf={m.userId === viewerId}
               viewerRole={viewerRole}
               readOnly={readOnly}
+              demo={demo}
               onRole={(r) => setRole(m, r)}
               onAsk={setAsk}
             />

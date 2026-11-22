@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Members" }
 export default async function MembersPage({ params }: PageProps<"/p/[id]/members">) {
   const { id } = await params
   const ctx = await requirePermission(id, "member.view")
-  const members = await listMembers(id, ctx.role)
+  const demo = ctx.project.isDemo
+  const members = await listMembers(id, ctx.role, { hideEmails: demo })
   const readOnly = Boolean(ctx.project.archivedAt)
 
   return (

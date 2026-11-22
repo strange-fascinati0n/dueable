@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import { z } from "zod"
+import { demoRefusal } from "@/features/demo/service"
 import { ARCHIVED_ERROR, NOT_A_MEMBER_ERROR } from "@/features/projects/service"
 import { ActionError } from "./action"
 import { requireActionUser, requireUser, type SessionUser } from "./authz"
@@ -51,6 +52,7 @@ export async function requirePermission(
 
 /**
  * Actions: member + permission. Write actions are refused on archived projects.
+ * The shared demo account is refused a few actions ("That's turned off in the demo.").
  * A removed member gets "You're no longer a member of this project." and is sent to /projects.
  */
 export async function requireProjectAction(
@@ -62,6 +64,9 @@ export async function requireProjectAction(
   const row = await loadMembership(projectId, user.id)
   if (!row) throw new ActionError(NOT_A_MEMBER_ERROR, "/projects")
   if (!can(row.role, action)) throw new ActionError("You don't have permission to do that.")
+  // Shared demo: settings that touch other people (rename, archive, invites, remove, leave) are off.
+  const demoOff = demoRefusal(user, action)
+  if (demoOff) throw new ActionError(demoOff)
   if (WRITE_ACTIONS.has(action) && row.project.archivedAt && !opts.allowArchived) {
     throw new ActionError(ARCHIVED_ERROR)
   }

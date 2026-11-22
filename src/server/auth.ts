@@ -5,6 +5,7 @@ import { admin } from "better-auth/plugins/admin"
 import { oAuthProxy } from "better-auth/plugins/oauth-proxy"
 import { eq } from "drizzle-orm"
 import { env } from "@/env"
+import { demoPlugin } from "@/features/demo/auth-plugin"
 import {
   authBaseUrl,
   isReservedEmail,
@@ -99,6 +100,7 @@ export const auth = betterAuth({
       bannedUserMessage: BANNED_MESSAGE,
     }),
     oAuthProxy({ productionURL: prodURL, currentURL: baseURL }),
+    demoPlugin({ enabled: () => env.DEMO_ENABLED, db: () => db }),
     nextCookies(),
   ],
 })

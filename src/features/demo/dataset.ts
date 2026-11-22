@@ -1,0 +1,456 @@
+// Pure, date-relative demo dataset ("Demo · Thesis Group"). No database here: reset.ts inserts the rows.
+import { addDays, manilaDateTime } from "@/lib/format"
+import type {
+  activity,
+  deliverable,
+  milestone,
+  notification,
+  peerRating,
+  peerReviewRound,
+  phase,
+  projectMember,
+  submission,
+  submissionReview,
+  submissionVersion,
+  task,
+  taskChecklistItem,
+  taskComment,
+} from "@/server/db/schema"
+
+export const DEMO_PROJECT_NAME = "Demo · Thesis Group"
+
+export type DemoUserKey = "leader" | "bea" | "jomar" | "liza" | "kristina"
+
+/** The shared account (leader) + 4 personas. `@demo.invalid` emails are never shown or signed into. */
+export const DEMO_USERS: { key: DemoUserKey; name: string; email: string }[] = [
+  { key: "leader", name: "Demo Leader", email: "leader@demo.invalid" },
+  { key: "bea", name: "Bea Navarro", email: "bea.navarro@demo.invalid" },
+  { key: "jomar", name: "Jomar Dizon", email: "jomar.dizon@demo.invalid" },
+  { key: "liza", name: "Prof. Liza Ocampo", email: "liza.ocampo@demo.invalid" },
+  {
+    key: "kristina",
+    name: "Maria Kristina Alcantara-Villafuerte de los Santos",
+    email: "kristina.alcantara@demo.invalid",
+  },
+]
+
+type Insert<T extends { $inferInsert: unknown }> = T["$inferInsert"]
+
+export type DemoDataset = {
+  project: {
+    name: string
+    description: string
+    template: "thesis"
+    inviteEnabled: false
+    nextTaskNumber: number
+  }
+  members: Insert<typeof projectMember>[]
+  tasks: Insert<typeof task>[]
+  checklist: Insert<typeof taskChecklistItem>[]
+  comments: Insert<typeof taskComment>[]
+  deliverables: Insert<typeof deliverable>[]
+  submissions: Insert<typeof submission>[]
+  versions: Insert<typeof submissionVersion>[]
+  reviews: Insert<typeof submissionReview>[]
+  phases: Insert<typeof phase>[]
+  milestones: Insert<typeof milestone>[]
+  rounds: Insert<typeof peerReviewRound>[]
+  ratings: Insert<typeof peerRating>[]
+  activity: Insert<typeof activity>[]
+  notifications: Insert<typeof notification>[]
+}
+
+/**
+ * Build the demo rows for a Manila `today`. `now` dates the timestamps; `newId` makes row ids
+ * (crypto.randomUUID in the app, a counter in tests).
+ */
+export function buildDemoDataset(input: {
+  today: string
+  now: Date
+  projectId: string
+  users: Record<DemoUserKey, string>
+  newId: () => string
+}): DemoDataset {
+  const { today, now, projectId: p, users: u, newId } = input
+  const day = (n: number) => addDays(today, n)
+  const ago = (days: number, hours = 0) =>
+    new Date(now.getTime() - days * 86_400_000 - hours * 3_600_000)
+  const lastNight = (n: number) => manilaDateTime(day(n), "23:59")
+
+  const members: DemoDataset["members"] = [
+    { projectId: p, userId: u.leader, role: "leader", joinedAt: ago(35) },
+    { projectId: p, userId: u.bea, role: "member", joinedAt: ago(34) },
+    { projectId: p, userId: u.jomar, role: "member", joinedAt: ago(34) },
+    { projectId: p, userId: u.kristina, role: "member", joinedAt: ago(33) },
+    { projectId: p, userId: u.liza, role: "adviser", joinedAt: ago(33) },
+  ]
+
+  type T = Insert<typeof task>
+  const t = (
+    number: number,
+    title: string,
+    over: Partial<T> & Pick<T, "status">,
+  ): T & { id: string } => ({
+    id: newId(),
+    projectId: p,
+    number,
+    title,
+    createdById: u.leader,
+    createdAt: ago(30 - number),
+    ...over,
+  })
+  const tasks = [
+    t(1, "Choose the research topic", {
+      status: "done",
+      assigneeId: u.leader,
+      dueDate: day(-28),
+      completedAt: ago(28),
+    }),
+    t(2, "Draft the research questions", {
+      status: "done",
+      assigneeId: u.bea,
+      dueDate: day(-21),
+      completedAt: ago(22),
+    }),
+    t(3, "Write Chapter 1 introduction", {
+      status: "done",
+      assigneeId: u.jomar,
+      dueDate: day(-14),
+      completedAt: ago(13),
+    }),
+    t(4, "Review related literature (RRL)", {
+      status: "for_review",
+      assigneeId: u.bea,
+      dueDate: day(0),
+      priority: "high",
+    }),
+    t(5, "Build the survey questionnaire", {
+      status: "in_progress",
+      assigneeId: u.kristina,
+      dueDate: day(1),
+    }),
+    t(6, "Get adviser sign-off on the questionnaire", {
+      status: "todo",
+      assigneeId: u.leader,
+      dueDate: day(3),
+    }),
+    t(7, "Pilot test the survey with 5 students", {
+      status: "todo",
+      assigneeId: u.jomar,
+      dueDate: day(-2),
+      priority: "high",
+    }),
+    t(8, "Book the computer lab for encoding", { status: "todo", dueDate: day(5) }),
+    t(9, "Prepare the consent forms", {
+      status: "in_progress",
+      assigneeId: u.bea,
+      dueDate: day(-1),
+    }),
+    t(10, "Encode the survey responses", {
+      status: "todo",
+      assigneeId: u.kristina,
+      dueDate: day(7),
+    }),
+    t(11, "Write the statistical treatment plan", {
+      status: "todo",
+      assigneeId: u.leader,
+      dueDate: day(0),
+      priority: "high",
+    }),
+    t(12, "Format the references in APA 7", { status: "todo", priority: "low" }),
+    t(13, "Print and bind Chapters 1–3", { status: "todo", assigneeId: u.jomar, dueDate: day(10) }),
+    t(14, "Schedule the mock defense", { status: "todo", assigneeId: u.leader, dueDate: day(12) }),
+    t(15, "Update the project timeline", {
+      status: "done",
+      assigneeId: u.kristina,
+      dueDate: day(-6),
+      completedAt: ago(7),
+    }),
+  ]
+  const byNo = (n: number) => tasks[n - 1]
+
+  const checklist: DemoDataset["checklist"] = [
+    { taskId: byNo(5).id, text: "Demographic questions", position: 1, doneAt: ago(2) },
+    { taskId: byNo(5).id, text: "Likert-scale items", position: 2, doneAt: ago(1) },
+    { taskId: byNo(5).id, text: "Open-ended questions", position: 3 },
+    { taskId: byNo(9).id, text: "Parent consent form", position: 1, doneAt: ago(3) },
+    { taskId: byNo(9).id, text: "Student assent form", position: 2 },
+  ]
+
+  const comments: DemoDataset["comments"] = [
+    {
+      taskId: byNo(4).id,
+      authorId: u.bea,
+      body: "Uploaded 12 sources so far. Can someone check the local studies part?",
+      createdAt: ago(1, 5),
+    },
+    {
+      taskId: byNo(4).id,
+      authorId: u.liza,
+      body: "Good start. Add at least three studies from the last five years.",
+      createdAt: ago(0, 6),
+    },
+    {
+      taskId: byNo(7).id,
+      authorId: u.jomar,
+      body: "Grade 11 adviser said we can do it on Friday.",
+      createdAt: ago(2, 2),
+    },
+    {
+      taskId: byNo(5).id,
+      authorId: u.kristina,
+      body: "Draft is in our shared folder. Comments welcome!",
+      createdAt: ago(0, 9),
+    },
+  ]
+
+  // Deliverables: one awaiting review (link), one needs revision, one upcoming.
+  const ch2 = newId()
+  const title = newId()
+  const survey = newId()
+  const deliverables: DemoDataset["deliverables"] = [
+    {
+      id: ch2,
+      projectId: p,
+      title: "Chapter 2 draft",
+      instructions: "Share a Google Docs link with comment access.",
+      dueAt: lastNight(2),
+      createdById: u.leader,
+      createdAt: ago(10),
+    },
+    {
+      id: title,
+      projectId: p,
+      title: "Research title proposal",
+      dueAt: lastNight(-5),
+      createdById: u.leader,
+      createdAt: ago(20),
+    },
+    {
+      id: survey,
+      projectId: p,
+      title: "Final survey questionnaire",
+      dueAt: lastNight(9),
+      createdById: u.leader,
+      createdAt: ago(3),
+    },
+  ]
+
+  const subBeaCh2 = newId()
+  const subKristinaTitle = newId()
+  const subBeaTitle = newId()
+  const submissions: DemoDataset["submissions"] = [
+    {
+      id: subBeaCh2,
+      deliverableId: ch2,
+      submitterId: u.bea,
+      status: "submitted",
+      createdAt: ago(0, 4),
+    },
+    {
+      id: subKristinaTitle,
+      deliverableId: title,
+      submitterId: u.kristina,
+      status: "needs_revision",
+      createdAt: ago(7),
+    },
+    {
+      id: subBeaTitle,
+      deliverableId: title,
+      submitterId: u.bea,
+      status: "approved",
+      createdAt: ago(8),
+    },
+  ]
+  const vKristina = newId()
+  const vBeaTitle = newId()
+  const link = (slug: string) => `https://example.com/demo/${slug}`
+  const versions: DemoDataset["versions"] = [
+    {
+      submissionId: subBeaCh2,
+      versionNumber: 1,
+      kind: "link",
+      linkUrl: link("chapter-2-draft"),
+      note: "Sections 2.1 to 2.3 done.",
+      submittedAt: ago(0, 4),
+    },
+    {
+      id: vKristina,
+      submissionId: subKristinaTitle,
+      versionNumber: 1,
+      kind: "link",
+      linkUrl: link("title-proposal-kristina"),
+      submittedAt: ago(7),
+    },
+    {
+      id: vBeaTitle,
+      submissionId: subBeaTitle,
+      versionNumber: 1,
+      kind: "link",
+      linkUrl: link("title-proposal-bea"),
+      submittedAt: ago(8),
+    },
+  ]
+  const reviews: DemoDataset["reviews"] = [
+    {
+      submissionId: subKristinaTitle,
+      versionId: vKristina,
+      reviewerId: u.liza,
+      decision: "needs_revision",
+      comment: "Narrow the scope to one strand and one school year.",
+      createdAt: ago(6),
+    },
+    {
+      submissionId: subBeaTitle,
+      versionId: vBeaTitle,
+      reviewerId: u.leader,
+      decision: "approved",
+      comment: "Clear and specific. Approved.",
+      createdAt: ago(7),
+    },
+  ]
+
+  const phases: DemoDataset["phases"] = [
+    { projectId: p, name: "Proposal", startDate: day(-30), endDate: day(-8) },
+    { projectId: p, name: "Data gathering", startDate: day(-7), endDate: day(14) },
+    { projectId: p, name: "Analysis and writing", startDate: day(15), endDate: day(40) },
+  ]
+  const milestones: DemoDataset["milestones"] = [
+    { projectId: p, name: "Mock defense", date: day(12) },
+    { projectId: p, name: "Questionnaire due", date: day(9), deliverableId: survey },
+  ]
+
+  const round = newId()
+  const rounds: DemoDataset["rounds"] = [
+    {
+      id: round,
+      projectId: p,
+      title: "Midterm peer evaluation",
+      createdById: u.leader,
+      createdAt: ago(2),
+    },
+  ]
+  const ratings: DemoDataset["ratings"] = [
+    { roundId: round, raterId: u.bea, rateeId: u.jomar, score: 4 },
+    { roundId: round, raterId: u.bea, rateeId: u.kristina, score: 5, comment: "Always prepared." },
+    { roundId: round, raterId: u.bea, rateeId: u.leader, score: 5 },
+    { roundId: round, raterId: u.jomar, rateeId: u.bea, score: 5 },
+    { roundId: round, raterId: u.kristina, rateeId: u.leader, score: 4 },
+  ]
+
+  const act = (
+    actor: string,
+    type: Insert<typeof activity>["type"],
+    when: Date,
+    over: Partial<Insert<typeof activity>> = {},
+  ): Insert<typeof activity> => ({ projectId: p, actorId: actor, type, createdAt: when, ...over })
+  const activityRows: DemoDataset["activity"] = [
+    act(u.bea, "member_joined", ago(34)),
+    act(u.jomar, "member_joined", ago(34)),
+    act(u.kristina, "member_joined", ago(33)),
+    act(u.liza, "member_joined", ago(33)),
+    act(u.jomar, "task_done", ago(13), {
+      taskId: byNo(3).id,
+      payload: { number: 3, title: byNo(3).title },
+    }),
+    act(u.leader, "submission_reviewed", ago(7), {
+      subjectUserId: u.bea,
+      deliverableId: title,
+      submissionId: subBeaTitle,
+      payload: { title: "Research title proposal", decision: "approved" },
+    }),
+    act(u.liza, "submission_reviewed", ago(6), {
+      subjectUserId: u.kristina,
+      deliverableId: title,
+      submissionId: subKristinaTitle,
+      payload: { title: "Research title proposal", decision: "needs_revision" },
+    }),
+    act(u.kristina, "task_done", ago(7), {
+      taskId: byNo(15).id,
+      payload: { number: 15, title: byNo(15).title },
+    }),
+    act(u.leader, "deliverable_created", ago(3), {
+      deliverableId: survey,
+      payload: { title: "Final survey questionnaire" },
+    }),
+    act(u.bea, "task_moved", ago(0, 7), {
+      taskId: byNo(4).id,
+      payload: { number: 4, title: byNo(4).title, status: "for_review" },
+    }),
+    act(u.liza, "comment_added", ago(0, 6), {
+      taskId: byNo(4).id,
+      payload: { number: 4, title: byNo(4).title },
+    }),
+    act(u.bea, "submission_submitted", ago(0, 4), {
+      deliverableId: ch2,
+      submissionId: subBeaCh2,
+      payload: { title: "Chapter 2 draft", version: 1 },
+    }),
+  ]
+
+  const notifications: DemoDataset["notifications"] = [
+    {
+      userId: u.leader,
+      projectId: p,
+      kind: "submission_received",
+      actorId: u.bea,
+      deliverableId: ch2,
+      submissionId: subBeaCh2,
+      payload: { title: "Chapter 2 draft", version: 1 },
+      createdAt: ago(0, 4),
+    },
+    {
+      userId: u.leader,
+      projectId: p,
+      kind: "task_assigned",
+      actorId: u.bea,
+      taskId: byNo(6).id,
+      payload: { number: 6, title: byNo(6).title },
+      createdAt: ago(1, 3),
+    },
+    {
+      userId: u.leader,
+      projectId: p,
+      kind: "task_assigned",
+      actorId: u.jomar,
+      taskId: byNo(14).id,
+      payload: { number: 14, title: byNo(14).title },
+      createdAt: ago(2, 1),
+    },
+    {
+      userId: u.leader,
+      projectId: p,
+      kind: "submission_received",
+      actorId: u.kristina,
+      deliverableId: title,
+      submissionId: subKristinaTitle,
+      payload: { title: "Research title proposal", version: 1 },
+      createdAt: ago(7),
+      readAt: ago(6),
+    },
+  ]
+
+  return {
+    project: {
+      name: DEMO_PROJECT_NAME,
+      description: "Shared demo: a Grade 12 research group. Anyone can try it; it resets daily.",
+      template: "thesis",
+      inviteEnabled: false,
+      nextTaskNumber: tasks.length + 1,
+    },
+    members,
+    tasks,
+    checklist,
+    comments,
+    deliverables,
+    submissions,
+    versions,
+    reviews,
+    phases,
+    milestones,
+    rounds,
+    ratings,
+    activity: activityRows,
+    notifications,
+  }
+}

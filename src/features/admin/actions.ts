@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { auth } from "@/server/auth"
-import { requireActionUser } from "@/server/authz"
+import { assertNotDemo, requireActionUser } from "@/server/authz"
 import { canGlobal } from "@/server/permissions"
 
 const input = z.object({ userId: z.uuid(), on: z.boolean() })
@@ -17,6 +17,7 @@ export async function setAccountEnabled(raw: {
 }): Promise<ActionResult> {
   return runAction(async () => {
     const me = await requireActionUser()
+    assertNotDemo(me, "admin")
     if (!canGlobal(me.role, "admin.users"))
       throw new ActionError("You don't have permission to do that.")
     const parsed = input.safeParse(raw)

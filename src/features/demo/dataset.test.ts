@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest"
+import { manilaDay } from "@/lib/format"
+import { buildDemoDataset, DEMO_PROJECT_NAME, DEMO_USERS } from "./dataset"
+
+const users = { leader: "L", bea: "B", jomar: "J", liza: "Z", kristina: "K" }
+function build(today = "2026-11-22") {
+  let n = 0
+  return buildDemoDataset({
+    today,
+    now: new Date(`${today}T04:00:00Z`), // noon in Manila
+    projectId: "P",
+    users,
+    newId: () => `id-${++n}`,
+  })
+}
+
+describe("demo dataset", () => {
+  it("dates are relative to the given Manila day", () => {
+    for (const today of ["2026-11-22", "2027-03-01"]) {
+      const d = build(today)
+      const open = d.tasks.filter((t) => t.status !== "done")
+      expect(open.some((t) => t.dueDate === today)).toBe(true)
+      expect(open.some((t) => t.dueDate && t.dueDate < today)).toBe(true) // overdue
+      const tomorrow = new Date(`${today}T00:00:00Z`)
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+      expect(open.some((t) => t.dueDate === tomorrow.toISOString().slice(0, 10))).toBe(true)
+      const active = d.phases.filter((p) => p.startDate <= today && p.endDate >= today)
+      expect(active).toHaveLength(1)
+      expect(d.phases.some((p) => p.endDate < today)).toBe(true)
+      expect(d.phases.some((p) => p.startDate > today)).toBe(true)
+    }
+  })
+
+  it("has the advertised shape", () => {
+    const d = build()
+    expect(d.project.name).toBe(DEMO_PROJECT_NAME)
+    expect(d.project.inviteEnabled).toBe(false)
+    expect(d.tasks).toHaveLength(15)
+    expect(d.project.nextTaskNumber).toBe(16)
+    expect(new Set(d.tasks.map((t) => t.status))).toEqual(
+      new Set(["todo", "in_progress", "for_review", "done"]),
+    )
+    expect(d.tasks.some((t) => !t.assigneeId)).toBe(true)
+    expect(d.members.map((m) => m.role).sort()).toEqual([
+      "adviser",
+      "leader",
+      "member",
+      "member",
+      "member",
+    ])
+    expect(d.deliverables).toHaveLength(3)
+    expect(d.submissions.map((s) => s.status).sort()).toEqual([
+      "approved",
+      "needs_revision",
+      "submitted",
+    ])
+    expect(d.milestones.length).toBeGreaterThan(0)
+    expect(d.rounds).toHaveLength(1)
+    expect(d.rounds[0].closedAt).toBeUndefined()
+    expect(d.ratings.length).toBeGreaterThan(0)
+    expect(d.ratings.every((r) => r.raterId !== r.rateeId)).toBe(true)
+  })
+
+  it("one deliverable is due in 2 days and one is upcoming", () => {
+    const d = build("2026-11-22")
+    const days = d.deliverables.map((x) => manilaDay(x.dueAt))
+    expect(days).toContain("2026-11-24")
+    expect(days.some((x) => x > "2026-11-24")).toBe(true)
+  })
+
+  it("submissions are links only (no files)", () => {
+    const d = build()
+    expect(d.versions.every((v) => v.kind === "link" && v.linkUrl && !v.fileKey)).toBe(true)
+  })
+
+  it("Demo Leader has exactly 3 unread notifications", () => {
+    const d = build()
+    const unread = d.notifications.filter((n) => n.userId === "L" && !n.readAt)
+    expect(unread).toHaveLength(3)
+    expect(d.notifications.every((n) => n.actorId !== n.userId)).toBe(true)
+  })
+
+  it("personas use @demo.invalid emails and one has a long name", () => {
+    expect(DEMO_USERS).toHaveLength(5)
+    expect(DEMO_USERS.every((u) => u.email.endsWith("@demo.invalid"))).toBe(true)
+    expect(DEMO_USERS.some((u) => u.name.length > 40)).toBe(true)
+  })
+})

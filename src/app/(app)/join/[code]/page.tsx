@@ -13,6 +13,8 @@ export const metadata: Metadata = { title: "Join project" }
 
 export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   const me = await requireUser()
+  // The shared demo account can't join real projects.
+  if (me.isDemo) redirect("/")
   const { code: raw } = await params
   const code = normalizeInviteCode(decodeURIComponent(raw))
   const preview = code ? await getInvitePreview(code) : null

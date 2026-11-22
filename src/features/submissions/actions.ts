@@ -23,6 +23,7 @@ import {
   submissionReview,
   submissionVersion,
 } from "@/server/db/schema"
+import { assertNotDemo } from "@/server/authz"
 import { requireProjectAction } from "@/server/project-access"
 import { createUploadUrl, headObjectSize } from "@/server/storage"
 import { getDeliverable, listPeople, storedBytes } from "./queries"
@@ -195,7 +196,8 @@ export async function requestUpload(
 ): Promise<ActionResult<{ key: string; url: string; mimeType: string }>> {
   return runAction(async () => {
     const data = parse(uploadRequestInput, input)
-    await submitContext(data.deliverableId)
+    const { ctx } = await submitContext(data.deliverableId)
+    assertNotDemo(ctx.user, "upload")
     const ticket = await createUploadUrl({ ...data, storedBytes: await storedBytes() })
     if (!ticket.ok) throw new ActionError(ticket.error)
     return { key: ticket.key, url: ticket.url, mimeType: ticket.mimeType }
@@ -256,6 +258,7 @@ export async function submitFile(input: z.input<typeof submitFileInput>): Promis
   return runAction(async () => {
     const data = parse(submitFileInput, input)
     const ctx = await submitContext(data.deliverableId)
+    assertNotDemo(ctx.ctx.user, "upload")
     if (!isSubmissionKey(data.key))
       throw new ActionError("Upload failed. Check your connection and try again.")
     const [used] = await db
