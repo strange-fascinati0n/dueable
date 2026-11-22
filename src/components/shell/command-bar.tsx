@@ -5,6 +5,8 @@ import {
   Bell,
   CalendarDays,
   ClipboardCheck,
+  FilePlus,
+  FileText,
   Flag,
   FolderOpen,
   GanttChart,
@@ -155,6 +157,11 @@ export function CommandBar() {
                 <CommandItem onSelect={() => go(`${base}/insights`)}>
                   <BarChart3 aria-hidden /> Insights
                 </CommandItem>
+                {role === "leader" || role === "adviser" ? (
+                  <CommandItem onSelect={() => go(`${base}/reports`)}>
+                    <FileText aria-hidden /> Reports
+                  </CommandItem>
+                ) : null}
                 {role === "leader" ? (
                   <CommandItem onSelect={() => go(`${base}/settings`)}>
                     <Settings aria-hidden /> Settings
@@ -194,6 +201,11 @@ export function CommandBar() {
             {base && writable && role === "leader" && !project?.openRound ? (
               <CommandItem onSelect={() => go(`${base}/insights?new=round`)}>
                 <Star aria-hidden /> Start peer evaluation
+              </CommandItem>
+            ) : null}
+            {base && writable && role === "leader" ? (
+              <CommandItem onSelect={() => go(`${base}/reports/new`)}>
+                <FilePlus aria-hidden /> New report
               </CommandItem>
             ) : null}
             {user.isDemo ? null : (

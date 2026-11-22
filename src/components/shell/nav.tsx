@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarDays,
   ClipboardCheck,
+  FileText,
   Home,
   LayoutList,
   LogOut,
@@ -20,11 +21,15 @@ import { useState } from "react"
 import { useSignOut } from "@/components/profile-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import { can, type ProjectRole } from "@/server/permissions"
 import { useTheme } from "next-themes"
 import { SwitcherList } from "./project-switcher"
 import { useShell } from "./shell-context"
 
 type Item = { href: string; label: string; icon: typeof Home; exact?: boolean }
+
+/** Reports: Leaders and Advisers only (mirrors report.view). */
+const canSeeReports = (role: string) => can(role as ProjectRole, "report.view")
 
 function useProjectNav() {
   const { project } = useShell()
@@ -38,6 +43,9 @@ function useProjectNav() {
     { href: `${base}/members`, label: "Members", icon: Users },
     { href: `${base}/insights`, label: "Insights", icon: BarChart3 },
   ]
+  if (canSeeReports(project.role)) {
+    main.push({ href: `${base}/reports`, label: "Reports", icon: FileText })
+  }
   const settings =
     project.role === "leader"
       ? { href: `${base}/settings`, label: "Settings", icon: Settings }
@@ -101,6 +109,7 @@ export function BottomTabs() {
     pathname.startsWith(`${base}/calendar`) ||
     pathname.startsWith(`${base}/members`) ||
     pathname.startsWith(`${base}/insights`) ||
+    pathname.startsWith(`${base}/reports`) ||
     pathname.startsWith(`${base}/settings`)
   const rowCls = "flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
 
@@ -155,6 +164,11 @@ export function BottomTabs() {
               <Link href={`${base}/insights`} className={rowCls}>
                 <BarChart3 className="size-5" strokeWidth={1.5} aria-hidden /> Insights
               </Link>
+              {canSeeReports(project.role) ? (
+                <Link href={`${base}/reports`} className={rowCls}>
+                  <FileText className="size-5" strokeWidth={1.5} aria-hidden /> Reports
+                </Link>
+              ) : null}
               {project.role === "leader" ? (
                 <Link href={`${base}/settings`} className={rowCls}>
                   <Settings className="size-5" strokeWidth={1.5} aria-hidden /> Settings
