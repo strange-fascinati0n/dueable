@@ -14,11 +14,11 @@ export async function getMembershipRows(userId: string, q: Q = db): Promise<Memb
       archived: sql<boolean>`${project.archivedAt} is not null`,
       myRole: projectMember.role,
       activeLeaders:
-        sql<number>`(select count(*) from project_member pm where pm.project_id = ${project.id} and pm.role = 'leader' and pm.removed_at is null)`.mapWith(
+        sql<number>`(select count(*) from project_member pm where pm.project_id = "project"."id" and pm.role = 'leader' and pm.removed_at is null)`.mapWith(
           Number,
         ),
       activeMembers:
-        sql<number>`(select count(*) from project_member pm where pm.project_id = ${project.id} and pm.removed_at is null)`.mapWith(
+        sql<number>`(select count(*) from project_member pm where pm.project_id = "project"."id" and pm.removed_at is null)`.mapWith(
           Number,
         ),
     })
