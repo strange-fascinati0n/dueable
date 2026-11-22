@@ -16,6 +16,8 @@ export const serverShape = {
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   ADMIN_EMAILS: z.string().min(3),
   DEV_PASSWORD_LOGIN: bool,
+  /** Shows "Try the demo" and allows demo sign-in. Off unless "true"/"1". */
+  DEMO_ENABLED: bool,
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1).default("auto"),
   S3_BUCKET: z.string().min(1),

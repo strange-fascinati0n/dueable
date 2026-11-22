@@ -29,6 +29,10 @@ export const user = pgTable("user", {
   banExpires: timestamp("ban_expires", { withTimezone: true }),
   consentedAt: timestamp("consented_at", { withTimezone: true }),
   lastProjectId: text("last_project_id"),
+  /** Set when the person deleted their account (name/email/photo erased). Never holds a session. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  /** Shared demo account and demo personas (synthetic; never shown in admin lists). */
+  isDemo: boolean("is_demo").default(false).notNull(),
 })
 
 export const session = pgTable(

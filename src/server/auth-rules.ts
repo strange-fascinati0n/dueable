@@ -20,6 +20,24 @@ export function roleAfterSignIn(
   return roleForEmail(email, adminEmails)
 }
 
+/**
+ * Synthetic addresses (demo personas `@demo.invalid`, deleted accounts `@deleted.invalid`). Google never
+ * returns these, so a Google sign-in can never create or attach to such an account; refused anyway.
+ */
+export function isReservedEmail(email: string): boolean {
+  return /\.invalid$/i.test(email.trim())
+}
+
+/** May a new session be created for this user? Deleted accounts never; demo only while enabled. */
+export function sessionAllowed(
+  u: { deletedAt?: Date | null; isDemo?: boolean | null },
+  demoEnabled: boolean,
+): boolean {
+  if (u.deletedAt) return false
+  if (u.isDemo && !demoEnabled) return false
+  return true
+}
+
 /** First ADMIN_EMAILS address: the Privacy Notice contact. */
 export function contactEmail(adminEmails: string | undefined): string | undefined {
   return parseAdminEmails(adminEmails)[0]

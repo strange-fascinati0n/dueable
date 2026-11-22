@@ -18,12 +18,14 @@ const required = [
   "S3_SECRET_ACCESS_KEY",
 ]
 const devOnly = ["DEV_DATABASE_ENDPOINT", "DEV_PASSWORD_LOGIN"]
+const optional = ["DEMO_ENABLED"]
 const seed = ["SEED_ADMIN_EMAIL", "SEED_STAFF_EMAIL", "SEED_ADVISER_EMAIL", "SEED_NEW_EMAIL"]
 
 let missing = 0
 for (const [label, names] of [
   ["required", required],
   ["dev only", devOnly],
+  ["optional", optional],
   ["seed (after pnpm db:seed)", seed],
 ] as const) {
   console.log(`\n${label}`)

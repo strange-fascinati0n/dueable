@@ -27,6 +27,8 @@ export const auth = betterAuth({
     additionalFields: {
       consentedAt: { type: "date", required: false, input: false },
       lastProjectId: { type: "string", required: false, input: false },
+      deletedAt: { type: "date", required: false, input: false },
+      isDemo: { type: "boolean", required: false, input: false, defaultValue: false },
     },
   },
   emailAndPassword: {

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -38,9 +39,18 @@ export const project = pgTable(
       .notNull()
       .references(() => user.id),
     archivedAt: timestamp(tz),
+    /** The shared demo project (synthetic rows, reset daily; at most one). */
+    isDemo: boolean().default(false).notNull(),
+    /** Manila day the demo was last reset (demo project only). */
+    demoResetDay: date({ mode: "string" }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("project_invite_code_uq").on(t.inviteCode)],
+  (t) => [
+    uniqueIndex("project_invite_code_uq").on(t.inviteCode),
+    uniqueIndex("project_demo_uq")
+      .on(t.isDemo)
+      .where(sql`${t.isDemo}`),
+  ],
 )
 
 export const projectMember = pgTable(

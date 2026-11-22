@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { parseAdminEmails, parseEnv } from "./env.schema"
-import { authBaseUrl, contactEmail, roleAfterSignIn, roleForEmail } from "./server/auth-rules"
+import {
+  authBaseUrl,
+  contactEmail,
+  isReservedEmail,
+  roleAfterSignIn,
+  roleForEmail,
+  sessionAllowed,
+} from "./server/auth-rules"
 
 const base = {
   DATABASE_URL: "postgresql://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/db",
@@ -38,6 +45,37 @@ describe("env schema", () => {
     )
     expect(parseEnv({ ...base, DEV_PASSWORD_LOGIN: "true" }).DEV_PASSWORD_LOGIN).toBe(true)
     expect(parseEnv({ ...base, VERCEL_ENV: "production" }).DEV_PASSWORD_LOGIN).toBe(false)
+  })
+})
+
+describe("DEMO_ENABLED", () => {
+  it("is optional and off by default", () => {
+    expect(parseEnv(base).DEMO_ENABLED).toBe(false)
+    expect(parseEnv({ ...base, DEMO_ENABLED: "" }).DEMO_ENABLED).toBe(false)
+    expect(parseEnv({ ...base, DEMO_ENABLED: "false" }).DEMO_ENABLED).toBe(false)
+  })
+  it("turns on with true or 1, and is allowed on production", () => {
+    expect(parseEnv({ ...base, DEMO_ENABLED: "true" }).DEMO_ENABLED).toBe(true)
+    expect(parseEnv({ ...base, DEMO_ENABLED: "1", VERCEL_ENV: "production" }).DEMO_ENABLED).toBe(
+      true,
+    )
+  })
+  it("rejects other values, naming the variable", () => {
+    expect(() => parseEnv({ ...base, DEMO_ENABLED: "yes" })).toThrow(/DEMO_ENABLED/)
+  })
+})
+
+describe("account guards on sign-in", () => {
+  it("synthetic emails are reserved", () => {
+    expect(isReservedEmail("leader@demo.invalid")).toBe(true)
+    expect(isReservedEmail("deleted-1@deleted.invalid")).toBe(true)
+    expect(isReservedEmail("ana@gmail.com")).toBe(false)
+  })
+  it("no sessions for deleted accounts; demo sessions only while enabled", () => {
+    expect(sessionAllowed({ deletedAt: new Date() }, true)).toBe(false)
+    expect(sessionAllowed({ isDemo: true }, false)).toBe(false)
+    expect(sessionAllowed({ isDemo: true }, true)).toBe(true)
+    expect(sessionAllowed({}, false)).toBe(true)
   })
 })
 
