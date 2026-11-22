@@ -397,4 +397,5 @@ export async function seedSubmissions(
     },
   ])
   void eq
+  return { ch2, survey, slides }
 }

@@ -17,6 +17,14 @@ async function wipe(db: Db, userIds: string[]) {
     .from(s.project)
     .where(inArray(s.project.createdById, userIds))
   const pids = projects.map((p) => p.id)
+  await db
+    .delete(s.notification)
+    .where(
+      pids.length
+        ? or(inArray(s.notification.userId, userIds), inArray(s.notification.projectId, pids))
+        : inArray(s.notification.userId, userIds),
+    )
+  await db.delete(s.notificationCheck).where(inArray(s.notificationCheck.userId, userIds))
   if (pids.length) {
     const tasks = await db
       .select({ id: s.task.id })
@@ -375,7 +383,145 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     },
   ])
 
-  await seedSubmissions(db, ids, { thesisId: thesis.id, cleanupId: cleanup.id })
+  const {
+    ch2,
+    survey,
+    slides: slidesDel,
+  } = await seedSubmissions(db, ids, {
+    thesisId: thesis.id,
+    cleanupId: cleanup.id,
+  })
+
+  // --- Notifications (bell) ---------------------------------------------------------------
+  // Ana: 3 unread + 4 read (one from archived Science Fair 2025); her daily due check is marked
+  // done so the count stays 3. Carlo/Prof. Cruz: "submitted" unread (Carlo's lazy check adds
+  // "Defense slides outline is due"). Ben: 8 seeded + 4 from his lazy check (overdue #4, #18,
+  // Chapter 2; slides due soon) → "9+". Paolo: one row from the project he was removed from (hidden).
+  const hrs = (n: number) => new Date(Date.now() - n * 3600_000)
+  const tk = (n: number) => {
+    const row = thesisTasks.find((x) => x.number === n)!
+    return { taskId: row.id, number: n }
+  }
+  const TITLES: Record<number, string> = {
+    2: "Write Chapter 1 – Introduction",
+    4: "Write Chapter 3 – Methodology",
+    5: "Gather and analyze data",
+    6: "Write Chapter 4 – Results and Discussion",
+    9: LONG_TITLE,
+    12: "Encode survey responses (Section A)",
+    13: "Encode survey responses (Section B)",
+    18: "Collect signed consent forms",
+    19: "Build the literature matrix",
+  }
+  const assigned = (to: string, n: number, at: Date, read = false) => {
+    const { taskId, number } = tk(n)
+    return {
+      userId: to,
+      projectId: thesis.id,
+      kind: "task_assigned" as const,
+      actorId: ids.ADMIN,
+      taskId,
+      payload: { number, title: TITLES[n] },
+      readAt: read ? at : null,
+      createdAt: at,
+    }
+  }
+  const deliverableFor = (
+    to: string,
+    d: { id: string; title: string; dueAt: Date },
+    at: Date,
+    read = false,
+  ) => ({
+    userId: to,
+    projectId: thesis.id,
+    kind: "deliverable_assigned" as const,
+    actorId: ids.ADMIN,
+    deliverableId: d.id,
+    payload: { title: d.title, dueAt: d.dueAt.getTime() },
+    readAt: read ? at : null,
+    createdAt: at,
+  })
+  const received = (
+    to: string,
+    from: string,
+    d: { id: string; title: string },
+    v: number,
+    at: Date,
+  ) => ({
+    userId: to,
+    projectId: thesis.id,
+    kind: "submission_received" as const,
+    actorId: from,
+    deliverableId: d.id,
+    payload: { title: d.title, version: v },
+    createdAt: at,
+  })
+  const [archivedTask] = await db
+    .select({ id: s.task.id })
+    .from(s.task)
+    .where(eq(s.task.projectId, archived.id))
+  await db.insert(s.notification).values([
+    // Ana — unread
+    {
+      userId: ids.STAFF,
+      projectId: thesis.id,
+      kind: "task_due_soon",
+      ...{ taskId: tk(6).taskId },
+      payload: { number: 6, title: TITLES[6], dueDate: addDays(today, 1) },
+      dedupeKey: `task_due_soon:${tk(6).taskId}:${addDays(today, 1)}`,
+      createdAt: hrs(2),
+    },
+    {
+      userId: ids.STAFF,
+      projectId: thesis.id,
+      kind: "submission_needs_revision",
+      actorId: ids.ADVISER,
+      deliverableId: ch2.id,
+      payload: { title: ch2.title },
+      createdAt: hrs(26),
+    },
+    assigned(ids.STAFF, 12, hrs(0.5)),
+    // Ana — read
+    {
+      userId: ids.STAFF,
+      projectId: thesis.id,
+      kind: "submission_approved",
+      actorId: ids.ADVISER,
+      deliverableId: survey.id,
+      payload: { title: survey.title },
+      readAt: daysAgo(3),
+      createdAt: daysAgo(3),
+    },
+    assigned(ids.STAFF, 5, daysAgo(6), true),
+    deliverableFor(ids.STAFF, survey, daysAgo(8), true),
+    {
+      userId: ids.STAFF,
+      projectId: archived.id,
+      kind: "task_assigned",
+      actorId: ids.ADMIN,
+      taskId: archivedTask.id,
+      payload: { number: 1, title: "Submit fair entry" },
+      readAt: daysAgo(20),
+      createdAt: daysAgo(20),
+    },
+    // Carlo and Prof. Cruz — "submitted" (Ana v2; Ben, the long name, v1)
+    received(ids.ADMIN, ids.STAFF, ch2, 2, hrs(3)),
+    received(ids.ADVISER, ids.STAFF, ch2, 2, hrs(3)),
+    received(ids.ADMIN, ids.MEMBER2, survey, 1, hrs(30)),
+    received(ids.ADVISER, ids.MEMBER2, survey, 1, hrs(30)),
+    // Ben — 8 unread (+4 from his first lazy check)
+    assigned(ids.MEMBER2, 9, hrs(1)),
+    assigned(ids.MEMBER2, 13, hrs(5)),
+    assigned(ids.MEMBER2, 18, daysAgo(4)),
+    assigned(ids.MEMBER2, 4, daysAgo(10)),
+    assigned(ids.MEMBER2, 2, daysAgo(15)),
+    deliverableFor(ids.MEMBER2, slidesDel, daysAgo(2)),
+    deliverableFor(ids.MEMBER2, survey, daysAgo(9)),
+    deliverableFor(ids.MEMBER2, ch2, daysAgo(12)),
+    // Paolo — removed from Thesis Group 3: stays in the database, never shown
+    assigned(ids.FORMER, 19, daysAgo(12)),
+  ])
+  await db.insert(s.notificationCheck).values({ userId: ids.STAFF, day: today })
 
   // --- Timeline: phases & milestones ------------------------------------------------------
   await db.insert(s.phase).values([
