@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  Bell,
   CalendarDays,
   ClipboardCheck,
   Flag,
@@ -71,7 +72,14 @@ export function SearchButton({ compact }: { compact?: boolean }) {
 }
 
 export function CommandBar() {
-  const { commandOpen: open, setCommandOpen: setOpen, project, projects, setJoinOpen } = useShell()
+  const {
+    commandOpen: open,
+    setCommandOpen: setOpen,
+    project,
+    projects,
+    setJoinOpen,
+    setNotificationsOpen,
+  } = useShell()
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
   const [q, setQ] = useState("")
@@ -125,36 +133,47 @@ export function CommandBar() {
         <CommandInput placeholder="Search…" value={q} onValueChange={setQ} />
         <CommandList className="max-sm:max-h-none max-sm:flex-1">
           <CommandEmpty>No results for &ldquo;{query}&rdquo;.</CommandEmpty>
-          {base ? (
-            <CommandGroup heading="Go to">
-              <CommandItem onSelect={() => go(base)}>
-                <Home aria-hidden /> Home
-              </CommandItem>
-              <CommandItem onSelect={() => go(`${base}/tasks`)}>
-                <LayoutList aria-hidden /> Tasks
-              </CommandItem>
-              <CommandItem onSelect={() => go(`${base}/calendar`)}>
-                <CalendarDays aria-hidden /> Calendar
-              </CommandItem>
-              <CommandItem onSelect={() => go(`${base}/submissions`)}>
-                <ClipboardCheck aria-hidden /> Submissions
-              </CommandItem>
-              <CommandItem onSelect={() => go(`${base}/members`)}>
-                <Users aria-hidden /> Members
-              </CommandItem>
-              <CommandItem onSelect={() => go(`${base}/insights`)}>
-                <BarChart3 aria-hidden /> Insights
-              </CommandItem>
-              {role === "leader" ? (
-                <CommandItem onSelect={() => go(`${base}/settings`)}>
-                  <Settings aria-hidden /> Settings
+          <CommandGroup heading="Go to">
+            {base ? (
+              <>
+                <CommandItem onSelect={() => go(base)}>
+                  <Home aria-hidden /> Home
                 </CommandItem>
-              ) : null}
-              <CommandItem onSelect={() => go("/projects")}>
-                <FolderOpen aria-hidden /> Your projects
-              </CommandItem>
-            </CommandGroup>
-          ) : null}
+                <CommandItem onSelect={() => go(`${base}/tasks`)}>
+                  <LayoutList aria-hidden /> Tasks
+                </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/calendar`)}>
+                  <CalendarDays aria-hidden /> Calendar
+                </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/submissions`)}>
+                  <ClipboardCheck aria-hidden /> Submissions
+                </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/members`)}>
+                  <Users aria-hidden /> Members
+                </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/insights`)}>
+                  <BarChart3 aria-hidden /> Insights
+                </CommandItem>
+                {role === "leader" ? (
+                  <CommandItem onSelect={() => go(`${base}/settings`)}>
+                    <Settings aria-hidden /> Settings
+                  </CommandItem>
+                ) : null}
+                <CommandItem onSelect={() => go("/projects")}>
+                  <FolderOpen aria-hidden /> Your projects
+                </CommandItem>
+              </>
+            ) : null}
+            <CommandItem
+              onSelect={() => {
+                setOpen(false)
+                setQ("")
+                setNotificationsOpen(true)
+              }}
+            >
+              <Bell aria-hidden /> Notifications
+            </CommandItem>
+          </CommandGroup>
           <CommandGroup heading="Actions">
             {base && writable && (role === "leader" || role === "member") ? (
               <CommandItem onSelect={() => go(`${base}/tasks?new=1`)}>
