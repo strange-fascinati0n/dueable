@@ -59,6 +59,12 @@ someone act. A member should know what to do next within five seconds.
   account") · preview first · migration 0007 (additive: `user.deleted_at`, `user.is_demo`, `project.is_demo`,
   `project.demo_reset_day`) · to-dos: `DEMO_ENABLED=true` is set on Production/Preview (remove to close the demo);
   run the demo/deletion checklist on the preview; re-check the Privacy Notice against RA 10173.
+- Reports (`/p/<id>/reports`, Leaders/Advisers only: saved reports with title, Manila-day range, Adviser or
+  Funder template and Leader's notes; numbers computed live with "Figures as of …"; quick reports for This/Last
+  week/month or a custom range; new/edit form with live preview; Archive + Undo; Print / Save as PDF on A4 with
+  repeated header/footer and page numbers; Reports in sidebar, More sheet and command bar) · production ·
+  migration 0008 (additive: `report` table) · to-dos: print a report to PDF from desktop Chrome and from dark
+  mode, and from the phone share sheet.
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -80,7 +86,7 @@ someone act. A member should know what to do next within five seconds.
 5. Calendar & timeline: month/week calendar of tasks and deliverables, Gantt-style phases and milestones, drag to reschedule.
 6. Meetings with Google Calendar + auto Meet links, agenda, attendance, minutes → tasks. Needs Google sensitive-scope verification (free, takes days–weeks; until then ≤100 test users and a warning screen); start verification before building.
 7. Team insights: per-member contribution, workload chart, peer evaluation pre-filled.
-8. Reports: weekly/monthly progress PDF or share link, adviser/funder templates.
+8. Reports: progress report for any range, adviser/funder templates, print to PDF (shipped 2026-11-22). No share links (owner).
 9. Reminders: in-app notifications bell (shipped 2026-11-22). Next: email digest + instant review emails, waiting on a domain (owner).
 10. Shared demo for first-time visitors and "Delete my account" (shipped 2026-11-22). Next: backups once real data exists.
 
