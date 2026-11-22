@@ -10,25 +10,40 @@ import { auth } from "@/server/auth"
  */
 export async function GET(request: NextRequest) {
   const h = await headers()
+  // Same host the browser used (request.url can be normalized to localhost in dev).
+  const host = h.get("x-forwarded-host") ?? h.get("host")
+  const proto = h.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")
+  const origin = host ? `${proto}://${host}` : request.nextUrl.origin
   const session = await auth.api.getSession({ headers: h })
   if (session) {
     const state = sessionState(session.user, session.session, env.DEMO_ENABLED, new Date())
-    if (state === "ok") return NextResponse.redirect(new URL("/", request.url))
+    if (state === "ok") return NextResponse.redirect(new URL("/", origin))
   }
   const reason = request.nextUrl.searchParams.get("reason")
-  const target = new URL("/sign-in", request.url)
+  const target = new URL("/sign-in", origin)
   if (noticeText(reason)) target.searchParams.set("notice", reason!)
   const out = NextResponse.redirect(target)
   try {
-    const res = await auth.api.signOut({ headers: h, asResponse: true })
-    for (const c of res.headers.getSetCookie()) out.headers.append("set-cookie", c)
+    // Deletes the session row (if any). Its own Set-Cookie headers come without Max-Age, so the
+    // cookies are expired explicitly below instead.
+    await auth.api.signOut({ headers: h })
   } catch {
-    // No session left to end; still expire the cookies below.
+    // No session left to end.
   }
-  if (!out.headers.has("set-cookie")) {
-    for (const name of h.get("cookie")?.match(/[^=;\s]*better-auth\.[^=;\s]+/g) ?? []) {
-      out.cookies.set(name, "", { maxAge: 0, path: "/", secure: name.startsWith("__Secure-") })
-    }
+  const names = new Set(h.get("cookie")?.match(/(?:__Secure-)?better-auth\.[\w.-]+(?==)/g) ?? [])
+  for (const n of ["session_token", "session_data", "dont_remember"]) {
+    names.add(`better-auth.${n}`)
+    if (proto === "https") names.add(`__Secure-better-auth.${n}`)
+  }
+  for (const name of names) {
+    out.cookies.set(name, "", {
+      // Next drops "Max-Age=0" when serializing; a past Expires deletes the cookie everywhere.
+      expires: new Date(0),
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: name.startsWith("__Secure-"),
+    })
   }
   return out
 }
