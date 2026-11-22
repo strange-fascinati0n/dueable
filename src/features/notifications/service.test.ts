@@ -1,0 +1,260 @@
+import { describe, expect, it } from "vitest"
+import { manilaDateTime } from "@/lib/format"
+import {
+  badgeLabel,
+  bellLabel,
+  deliverableAssignRecipients,
+  type DueDeliverable,
+  dueReminders,
+  type DueTask,
+  groupByDay,
+  kindTone,
+  notificationHref,
+  notificationText,
+  type NotificationView,
+  reviewRecipient,
+  shouldRunDueCheck,
+  submissionReceivedRecipients,
+  taskAssignRecipient,
+} from "./service"
+
+const ME = "ana"
+const P = "p1"
+const task = (dueDate: string | null, extra: Partial<DueTask> = {}): DueTask => ({
+  id: "t6",
+  projectId: P,
+  number: 6,
+  title: "Write Chapter 4",
+  status: "todo",
+  dueDate,
+  ...extra,
+})
+const deliv = (dueAt: Date, submitted = false): DueDeliverable => ({
+  id: "d2",
+  projectId: P,
+  title: "Chapter 2 draft",
+  dueAt,
+  submitted,
+})
+const run = (now: Date, tasks: DueTask[] = [], deliverables: DueDeliverable[] = []) =>
+  dueReminders({ userId: ME, tasks, deliverables, now })
+
+describe("task due reminders (Manila days)", () => {
+  it("23:59 Manila on Nov 21: a task due Nov 22 is due tomorrow", () => {
+    const now = manilaDateTime("2026-11-21", "23:59")
+    const [r] = run(now, [task("2026-11-22")])
+    expect(r.kind).toBe("task_due_soon")
+    expect(r.dedupeKey).toBe("task_due_soon:t6:2026-11-22")
+    expect(r.payload).toEqual({ number: 6, title: "Write Chapter 4", dueDate: "2026-11-22" })
+  })
+  it("00:01 Manila on Nov 22: the same task is due today, so nothing", () => {
+    expect(run(manilaDateTime("2026-11-22", "00:01"), [task("2026-11-22")])).toEqual([])
+  })
+  it("overdue once: the key holds the due date, not today", () => {
+    const a = run(manilaDateTime("2026-11-21", "09:00"), [task("2026-11-20")])
+    const b = run(manilaDateTime("2026-11-22", "09:00"), [task("2026-11-20")])
+    expect(a[0].kind).toBe("task_overdue")
+    expect(a[0].dedupeKey).toBe(b[0].dedupeKey)
+  })
+  it("a moved due date yields a new key", () => {
+    const now = manilaDateTime("2026-11-21", "09:00")
+    expect(run(now, [task("2026-11-22")])[0].dedupeKey).not.toBe(
+      run(now, [task("2026-11-20")])[0].dedupeKey,
+    )
+  })
+  it("done, undated, far-future and old backlog tasks get nothing", () => {
+    const now = manilaDateTime("2026-11-21", "09:00")
+    expect(
+      run(now, [
+        task("2026-11-22", { status: "done" }),
+        task(null),
+        task("2026-11-25"),
+        task("2026-11-06"),
+      ]),
+    ).toEqual([])
+    expect(run(now, [task("2026-11-07")])).toHaveLength(1)
+  })
+})
+
+describe("deliverable due reminders", () => {
+  const due = manilaDateTime("2026-11-23", "23:59")
+  it("within 48 h of an 11:59 PM deadline: due soon", () => {
+    const [r] = run(manilaDateTime("2026-11-21", "23:59"), [], [deliv(due)])
+    expect(r.kind).toBe("deliverable_due_soon")
+    expect(r.dedupeKey).toBe(`deliverable_due_soon:d2:${due.getTime()}`)
+  })
+  it("one minute outside 48 h: nothing", () => {
+    expect(run(manilaDateTime("2026-11-21", "23:58"), [], [deliv(due)])).toEqual([])
+  })
+  it("past the deadline: overdue, same key on later days", () => {
+    const a = run(manilaDateTime("2026-11-24", "00:00"), [], [deliv(due)])
+    const b = run(manilaDateTime("2026-11-26", "08:00"), [], [deliv(due)])
+    expect(a[0].kind).toBe("deliverable_overdue")
+    expect(a[0].dedupeKey).toBe(b[0].dedupeKey)
+  })
+  it("submitted deliverables (any status) are excluded", () => {
+    expect(run(manilaDateTime("2026-11-23", "08:00"), [], [deliv(due, true)])).toEqual([])
+  })
+})
+
+describe("once-per-day check", () => {
+  it("runs when never run or last run before today", () => {
+    expect(shouldRunDueCheck(null, "2026-11-22")).toBe(true)
+    expect(shouldRunDueCheck("2026-11-21", "2026-11-22")).toBe(true)
+    expect(shouldRunDueCheck("2026-11-22", "2026-11-22")).toBe(false)
+  })
+})
+
+describe("recipients", () => {
+  it("task: new assignee only, never the actor or an unchanged/cleared assignee", () => {
+    expect(taskAssignRecipient("carlo", null, "ana")).toBe("ana")
+    expect(taskAssignRecipient("carlo", "ben", "ana")).toBe("ana")
+    expect(taskAssignRecipient("ana", null, "ana")).toBeNull()
+    expect(taskAssignRecipient("carlo", "ana", "ana")).toBeNull()
+    expect(taskAssignRecipient("carlo", "ana", null)).toBeNull()
+  })
+  it("deliverable: only newly added people, minus the actor", () => {
+    expect(deliverableAssignRecipients([], ["ana", "ben", "carlo"], "carlo")).toEqual([
+      "ana",
+      "ben",
+    ])
+    expect(deliverableAssignRecipients(["ana"], ["ana", "ben"], "carlo")).toEqual(["ben"])
+    expect(deliverableAssignRecipients(["ana", "ben"], ["ana"], "carlo")).toEqual([])
+  })
+  it("submitted: Leaders and Advisers except the submitter", () => {
+    const members = [
+      { userId: "carlo", role: "leader" as const },
+      { userId: "ana", role: "leader" as const },
+      { userId: "ben", role: "member" as const },
+      { userId: "cruz", role: "adviser" as const },
+    ]
+    expect(submissionReceivedRecipients(members, "ana")).toEqual(["carlo", "cruz"])
+  })
+  it("review: the submitter only", () => {
+    expect(reviewRecipient("ana", "cruz")).toBe("ana")
+    expect(reviewRecipient("carlo", "carlo")).toBeNull()
+  })
+})
+
+describe("text per kind", () => {
+  const now = manilaDateTime("2026-11-22", "10:00")
+  const v = (kind: NotificationView["kind"], payload: NotificationView["payload"]) =>
+    notificationText(
+      {
+        kind,
+        projectId: P,
+        taskId: null,
+        deliverableId: "d2",
+        actorId: "x",
+        actorName: kind.startsWith("submission_")
+          ? kind === "submission_received"
+            ? "Ana Reyes"
+            : "Prof. Maria Cruz"
+          : "Carlo Mendoza",
+        payload,
+      },
+      now,
+    )
+  const ch2 = { title: "Chapter 2 draft" }
+  it("matches the spec strings", () => {
+    expect(v("task_due_soon", { number: 6, title: "Write Chapter 4" })).toBe(
+      "#6 Write Chapter 4 is due tomorrow",
+    )
+    expect(v("task_overdue", { number: 6, title: "Write Chapter 4", dueDate: "2026-11-20" })).toBe(
+      "#6 Write Chapter 4 is overdue (due Nov 20)",
+    )
+    expect(
+      v("deliverable_due_soon", {
+        ...ch2,
+        dueAt: manilaDateTime("2026-11-23", "23:59").getTime(),
+      }),
+    ).toBe("Chapter 2 draft is due Mon, Nov 23, 11:59 PM")
+    expect(v("deliverable_overdue", ch2)).toBe("Chapter 2 draft is past its deadline")
+    expect(v("task_assigned", { number: 12, title: "Survey consent forms" })).toBe(
+      "Carlo Mendoza assigned you #12 Survey consent forms",
+    )
+    expect(
+      v("deliverable_assigned", {
+        title: "Chapter 3 draft",
+        dueAt: manilaDateTime("2026-12-05", "23:59").getTime(),
+      }),
+    ).toBe("Carlo Mendoza added a deliverable for you: Chapter 3 draft, due Dec 5")
+    expect(v("submission_received", { ...ch2, version: 2 })).toBe(
+      "Ana Reyes submitted Chapter 2 draft (version 2)",
+    )
+    expect(v("submission_received", { ...ch2, version: 1 })).toBe(
+      "Ana Reyes submitted Chapter 2 draft",
+    )
+    expect(v("submission_approved", ch2)).toBe("Prof. Maria Cruz approved Chapter 2 draft")
+    expect(v("submission_needs_revision", ch2)).toBe(
+      "Prof. Maria Cruz asked for revisions on Chapter 2 draft",
+    )
+  })
+  it("keeps long titles whole (the UI clamps) and falls back to 'Someone'", () => {
+    const long = "x".repeat(120)
+    const text = notificationText(
+      {
+        kind: "task_assigned",
+        projectId: P,
+        taskId: null,
+        deliverableId: null,
+        actorId: null,
+        actorName: null,
+        payload: { number: 9, title: long },
+      },
+      now,
+    )
+    expect(text).toBe(`Someone assigned you #9 ${long}`)
+  })
+  it("tones: overdue kinds are danger, never colour alone (each has its own icon)", () => {
+    expect(kindTone("task_overdue")).toBe("overdue")
+    expect(kindTone("deliverable_due_soon")).toBe("soon")
+    expect(kindTone("submission_needs_revision")).toBe("revise")
+  })
+})
+
+describe("links", () => {
+  const base = {
+    projectId: P,
+    taskId: "t",
+    deliverableId: "d2",
+    actorId: "ana",
+    actorName: "Ana Reyes",
+  }
+  it("task kinds open the task panel; submitted opens the submitter's review", () => {
+    expect(notificationHref({ ...base, kind: "task_assigned", payload: { number: 12 } })).toBe(
+      "/p/p1/tasks?task=12",
+    )
+    expect(notificationHref({ ...base, kind: "submission_received", payload: {} })).toBe(
+      "/p/p1/submissions/d2?person=ana",
+    )
+    expect(notificationHref({ ...base, kind: "submission_approved", payload: {} })).toBe(
+      "/p/p1/submissions/d2",
+    )
+  })
+})
+
+describe("panel grouping and badge", () => {
+  it("groups by Manila day", () => {
+    const now = manilaDateTime("2026-11-22", "00:30")
+    const rows = [
+      { id: "a", createdAt: manilaDateTime("2026-11-22", "00:10") },
+      { id: "b", createdAt: manilaDateTime("2026-11-21", "23:50") },
+      { id: "c", createdAt: manilaDateTime("2026-11-20", "12:00") },
+    ]
+    expect(groupByDay(rows, now).map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+      ["Today", ["a"]],
+      ["Yesterday", ["b"]],
+      ["Earlier", ["c"]],
+    ])
+    expect(groupByDay([rows[2]], now).map((g) => g.label)).toEqual(["Earlier"])
+  })
+  it("badge none / 1–9 / 9+", () => {
+    expect(badgeLabel(0)).toBeNull()
+    expect(badgeLabel(3)).toBe("3")
+    expect(badgeLabel(9)).toBe("9")
+    expect(badgeLabel(12)).toBe("9+")
+    expect(bellLabel(3)).toBe("Notifications, 3 unread")
+    expect(bellLabel(0)).toBe("Notifications")
+  })
+})

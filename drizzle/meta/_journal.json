@@ -43,6 +43,13 @@
       "when": 1795275860395,
       "tag": "0005_kind_xorn",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795321797482,
+      "tag": "0006_volatile_avengers",
+      "breakpoints": true
     }
   ]
 }

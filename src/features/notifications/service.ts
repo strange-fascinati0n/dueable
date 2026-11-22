@@ -1,0 +1,270 @@
+// Pure notification rules: lazy due reminders, recipients, text, links, grouping.
+import {
+  addDays,
+  formatShortDate,
+  formatShortDateTime,
+  manilaDay,
+  manilaParts,
+  manilaToday,
+} from "@/lib/format"
+import type {
+  MemberRole,
+  NotificationKind,
+  NotificationPayload,
+  TaskStatus,
+} from "@/server/db/schema"
+
+const HOUR_MS = 3_600_000
+const DAY_MS = 24 * HOUR_MS
+/** Deliverables count as "due soon" within this window before the deadline. */
+export const DELIVERABLE_SOON_MS = 48 * HOUR_MS
+/** Older overdue work gets no reminder (avoids a flood when the feature first runs). */
+export const OVERDUE_BACKLOG_DAYS = 14
+/** The bell shows the last 30 days, at most 50 rows. */
+export const PANEL_DAYS = 30
+export const PANEL_LIMIT = 50
+
+export type NewNotification = {
+  userId: string
+  projectId: string
+  kind: NotificationKind
+  actorId?: string | null
+  taskId?: string | null
+  deliverableId?: string | null
+  submissionId?: string | null
+  payload: NotificationPayload
+  dedupeKey?: string | null
+}
+
+// --- Lazy due reminders ---------------------------------------------------------------------
+
+/** Run the due check only once per Manila day per user. */
+export function shouldRunDueCheck(lastDay: string | null, today: string) {
+  return lastDay === null || lastDay < today
+}
+
+/** Tasks assigned to the user in active, unarchived projects (caller filters those). */
+export type DueTask = {
+  id: string
+  projectId: string
+  number: number
+  title: string
+  status: TaskStatus
+  dueDate: string | null
+}
+
+/** Deliverables assigned to the user in active, unarchived projects (caller filters those). */
+export type DueDeliverable = {
+  id: string
+  projectId: string
+  title: string
+  dueAt: Date
+  /** Any submission (incl. "needs revision") counts as submitted. */
+  submitted: boolean
+}
+
+/**
+ * Reminders to create now. Keys include the deadline, so each fires once per deadline value and a
+ * moved deadline yields a new one.
+ */
+export function dueReminders(input: {
+  userId: string
+  tasks: DueTask[]
+  deliverables: DueDeliverable[]
+  now: Date
+}): NewNotification[] {
+  const { userId, now } = input
+  const today = manilaToday(now)
+  const tomorrow = addDays(today, 1)
+  const oldest = addDays(today, -OVERDUE_BACKLOG_DAYS)
+  const out: NewNotification[] = []
+  for (const t of input.tasks) {
+    if (t.status === "done" || !t.dueDate) continue
+    let kind: NotificationKind | null = null
+    if (t.dueDate === tomorrow) kind = "task_due_soon"
+    else if (t.dueDate < today && t.dueDate >= oldest) kind = "task_overdue"
+    if (!kind) continue
+    out.push({
+      userId,
+      projectId: t.projectId,
+      kind,
+      taskId: t.id,
+      payload: { number: t.number, title: t.title, dueDate: t.dueDate },
+      dedupeKey: `${kind}:${t.id}:${t.dueDate}`,
+    })
+  }
+  for (const d of input.deliverables) {
+    if (d.submitted) continue
+    const ms = d.dueAt.getTime() - now.getTime()
+    let kind: NotificationKind | null = null
+    if (ms >= 0 && ms <= DELIVERABLE_SOON_MS) kind = "deliverable_due_soon"
+    else if (ms < 0 && -ms <= OVERDUE_BACKLOG_DAYS * DAY_MS) kind = "deliverable_overdue"
+    if (!kind) continue
+    out.push({
+      userId,
+      projectId: d.projectId,
+      kind,
+      deliverableId: d.id,
+      payload: { title: d.title, dueAt: d.dueAt.getTime() },
+      dedupeKey: `${kind}:${d.id}:${d.dueAt.getTime()}`,
+    })
+  }
+  return out
+}
+
+// --- Recipients -----------------------------------------------------------------------------
+
+/** New task assignee, unless unchanged, cleared or the actor themself. */
+export function taskAssignRecipient(
+  actorId: string,
+  before: string | null,
+  after: string | null,
+): string | null {
+  if (!after || after === before || after === actorId) return null
+  return after
+}
+
+/** People newly required to submit (not on later edits that add no one), minus the actor. */
+export function deliverableAssignRecipients(before: string[], after: string[], actorId: string) {
+  const had = new Set(before)
+  return [...new Set(after)].filter((id) => !had.has(id) && id !== actorId)
+}
+
+/** Every active Leader and Adviser except the submitter. */
+export function submissionReceivedRecipients(
+  members: { userId: string; role: MemberRole }[],
+  submitterId: string,
+) {
+  return [
+    ...new Set(
+      members
+        .filter((m) => (m.role === "leader" || m.role === "adviser") && m.userId !== submitterId)
+        .map((m) => m.userId),
+    ),
+  ]
+}
+
+/** Review results go only to the submitter (never to a reviewer reviewing themself). */
+export function reviewRecipient(submitterId: string, reviewerId: string): string | null {
+  return submitterId === reviewerId ? null : submitterId
+}
+
+// --- Text and links -------------------------------------------------------------------------
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+export type NotificationView = {
+  kind: NotificationKind
+  projectId: string
+  taskId: string | null
+  deliverableId: string | null
+  actorId: string | null
+  actorName: string | null
+  payload: NotificationPayload
+}
+
+function taskLabel(p: NotificationPayload) {
+  return p.number ? `#${p.number} ${p.title ?? ""}`.trim() : (p.title ?? "A task")
+}
+
+/** One line per kind (the bell's row text). */
+export function notificationText(n: NotificationView, now: Date = new Date()): string {
+  const p = n.payload
+  const actor = n.actorName ?? "Someone"
+  const title = p.title ?? "a deliverable"
+  const due = typeof p.dueAt === "number" ? new Date(p.dueAt) : null
+  switch (n.kind) {
+    case "task_due_soon":
+      return `${taskLabel(p)} is due tomorrow`
+    case "task_overdue":
+      return p.dueDate
+        ? `${taskLabel(p)} is overdue (due ${formatShortDate(p.dueDate, now)})`
+        : `${taskLabel(p)} is overdue`
+    case "deliverable_due_soon":
+      return due
+        ? `${title} is due ${WEEKDAYS[manilaParts(due).weekday]}, ${formatShortDateTime(due, now)}`
+        : `${title} is due soon`
+    case "deliverable_overdue":
+      return `${title} is past its deadline`
+    case "task_assigned":
+      return `${actor} assigned you ${taskLabel(p)}`
+    case "deliverable_assigned":
+      return due
+        ? `${actor} added a deliverable for you: ${title}, due ${formatShortDate(due, now)}`
+        : `${actor} added a deliverable for you: ${title}`
+    case "submission_received":
+      return (p.version ?? 1) > 1
+        ? `${actor} submitted ${title} (version ${p.version})`
+        : `${actor} submitted ${title}`
+    case "submission_approved":
+      return `${actor} approved ${title}`
+    case "submission_needs_revision":
+      return `${actor} asked for revisions on ${title}`
+    default:
+      return "Something changed"
+  }
+}
+
+export type KindTone = "soon" | "overdue" | "assigned" | "received" | "approved" | "revise"
+
+export function kindTone(kind: NotificationKind): KindTone {
+  switch (kind) {
+    case "task_due_soon":
+    case "deliverable_due_soon":
+      return "soon"
+    case "task_overdue":
+    case "deliverable_overdue":
+      return "overdue"
+    case "task_assigned":
+    case "deliverable_assigned":
+      return "assigned"
+    case "submission_received":
+      return "received"
+    case "submission_approved":
+      return "approved"
+    default:
+      return "revise"
+  }
+}
+
+/** Where a row opens. Leaders/Advisers land on the submitter's review for "submitted". */
+export function notificationHref(n: NotificationView): string {
+  const base = `/p/${n.projectId}`
+  if (n.kind === "task_due_soon" || n.kind === "task_overdue" || n.kind === "task_assigned") {
+    return n.payload.number ? `${base}/tasks?task=${n.payload.number}` : `${base}/tasks`
+  }
+  if (!n.deliverableId) return `${base}/submissions`
+  const page = `${base}/submissions/${n.deliverableId}`
+  return n.kind === "submission_received" && n.actorId ? `${page}?person=${n.actorId}` : page
+}
+
+// --- Panel ----------------------------------------------------------------------------------
+
+export type DayGroup<T> = { label: "Today" | "Yesterday" | "Earlier"; items: T[] }
+
+/** Group newest-first rows into Today / Yesterday / Earlier (Manila days); empty groups dropped. */
+export function groupByDay<T extends { createdAt: Date }>(items: T[], now: Date): DayGroup<T>[] {
+  const today = manilaDay(now)
+  const yesterday = addDays(today, -1)
+  const groups: DayGroup<T>[] = [
+    { label: "Today", items: [] },
+    { label: "Yesterday", items: [] },
+    { label: "Earlier", items: [] },
+  ]
+  for (const item of items) {
+    const day = manilaDay(item.createdAt)
+    groups[day >= today ? 0 : day === yesterday ? 1 : 2].items.push(item)
+  }
+  return groups.filter((g) => g.items.length > 0)
+}
+
+/** Unread badge: none at 0, "1"–"9", then "9+". */
+export function badgeLabel(unread: number): string | null {
+  if (unread <= 0) return null
+  return unread > 9 ? "9+" : String(unread)
+}
+
+/** "Notifications, 3 unread" / "Notifications". */
+export function bellLabel(unread: number) {
+  return unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
+}
