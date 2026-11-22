@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
@@ -75,7 +75,8 @@ async function setArchived(input: unknown, archived: boolean): Promise<ActionRes
     await requireProjectAction(v.projectId, "report.manage")
     const rows = await db
       .update(report)
-      .set({ archivedAt: archived ? new Date() : null })
+      // Archive/Undo isn't an edit: keep "Updated" and the list order as they were.
+      .set({ archivedAt: archived ? new Date() : null, updatedAt: sql`${report.updatedAt}` })
       .where(and(eq(report.id, v.reportId), eq(report.projectId, v.projectId)))
       .returning({ id: report.id })
     if (!rows.length) throw new ActionError(REPORT_GONE)
