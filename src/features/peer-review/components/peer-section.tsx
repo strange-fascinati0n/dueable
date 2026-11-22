@@ -21,7 +21,7 @@ import {
   NEED_TWO,
   NO_ROUNDS,
   openRoundLine,
-  resultsPendingNote,
+  RESULTS_PENDING,
 } from "../service"
 import { StartRoundDialog } from "./start-round-dialog"
 
@@ -70,7 +70,7 @@ export function PeerSection({
             {open.progress ? openRoundLine(open.title, open.progress) : `${open.title} · Open`}
           </p>
           {open.progress ? (
-            <p className="text-sm text-muted-foreground">{resultsPendingNote(open.progress)}</p>
+            <p className="text-sm text-muted-foreground">{RESULTS_PENDING}</p>
           ) : null}
           {view.allRated ? (
             <p className="flex items-start gap-2 text-sm">

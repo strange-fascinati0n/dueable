@@ -46,8 +46,8 @@ export function defaultRoundTitle(now: Date): string {
 
 export const progressLine = (p: Progress) => `${p.done} of ${p.total} ratings in`
 export const openRoundLine = (title: string, p: Progress) => `${title} · Open · ${progressLine(p)}`
-export const resultsPendingNote = (p: Progress) =>
-  `${progressLine(p)}. Results show when the Leader closes the round.`
+export const RESULTS_PENDING = "Results show when the Leader closes the round."
+export const resultsPendingNote = (p: Progress) => `${progressLine(p)}. ${RESULTS_PENDING}`
 export const myProgressText = (p: Progress) => `${p.done} of ${p.total} rated`
 export const ratedHeader = (p: Progress) =>
   `${p.done} of ${p.total} ${p.total === 1 ? "teammate" : "teammates"} rated`

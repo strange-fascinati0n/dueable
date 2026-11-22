@@ -247,6 +247,10 @@
   thead {
     display: table-header-group;
   }
+  main .truncate {
+    overflow: visible;
+    white-space: normal;
+  }
   details > summary {
     list-style: none;
   }
