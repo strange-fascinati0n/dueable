@@ -5,7 +5,14 @@ import { admin } from "better-auth/plugins/admin"
 import { oAuthProxy } from "better-auth/plugins/oauth-proxy"
 import { eq } from "drizzle-orm"
 import { env } from "@/env"
-import { authBaseUrl, productionUrl, roleAfterSignIn, roleForEmail } from "./auth-rules"
+import {
+  authBaseUrl,
+  isReservedEmail,
+  productionUrl,
+  roleAfterSignIn,
+  roleForEmail,
+  sessionAllowed,
+} from "./auth-rules"
 import { db } from "./db"
 import * as schema from "./db/schema"
 
@@ -53,13 +60,23 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (user) => ({
-          data: { ...user, role: roleForEmail(user.email, env.ADMIN_EMAILS) },
-        }),
+        // Synthetic demo/deleted addresses are never created through sign-in.
+        before: async (user) => {
+          if (isReservedEmail(user.email)) return false
+          return { data: { ...user, role: roleForEmail(user.email, env.ADMIN_EMAILS) } }
+        },
       },
     },
     session: {
       create: {
+        // Deleted accounts never get a session; the demo account only while DEMO_ENABLED is on.
+        before: async (session) => {
+          const [u] = await db
+            .select({ deletedAt: schema.user.deletedAt, isDemo: schema.user.isDemo })
+            .from(schema.user)
+            .where(eq(schema.user.id, session.userId))
+          if (!u || !sessionAllowed(u, env.DEMO_ENABLED)) return false
+        },
         // Re-check ADMIN_EMAILS on every sign-in so admins can be added later via env (promote only).
         after: async (session) => {
           const [u] = await db

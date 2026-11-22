@@ -24,7 +24,9 @@ export function useAction() {
           const res = await fn()
           if (!res.ok) {
             toast.error(res.error)
-            if (res.redirectTo) router.push(res.redirectTo)
+            // Route handlers (forced sign-out) need a full navigation, not a client transition.
+            if (res.redirectTo?.startsWith("/api/")) window.location.assign(res.redirectTo)
+            else if (res.redirectTo) router.push(res.redirectTo)
           } else {
             if (opts.success) toast.success(opts.success)
             opts.onSuccess?.(res.data)

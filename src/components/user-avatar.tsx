@@ -1,4 +1,6 @@
+import { UserX } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { isDeletedName } from "@/features/account/service"
 import { cn } from "@/lib/utils"
 
 export function initials(name: string): string {
@@ -18,6 +20,16 @@ export function UserAvatar({
   image?: string | null
   className?: string
 }) {
+  if (isDeletedName(name)) {
+    // Neutral avatar for deleted accounts (no photo, no initials).
+    return (
+      <Avatar className={cn("size-7", className)} title={name}>
+        <AvatarFallback className="bg-muted text-muted-foreground">
+          <UserX className="size-[55%]" aria-hidden />
+        </AvatarFallback>
+      </Avatar>
+    )
+  }
   return (
     <Avatar className={cn("size-7", className)} title={name}>
       {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}

@@ -11,6 +11,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  UserRound,
   Users,
 } from "lucide-react"
 import Link from "next/link"
@@ -201,6 +202,9 @@ export function BottomTabs() {
                   <ShieldCheck className="size-5" strokeWidth={1.5} aria-hidden /> Admin
                 </Link>
               ) : null}
+              <Link href="/account" className={rowCls}>
+                <UserRound className="size-5" strokeWidth={1.5} aria-hidden /> Account
+              </Link>
               <button type="button" onClick={() => void signOut()} className={rowCls}>
                 <LogOut className="size-5" strokeWidth={1.5} aria-hidden /> Sign out
               </button>

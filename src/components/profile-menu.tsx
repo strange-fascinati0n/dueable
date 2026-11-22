@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOut, Monitor, Moon, Shield, ShieldCheck, Sun } from "lucide-react"
+import { LogOut, Monitor, Moon, Shield, ShieldCheck, Sun, UserRound } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -18,7 +18,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { authClient } from "@/lib/auth-client"
 
-export type MenuUser = { name: string; email: string; image?: string | null; isAdmin: boolean }
+export type MenuUser = {
+  name: string
+  email: string
+  image?: string | null
+  isAdmin: boolean
+  isDemo?: boolean
+}
 
 export function useSignOut() {
   const router = useRouter()
@@ -60,8 +66,11 @@ export function ProfileMenu({ user }: { user: MenuUser }) {
           <span className="truncate font-semibold" title={user.name}>
             {user.name}
           </span>
-          <span className="truncate text-xs text-muted-foreground" title={user.email}>
-            {user.email}
+          <span
+            className="truncate text-xs text-muted-foreground"
+            title={user.isDemo ? undefined : user.email}
+          >
+            {user.isDemo ? "Shared demo account" : user.email}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -83,6 +92,11 @@ export function ProfileMenu({ user }: { user: MenuUser }) {
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <UserRound className="size-4" aria-hidden /> Account
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut className="size-4" aria-hidden /> Sign out
         </DropdownMenuItem>
