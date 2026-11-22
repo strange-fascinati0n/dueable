@@ -35,6 +35,8 @@ export type InsightTask = {
   status: TaskStatus
   dueDate: string | null
   completedAt: Date | null
+  /** Needed only for "open at range end" (Reports); Insights ignores it. */
+  createdAt?: Date
 }
 export type InsightDeliverable = { id: string; dueAt: Date; assignees: string[] }
 export type InsightSubmission = {
@@ -69,7 +71,9 @@ export type Contribution = {
   comments: number
 }
 
-const inRange = (d: Date, from: Date | null) => !from || d.getTime() >= from.getTime()
+/** In [from, to): either bound may be null (open). */
+const inRange = (d: Date, from: Date | null, to: Date | null = null) =>
+  (!from || d.getTime() >= from.getTime()) && (!to || d.getTime() < to.getTime())
 
 /** Was a task finished on time? Completed on or before its Manila due day. */
 export function finishedOnTime(dueDate: string, completedAt: Date): boolean {
@@ -77,16 +81,41 @@ export function finishedOnTime(dueDate: string, completedAt: Date): boolean {
 }
 
 /**
- * One person's numbers. Done/on time follow `completedAt` in range; Open/Overdue are always "now";
- * submissions count deliverables past deadline or already submitted (first version decides late);
- * comments follow `createdAt`.
+ * Open at a past moment `end`: created by then and not completed by then. Tasks have no status
+ * history, so a done task reopened later (completedAt cleared) counts as open.
+ */
+export function openAt(t: InsightTask, end: Date): boolean {
+  if (t.createdAt && t.createdAt.getTime() >= end.getTime()) return false
+  if (t.status !== "done") return true
+  return Boolean(t.completedAt && t.completedAt.getTime() >= end.getTime())
+}
+
+export type ContributionOpts = {
+  from: Date | null
+  now: Date
+  today?: string
+  /** Exclusive end of the range (Reports); null/omitted = up to now (Insights). */
+  to?: Date | null
+  /**
+   * Open/Overdue "at range end" instead of now (Reports, ranges that ended before today):
+   * `end` = Manila midnight after the last day, `endDay` = that next Manila day.
+   */
+  atEnd?: { end: Date; endDay: string } | null
+}
+
+/**
+ * One person's numbers. Done/on time follow `completedAt` in range; Open/Overdue are "now" (or at
+ * range end when `atEnd` is given); submissions count deliverables past deadline or already
+ * submitted (first version decides late); comments follow `createdAt`.
  */
 export function contribution(
   userId: string,
   data: InsightData,
-  opts: { from: Date | null; now: Date; today?: string },
+  opts: ContributionOpts,
 ): Contribution {
   const { from, now } = opts
+  const to = opts.to ?? null
+  const atEnd = opts.atEnd ?? null
   const today = opts.today ?? manilaToday(now)
   const c: Contribution = {
     assigned: 0,
@@ -102,8 +131,23 @@ export function contribution(
   for (const t of data.tasks) {
     if (t.assigneeId !== userId) continue
     c.assigned++
+    if (atEnd) {
+      if (openAt(t, atEnd.end)) {
+        c.open++
+        if (t.status !== "done") c.byStatus[t.status]++
+        if (isOverdue(t.dueDate, "todo", atEnd.endDay)) c.overdue++
+      }
+      if (t.status === "done" && t.completedAt && inRange(t.completedAt, from, to)) {
+        c.done++
+        if (t.dueDate) {
+          c.withDue++
+          if (finishedOnTime(t.dueDate, t.completedAt)) c.onTime++
+        }
+      }
+      continue
+    }
     if (t.status === "done") {
-      if (from && (!t.completedAt || !inRange(t.completedAt, from))) continue
+      if ((from || to) && (!t.completedAt || !inRange(t.completedAt, from, to))) continue
       c.done++
       if (t.dueDate && t.completedAt) {
         c.withDue++
@@ -118,19 +162,19 @@ export function contribution(
   for (const d of data.deliverables) {
     const sub = data.submissions.find((s) => s.deliverableId === d.id && s.submitterId === userId)
     if (sub?.firstAt) {
-      if (!inRange(sub.firstAt, from)) continue
+      if (!inRange(sub.firstAt, from, to)) continue
       c.subs.counted++
       if (isLate(sub.firstAt, d.dueAt)) c.subs.late++
       else c.subs.onTime++
       if (sub.status === "approved") c.subs.approved++
     } else if (d.assignees.includes(userId) && d.dueAt.getTime() < now.getTime()) {
-      if (!inRange(d.dueAt, from)) continue
+      if (!inRange(d.dueAt, from, to)) continue
       c.subs.counted++
       c.subs.missing++
     }
   }
   for (const cm of data.comments) {
-    if (cm.authorId === userId && inRange(cm.createdAt, from)) c.comments++
+    if (cm.authorId === userId && inRange(cm.createdAt, from, to)) c.comments++
   }
   return c
 }

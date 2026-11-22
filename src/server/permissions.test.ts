@@ -30,6 +30,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "activity.viewReviews",
     "insights.viewAll",
     "peerReview.viewResults",
+    "report.view",
   ],
 }
 
@@ -86,6 +87,18 @@ describe("project role × action table", () => {
     expect(WRITE_ACTIONS.has("peerReview.viewResults")).toBe(false)
     expect(WRITE_ACTIONS.has("peerReview.manage")).toBe(true)
     expect(WRITE_ACTIONS.has("peerReview.rate")).toBe(true)
+  })
+
+  it("reports: Leaders and Advisers view, only Leaders manage, Members neither", () => {
+    expect(can("leader", "report.view")).toBe(true)
+    expect(can("adviser", "report.view")).toBe(true)
+    expect(can("member", "report.view")).toBe(false)
+    expect(can("leader", "report.manage")).toBe(true)
+    expect(can("adviser", "report.manage")).toBe(false)
+    expect(can("member", "report.manage")).toBe(false)
+    // Viewing works on archived projects; managing is a write.
+    expect(WRITE_ACTIONS.has("report.view")).toBe(false)
+    expect(WRITE_ACTIONS.has("report.manage")).toBe(true)
   })
 
   it("only leaders mark tasks done", () => {
