@@ -30,3 +30,4 @@ Docs first: check the installed version's docs (`node_modules/next/dist/docs/`, 
 - Raw `sql` timestamps from pg come back as strings like `2026-11-18 00:59:00+00` that `new Date()` can't parse; return epoch ms (`extract(epoch …)*1000`) instead.
 - Raw `sql` subqueries: Drizzle may print outer columns unqualified (`"id"`), silently matching the inner table. Write correlated subqueries with explicit aliases (`… from task t where t.assignee_id = "user"."id"`).
 - Don't use dynamic `await import()` of server modules inside `"use server"` files: in Turbopack dev it caused an endless Fast Refresh rebuild + full-reload loop. Use static imports.
+- The desktop built-in browser pane refuses `localhost`; `127.0.0.1` loads but needs `allowedDevOrigins: ["127.0.0.1"]` (hydration) and `http://127.0.0.1:3000` in Better Auth `trustedOrigins` (sign-in/out). Add both only for a look check, then revert.

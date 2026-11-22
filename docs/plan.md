@@ -237,3 +237,9 @@ Submission review, desktop:
 └────────────────┘└────────────────────────────────────┘│v2 Sep 18 · Late  │
                                                          └──────────────────┘
 ```
+
+- Team insights (Insights page: per-member contribution table / phone cards with 7d·30d·all range, open-task
+  workload bars, peer evaluation rounds with anonymous results, rating page, print view; nav, More sheet,
+  command bar "Insights"/"Start peer evaluation", Home "Rate your teammates"; done tasks now stay assigned when
+  someone leaves) · 2026-11-22 · migration 0005 (additive: `peer_review_round`, `peer_rating`) · to-dos: run a
+  real round with two Google accounts on production; Print → Save as PDF on a phone.
