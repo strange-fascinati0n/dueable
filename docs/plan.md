@@ -52,6 +52,14 @@ light and dark, live on production.
 Design source: quick as Linear, clear as Notion, friendly as Trello; nothing on screen that doesn't help
 someone act. A member should know what to do next within five seconds.
 
+- Shared demo + Delete my account ("Try the demo" on sign-in → 2-hour session as Demo Leader of "Demo · Thesis
+  Group", reset lazily once per Manila day, banner with Exit demo, invites/uploads/settings off in the demo;
+  `/account` with Delete my account (type DELETE, sole-Leader block list) that anonymizes to "Deleted user" and
+  keeps group work; Account item in the profile menu and More sheet; Privacy Notice "Demo" and "Deleting your
+  account") · preview first · migration 0007 (additive: `user.deleted_at`, `user.is_demo`, `project.is_demo`,
+  `project.demo_reset_day`) · to-dos: `DEMO_ENABLED=true` is set on Production/Preview (remove to close the demo);
+  run the demo/deletion checklist on the preview; re-check the Privacy Notice against RA 10173.
+
 ## Privacy (minors: some members may be senior high students under 18)
 
 - Minimum data: from Google only name, email, profile photo. No birthdate, phone, school ID or address fields anywhere.
@@ -61,7 +69,7 @@ someone act. A member should know what to do next within five seconds.
 - No personal data (names, emails, file names, comments) in logs or error messages; log IDs only.
 - First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
-- "Delete my account" is on the roadmap (before any real launch), not in this MVP; the notice says to email the contact to request deletion.
+- "Delete my account" (Account page) erases name, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
 ## Roadmap
 
@@ -74,7 +82,7 @@ someone act. A member should know what to do next within five seconds.
 7. Team insights: per-member contribution, workload chart, peer evaluation pre-filled.
 8. Reports: weekly/monthly progress PDF or share link, adviser/funder templates.
 9. Reminders: in-app notifications bell (shipped 2026-11-22). Next: email digest + instant review emails, waiting on a domain (owner).
-10. Sample project for first-time visitors (useful for contest judges); "Delete my account"; backups once real data exists.
+10. Shared demo for first-time visitors and "Delete my account" (shipped 2026-11-22). Next: backups once real data exists.
 
 ## MVP features
 

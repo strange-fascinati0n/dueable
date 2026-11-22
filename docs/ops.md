@@ -32,16 +32,17 @@ Vercel Deployment Protection: Standard (previews need Vercel login; production p
 
 ## Env vars per environment (names only)
 
-| Name                                                                                | Production                   | Preview               | Development             |
-| ----------------------------------------------------------------------------------- | ---------------------------- | --------------------- | ----------------------- |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | Neon main (integration)      | Neon `preview` branch | Neon `dev` branch       |
-| `DEV_DATABASE_ENDPOINT`                                                             | —                            | —                     | ✓                       |
-| `BETTER_AUTH_SECRET`                                                                | own value                    | own value             | own value               |
-| `BETTER_AUTH_URL`                                                                   | `https://dueable.vercel.app` | — (uses `VERCEL_URL`) | `http://localhost:3000` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ✓                            | ✓                     | ✓                       |
-| `ADMIN_EMAILS`                                                                      | ✓                            | ✓                     | ✓                       |
-| `DEV_PASSWORD_LOGIN`                                                                | — (forbidden)                | — (forbidden)         | `true`                  |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `dueable-files`              | `dueable-files-dev`   | `dueable-files-dev`     |
+| Name                                                                                | Production                   | Preview               | Development                                                  |
+| ----------------------------------------------------------------------------------- | ---------------------------- | --------------------- | ------------------------------------------------------------ |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | Neon main (integration)      | Neon `preview` branch | Neon `dev` branch                                            |
+| `DEV_DATABASE_ENDPOINT`                                                             | —                            | —                     | ✓                                                            |
+| `BETTER_AUTH_SECRET`                                                                | own value                    | own value             | own value                                                    |
+| `BETTER_AUTH_URL`                                                                   | `https://dueable.vercel.app` | — (uses `VERCEL_URL`) | `http://localhost:3000`                                      |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ✓                            | ✓                     | ✓                                                            |
+| `ADMIN_EMAILS`                                                                      | ✓                            | ✓                     | ✓                                                            |
+| `DEV_PASSWORD_LOGIN`                                                                | — (forbidden)                | — (forbidden)         | `true`                                                       |
+| `DEMO_ENABLED`                                                                      | `true`                       | `true`                | `true` (Vercel); add to `.env.local` to see the demo locally |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `dueable-files`              | `dueable-files-dev`   | `dueable-files-dev`                                          |
 
 ## Add or remove an admin
 
@@ -90,6 +91,22 @@ Load bootstrap creds inside the command: `set -a; . ~/.config/webapp-bootstrap/c
 Vercel → Deployments → previous production deployment → **Instant Rollback** (or `vercel rollback`). Old code
 keeps working on the newer schema because migrations are additive only. Then fix forward.
 
+## Turn the shared demo off / on
+
+1. Off: `vercel env rm DEMO_ENABLED production` (and `preview` if wanted), then redeploy. The "Try the demo"
+   button disappears, the demo endpoint answers "The demo is closed right now." and open demo sessions are
+   signed out on their next page load.
+2. On: `printf true | vercel env add DEMO_ENABLED production`, then redeploy.
+3. The demo data rebuilds itself on the first demo sign-in of each Manila day (no cron). After a production wipe it
+   is recreated on the next demo sign-in.
+
+## Account deletion
+
+Self-service at `/account` → Delete my account. One transaction: name → "Deleted user", email →
+`deleted-<id>@deleted.invalid`, photo removed, sessions and Google link deleted, memberships ended, open tasks
+unassigned; comments, submissions, files (R2 untouched) and reviews stay. Logs only `[account] deleted <id>`.
+Refused while the person is the only Leader of an active project. Nothing to do by hand.
+
 ## At launch (before contest judging)
 
 1. Wipe production test data (owner decision: a reviewed one-off on the production branch, or reset the Neon
@@ -103,6 +120,8 @@ keeps working on the newer schema because migrations are additive only. Then fix
 - The seed creates 5 test users (passwords in `.env.local` as `SEED_*`), 4 projects, tasks in every state and
   deliverables with real sample files (PDF, PNG, DOCX) in `dueable-files-dev`. The local dev sign-in card lists
   the seeded users as one-click buttons.
+- It also builds the shared demo (same code as "Try the demo") and one already-deleted account with a done task
+  and a comment in Thesis Group 3 (shown as "Deleted user").
 
 ## Later (via Ops prompts)
 
