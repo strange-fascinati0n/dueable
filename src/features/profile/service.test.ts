@@ -7,6 +7,7 @@ import {
   checkPickedPhoto,
   displayName,
   fullNameLine,
+  initials,
   NICKNAME_INVALID,
   NICKNAME_TOO_LONG,
   nicknameInput,
@@ -144,5 +145,17 @@ describe("picked photo + account buttons", () => {
       changeLabel: "Upload photo",
     })
     expect(profileView({ image: null, avatarSource: "google" }).changeLabel).toBe("Upload photo")
+  })
+})
+
+describe("initials", () => {
+  it("first and last word", () => {
+    expect(initials("Ana Reyes")).toBe("AR")
+    expect(initials("Benz")).toBe("B")
+    expect(initials("  ")).toBe("?")
+  })
+  it("never splits an emoji (server and browser render the same)", () => {
+    expect(initials("Carlo 🎉🎉")).toBe("C🎉")
+    expect(initials("👨‍👩‍👧 family")).toBe("👨‍👩‍👧F")
   })
 })

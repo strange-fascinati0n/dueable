@@ -1,15 +1,10 @@
 import { UserX } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { isDeletedName } from "@/features/account/service"
+import { initials } from "@/features/profile/service"
 import { cn } from "@/lib/utils"
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  const first = parts[0][0] ?? ""
-  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : ""
-  return (first + last).toUpperCase()
-}
+export { initials } from "@/features/profile/service"
 
 export function UserAvatar({
   name,

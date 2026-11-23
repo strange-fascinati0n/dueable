@@ -21,6 +21,21 @@ export function visibleLength(text: string): number {
   return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].length
 }
 
+/** First visible character (a whole emoji, never half of one). */
+function firstChar(word: string): string {
+  const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(word)
+  return seg[Symbol.iterator]().next().value?.segment ?? ""
+}
+
+/** Avatar initials: first + last word's first character ("Benz" → "B", "Ana Reyes" → "AR"). */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "?"
+  const first = firstChar(parts[0])
+  const last = parts.length > 1 ? firstChar(parts[parts.length - 1]) : ""
+  return (first + last).toUpperCase()
+}
+
 /** Nickname input: trimmed, inner whitespace collapsed; empty → null (show the Google name). */
 export const nicknameInput = z.object({
   nickname: z
