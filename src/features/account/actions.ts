@@ -7,7 +7,15 @@ import { isConnected } from "@/features/google-calendar/queries"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { assertNotDemo, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
-import { account, projectMember, session, task, user, verification } from "@/server/db/schema"
+import {
+  account,
+  assistantUsage,
+  projectMember,
+  session,
+  task,
+  user,
+  verification,
+} from "@/server/db/schema"
 import { getMembershipRows } from "./queries"
 import { anonymizedUser, deleteInput, SOLE_LEADER_ERROR, soleLeaderBlocks } from "./service"
 
@@ -39,6 +47,8 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
       await tx.delete(session).where(eq(session.userId, me.id))
       await tx.delete(account).where(eq(account.userId, me.id))
       await tx.delete(verification).where(eq(verification.identifier, oldEmail))
+      // Ask Dueable keeps only daily counts (no questions or answers); remove them too.
+      await tx.delete(assistantUsage).where(eq(assistantUsage.userId, me.id))
       if (projectIds.length) {
         await tx
           .update(projectMember)

@@ -112,6 +112,21 @@ export default function PrivacyPage() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-lead">AI assistant (Ask Dueable)</h2>
+        <p>
+          When you use Ask Dueable inside a project, we send your question, the last few messages of
+          that conversation, and the project data your role can already see (task and deliverable
+          titles, dates, statuses, people&apos;s names and progress numbers) to Cloudflare Workers
+          AI, only to write the answer. We never send email addresses, files or file names,
+          comments, reviews, peer ratings or meeting minutes. Cloudflare doesn&apos;t keep the
+          question or answer after replying and doesn&apos;t use them to train AI. Dueable
+          doesn&apos;t store your questions or answers either, only how many questions you asked
+          each day (to keep within the free daily limit). The conversation disappears when you close
+          the page. Answers can be wrong, so check before acting.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-lead">Demo</h2>
         <p>
           “Try the demo” opens a shared demo account with made-up teammates. Everyone who tries the

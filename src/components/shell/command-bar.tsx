@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   Star,
+  Sparkles,
   SunMoon,
   Users,
   Video,
@@ -84,6 +85,8 @@ export function CommandBar() {
     setJoinOpen,
     setNotificationsOpen,
     user,
+    assistant,
+    askAssistant,
   } = useShell()
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
@@ -279,6 +282,22 @@ export function CommandBar() {
                   <RolePill role={p.role} />
                 </CommandItem>
               ))}
+            </CommandGroup>
+          ) : null}
+          {base && assistant && query ? (
+            <CommandGroup heading="Ask">
+              <CommandItem
+                forceMount
+                value={`ask-dueable ${query}`}
+                onSelect={() => {
+                  setOpen(false)
+                  setQ("")
+                  askAssistant(query.slice(0, 500))
+                }}
+              >
+                <Sparkles aria-hidden />
+                <span className="truncate">Ask Dueable: &ldquo;{query}&rdquo;</span>
+              </CommandItem>
             </CommandGroup>
           ) : null}
         </CommandList>
