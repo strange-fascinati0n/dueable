@@ -48,7 +48,31 @@ export type CalDeliverable = {
   assignedToMe: boolean
 }
 
-export type CalItem = CalTask | CalDeliverable
+/** A meeting (never draggable; cancelled ones aren't loaded). */
+export type CalMeeting = {
+  kind: "meeting"
+  id: string
+  title: string
+  startsAt: Date
+  day: string
+  online: boolean
+}
+
+export type CalItem = CalTask | CalDeliverable | CalMeeting
+
+/** Meeting rows → calendar items on their Manila start day. */
+export function meetingItems(
+  rows: { id: string; title: string; startsAt: Date; meetingUrl: string | null }[],
+): CalMeeting[] {
+  return rows.map((m) => ({
+    kind: "meeting",
+    id: m.id,
+    title: m.title,
+    startsAt: m.startsAt,
+    day: manilaDay(m.startsAt),
+    online: Boolean(m.meetingUrl),
+  }))
+}
 
 export type Viewer = { id: string; role: MemberRole }
 
@@ -143,17 +167,22 @@ export function filterItems(items: CalItem[], f: Filters, viewerId: string): Cal
       if (f.who === "me" && it.assigneeId !== viewerId) return false
       return true
     }
+    if (it.kind === "meeting") return true
     return f.who === "me" ? it.assignedToMe : true
   })
 }
 
-/** Deliverables first (by time), then tasks in board order. */
+const KIND_ORDER: Record<CalItem["kind"], number> = { deliverable: 0, meeting: 1, task: 2 }
+
+/** Deliverables first (by time), then meetings (by time), then tasks in board order. */
 export function sortDay(items: CalItem[], today: string): CalItem[] {
   const cmp = compareTasks(today)
   return [...items].sort((a, b) => {
-    if (a.kind !== b.kind) return a.kind === "deliverable" ? -1 : 1
+    if (a.kind !== b.kind) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
     if (a.kind === "deliverable" && b.kind === "deliverable")
       return a.dueAt.getTime() - b.dueAt.getTime()
+    if (a.kind === "meeting" && b.kind === "meeting")
+      return a.startsAt.getTime() - b.startsAt.getTime()
     const ta = a as CalTask
     const tb = b as CalTask
     return cmp({ ...ta, dueDate: ta.day }, { ...tb, dueDate: tb.day })

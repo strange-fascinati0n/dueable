@@ -69,6 +69,8 @@ export type Contribution = {
   byStatus: OpenByStatus
   subs: { onTime: number; late: number; missing: number; approved: number; counted: number }
   comments: number
+  /** Meetings attended / held while a Leader or Member (filled by the query; "—" when absent). */
+  meetings?: { attended: number; held: number }
 }
 
 /** In [from, to): either bound may be null (open). */
@@ -215,7 +217,16 @@ export function subsTitle(c: Contribution) {
 
 // --- Sorting ---------------------------------------------------------------------------
 
-export const SORT_KEYS = ["name", "done", "onTime", "open", "overdue", "subs", "comments"] as const
+export const SORT_KEYS = [
+  "name",
+  "done",
+  "onTime",
+  "open",
+  "overdue",
+  "subs",
+  "meetings",
+  "comments",
+] as const
 export type SortKey = (typeof SORT_KEYS)[number]
 export type SortDir = "asc" | "desc"
 
@@ -231,6 +242,8 @@ function sortValue(c: Contribution, key: Exclude<SortKey, "name">): number | nul
       return c.overdue
     case "subs":
       return c.subs.counted ? c.subs.onTime / c.subs.counted : null
+    case "meetings":
+      return c.meetings?.held ? c.meetings.attended / c.meetings.held : null
     case "comments":
       return c.comments
   }

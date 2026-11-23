@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 import { useState } from "react"
 import { RolePill } from "@/components/role-pill"
 import { Card } from "@/components/ui/card"
+import { rateText, rateTitle } from "@/features/meetings/service"
 import { cn } from "@/lib/utils"
 import type { ContributionRow } from "../queries"
 import {
@@ -27,6 +28,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "open", label: "Open" },
   { key: "overdue", label: "Overdue" },
   { key: "subs", label: "Submissions" },
+  { key: "meetings", label: "Meetings" },
   { key: "comments", label: "Comments" },
 ]
 
@@ -59,6 +61,9 @@ function Cells({ c }: { c: Contribution }) {
       </td>
       <td className="tabular px-3 py-2.5 text-right" title={subsTitle(c)}>
         {subsText(c)}
+      </td>
+      <td className="tabular px-3 py-2.5 text-right" title={rateTitle(c.meetings)}>
+        {rateText(c.meetings)}
       </td>
       <td className="tabular px-3 py-2.5 text-right">{c.comments}</td>
     </>
@@ -103,7 +108,7 @@ export function ContributionTable({
   const sortedFormer = sortRows(former, sort.key, sort.dir)
   return (
     <Card className="overflow-x-auto p-0 shadow-card" data-print="table">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
+      <table className="w-full min-w-[720px] border-collapse text-sm">
         <thead className="border-b text-xs text-muted-foreground">
           <tr>
             {COLUMNS.map((col, i) => {
@@ -210,6 +215,9 @@ export function ContributionCard({ row, heading }: { row: ContributionRow; headi
         </Stat>
         <Stat label="Submissions on time" title={subsTitle(c)}>
           {subsText(c)}
+        </Stat>
+        <Stat label="Meetings" title={rateTitle(c.meetings)}>
+          {rateText(c.meetings)}
         </Stat>
         <Stat label="Comments">{c.comments}</Stat>
       </dl>

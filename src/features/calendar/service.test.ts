@@ -20,6 +20,7 @@ import {
   moveDueAtToDay,
   parseCalendarParams,
   shiftAnchor,
+  meetingItems,
   sortDay,
   splitCell,
   taskLockNote,
@@ -167,6 +168,21 @@ describe("cells, filters, sorting", () => {
       today,
     )
     expect(sorted.map((i) => i.id)).toEqual(["theirs", "mine", "t4", "t5"])
+  })
+  it("meetings sit between deliverables and tasks, by start time, and show for 'Me' too", () => {
+    const [late, early] = meetingItems([
+      { id: "m2", title: "B", startsAt: new Date("2026-11-21T09:00:00Z"), meetingUrl: null },
+      {
+        id: "m1",
+        title: "A",
+        startsAt: new Date("2026-11-21T01:00:00Z"),
+        meetingUrl: "https://x.y",
+      },
+    ])
+    expect(early).toMatchObject({ kind: "meeting", day: "2026-11-21", online: true })
+    const sorted = sortDay([task(4, today), late, early, ...items.slice(3)], today)
+    expect(sorted.map((i) => i.id)).toEqual(["theirs", "mine", "m1", "m2", "t4"])
+    expect(filterItems([late], { who: "me", showDone: false }, "ana")).toHaveLength(1)
   })
 })
 

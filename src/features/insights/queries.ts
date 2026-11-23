@@ -1,4 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { loadAttendanceData } from "@/features/meetings/queries"
+import { attendanceRates } from "@/features/meetings/service"
 import { assigneesFor } from "@/features/submissions/service"
 import { manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
@@ -147,15 +149,22 @@ export async function projectInsights(
   now: Date,
 ): Promise<ProjectInsights> {
   const people = await projectPeople(projectId)
-  const data = await loadInsightData(projectId, people)
+  const [data, attendance] = await Promise.all([
+    loadInsightData(projectId, people),
+    loadAttendanceData(projectId),
+  ])
   const from = rangeStart(range, now)
   const today = manilaToday(now)
+  const rates = attendanceRates(attendance.meetings, attendance.memberships, attendance.rows, {
+    from,
+    to: now,
+  })
   const toRow = (p: InsightPerson): ContributionRow => ({
     userId: p.userId,
     name: p.name,
     role: p.role,
     former: !p.active,
-    c: contribution(p.userId, data, { from, now, today }),
+    c: { ...contribution(p.userId, data, { from, now, today }), meetings: rates.get(p.userId) },
   })
   const peers = people.filter((p) => p.active && p.role !== "adviser")
   const empty = isEmptyProject(data.taskCount, data.deliverableCount)

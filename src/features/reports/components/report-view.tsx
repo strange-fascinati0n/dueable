@@ -9,6 +9,7 @@ import {
   Contrast,
   Flag,
   PieChart,
+  Users,
 } from "lucide-react"
 import { StatusPill, type Tone } from "@/components/status-pill"
 import { LatePill, PersonStatusPill } from "@/features/submissions/components/pills"
@@ -20,6 +21,7 @@ import {
   countsText,
   endedBeforeToday,
   figuresAsOf,
+  meetingsHeldText,
   type MemberRow,
   NO_ACTIVITY,
   NO_DELIVERABLES,
@@ -113,6 +115,12 @@ function Summary({ data }: { data: ReportData }) {
           danger={s.overdueAtEnd > 0}
         />
       </div>
+      {s.meetingsHeld ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Users className="size-4 shrink-0" aria-hidden />
+          {meetingsHeldText(s.meetingsHeld)}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
         <div className="flex flex-col gap-2" data-print="avoid-break">
@@ -309,6 +317,7 @@ const MEMBER_COLS = [
   "Open",
   "Overdue",
   "Submissions on time",
+  "Meetings attended",
   "Peer evaluation average",
 ]
 
@@ -324,6 +333,7 @@ function Members({ data }: { data: ReportData }) {
     String(r.open),
     <OverdueCount key="o" n={r.overdue} />,
     r.subs,
+    r.meetings,
     <Peer key="p" value={r.peer} />,
   ]
   return (

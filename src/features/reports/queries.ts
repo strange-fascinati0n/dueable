@@ -1,3 +1,5 @@
+import { loadAttendanceData } from "@/features/meetings/queries"
+import { attendanceRates, heldInRange } from "@/features/meetings/service"
 import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm"
 import { loadInsightData, projectPeople } from "@/features/insights/queries"
 import { closedRoundScores } from "@/features/peer-review/queries"
@@ -207,14 +209,30 @@ export async function loadReport(input: {
   const { projectId, range, template, now } = input
   const bounds = rangeBounds(range)
   const people = await projectPeople(projectId)
-  const [data, phases, milestones, delivs, scores] = await Promise.all([
+  const [data, phases, milestones, delivs, scores, attendance] = await Promise.all([
     loadInsightData(projectId, people),
     listPhases(projectId),
     listMilestones(projectId, []),
     deliverablesInRange(projectId, bounds, people, now),
     template === "adviser" ? closedRoundScores(projectId, bounds) : Promise.resolve([]),
+    loadAttendanceData(projectId),
   ])
-  const summary = summarize({ tasks: data.tasks, phases, milestones }, range, now)
+  // Meetings: held = started in the period and over by its end (or by now, for a live period).
+  const meetingsTo = bounds.to < now ? bounds.to : now
+  const meetingsHeld = attendance.meetings.filter((m) =>
+    heldInRange(m, bounds.from, meetingsTo),
+  ).length
+  const rates =
+    template === "adviser"
+      ? attendanceRates(attendance.meetings, attendance.memberships, attendance.rows, {
+          from: bounds.from,
+          to: meetingsTo,
+        })
+      : new Map()
+  const summary = {
+    ...summarize({ tasks: data.tasks, phases, milestones }, range, now),
+    meetingsHeld,
+  }
   return {
     projectName: input.projectName,
     title: input.title,
@@ -225,7 +243,7 @@ export async function loadReport(input: {
     summary,
     noActivity: noActivity(summary, delivs.length),
     deliverables: reportDeliverables(delivs, template, now),
-    members: memberRows(people, data, scores, range, template, now),
+    members: memberRows(people, data, scores, range, template, now, rates),
     notes: input.notes,
   }
 }

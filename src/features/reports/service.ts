@@ -11,6 +11,7 @@ import {
   openAt,
   subsText,
 } from "@/features/insights/service"
+import { type Rate, rateText } from "@/features/meetings/service"
 import { progressPercent } from "@/features/projects/service"
 import { isLate, PERSON_STATUS_LABEL, type PersonStatus } from "@/features/submissions/service"
 import { isOverdue } from "@/features/tasks/service"
@@ -198,6 +199,11 @@ export function rangeBounds(r: DayRange) {
   return { from: manilaMidnight(r.from), to: manilaMidnight(addDays(r.to, 1)) }
 }
 
+/** "1 meeting held in this period" / "3 meetings held in this period". */
+export function meetingsHeldText(n: number) {
+  return `${n} meeting${n === 1 ? "" : "s"} held in this period`
+}
+
 /** Range ended before today → numbers "at range end"; otherwise live "now" numbers. */
 export function endedBeforeToday(r: DayRange, now: Date) {
   return r.to < manilaToday(now)
@@ -220,6 +226,8 @@ export type Summary = {
   phases: SummaryPhase[]
   milestones: SummaryMilestone[]
   nextMilestones: SummaryMilestone[]
+  /** Meetings held in the period (not cancelled, ended by the period end or now). */
+  meetingsHeld?: number
 }
 
 const dayIn = (day: string, r: DayRange) => day >= r.from && day <= r.to
@@ -416,6 +424,8 @@ export type MemberRow = {
   subs: string
   /** "4.3", or null when no peer round closed in the range rated them. */
   peer: string | null
+  /** Meetings attended / held while a Leader or Member: "5/6" or "—". */
+  meetings: string
 }
 
 /** Did this person do anything in the range? (former/deleted members are listed only then) */
@@ -442,6 +452,7 @@ export function memberRows(
   r: DayRange,
   template: ReportTemplate,
   now: Date,
+  meetingRates: ReadonlyMap<string, Rate> = new Map(),
 ): MemberRow[] {
   if (template !== "adviser") return []
   const { from, to } = rangeBounds(r)
@@ -460,6 +471,7 @@ export function memberRows(
       overdue: c.overdue,
       subs: subsText(c),
       peer: peerAverage(peerScores.filter((s) => s.rateeId === p.userId).map((s) => s.score)),
+      meetings: rateText(meetingRates.get(p.userId)),
     }))
   return rows.sort((a, b) => Number(a.former) - Number(b.former) || a.name.localeCompare(b.name))
 }

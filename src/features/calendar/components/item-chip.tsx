@@ -1,7 +1,7 @@
 "use client"
 
 import { useDraggable } from "@dnd-kit/core"
-import { AlarmClock, AlertTriangle, CircleCheck, Flag, Lock } from "lucide-react"
+import { AlarmClock, AlertTriangle, CircleCheck, Flag, Lock, MapPin, Video } from "lucide-react"
 import Link from "next/link"
 import { AssigneeAvatar, PriorityDot } from "@/features/tasks/components/task-meta"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,7 @@ import {
 export type ChipVariant = "compact" | "full" | "stacked"
 
 function itemHref(projectId: string, item: CalItem) {
+  if (item.kind === "meeting") return `/p/${projectId}/meetings/${item.id}`
   return item.kind === "task"
     ? `/p/${projectId}/tasks?task=${item.number}`
     : `/p/${projectId}/submissions/${item.id}`
@@ -58,6 +59,10 @@ export function ChipFace({
       Icon = AlertTriangle
       status = "Overdue"
     }
+  } else if (item.kind === "meeting") {
+    Icon = item.online ? Video : MapPin
+    tone = "border border-dashed border-primary/40 bg-card text-foreground"
+    status = "Meeting"
   } else {
     const t = deadlineTone(item.dueAt, now)
     Icon = t === "soon" ? AlarmClock : t === "past" ? Lock : Flag
@@ -86,6 +91,8 @@ export function ChipFace({
   const number =
     item.kind === "task" ? (
       <span className="tabular shrink-0 opacity-75">#{item.number}</span>
+    ) : item.kind === "meeting" ? (
+      <span className="tabular shrink-0 opacity-80">{deadlineTime(item.startsAt)}</span>
     ) : full || stacked ? (
       <span className="tabular shrink-0 opacity-80">{deadlineTime(item.dueAt)}</span>
     ) : null
@@ -105,7 +112,7 @@ export function ChipFace({
   ) : (
     <>
       {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
-      {item.kind === "task" ? number : null}
+      {item.kind === "task" || item.kind === "meeting" ? number : null}
       {title}
       {srText}
       {item.kind === "deliverable" ? number : null}

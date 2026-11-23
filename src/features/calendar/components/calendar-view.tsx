@@ -186,7 +186,9 @@ export function CalendarView({
   const week = useMemo(() => weekDays(date, today), [date, today])
 
   const canDrag = (it: CalItem) =>
-    it.kind === "task" ? canDragTask(viewer, it, readOnly) : canDragDeliverable(viewer, readOnly)
+    it.kind === "task"
+      ? canDragTask(viewer, it, readOnly)
+      : it.kind === "deliverable" && canDragDeliverable(viewer, readOnly)
 
   function moveTask(t: CalTask, to: string, opts: { undo?: boolean } = {}) {
     if (!canDragTask(viewer, t, readOnly) || t.day === to) return
@@ -227,7 +229,8 @@ export function CalendarView({
     const to = over.slice(4)
     if (to === it.day) return
     if (it.kind === "task") moveTask(it, to)
-    else if (canDragDeliverable(viewer, readOnly)) setPendingDeadline({ item: it, day: to })
+    else if (it.kind === "deliverable" && canDragDeliverable(viewer, readOnly))
+      setPendingDeadline({ item: it, day: to })
   }
 
   const isTimeline = view === "timeline"

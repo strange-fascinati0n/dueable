@@ -5,9 +5,11 @@ import {
   ClipboardCheck,
   Flag,
   ListTodo,
+  MapPin,
   RotateCcw,
   Send,
   Star,
+  Video,
 } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -19,8 +21,17 @@ import { activityText, attentionItems, dueThisWeek, upcoming } from "@/features/
 import { progressPercent } from "@/features/projects/service"
 import { homeRatePrompt } from "@/features/peer-review/queries"
 import { rateAttention } from "@/features/peer-review/service"
+import { nextMeeting } from "@/features/meetings/queries"
+import { meetingShortWhen } from "@/features/meetings/service"
 import { listDeliverables } from "@/features/submissions/queries"
-import { formatRelative, formatShortDateTime, manilaToday, manilaWeekRange } from "@/lib/format"
+import {
+  addDays,
+  formatRelative,
+  formatShortDateTime,
+  manilaMidnight,
+  manilaToday,
+  manilaWeekRange,
+} from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { requireProjectRole } from "@/server/project-access"
 
@@ -60,12 +71,13 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
   const readOnly = Boolean(ctx.project.archivedAt)
   const now = new Date()
   const today = manilaToday(now)
-  const [tasks, reviews, deliverables, activity, ratePrompt] = await Promise.all([
+  const [tasks, reviews, deliverables, activity, ratePrompt, meetingNext] = await Promise.all([
     homeTasks(id),
     ctx.role === "member" ? Promise.resolve([]) : reviewQueue(id),
     listDeliverables(id, viewer),
     recentActivity(id, viewer),
     ctx.role === "adviser" || readOnly ? Promise.resolve(null) : homeRatePrompt(id, ctx.user.id),
+    nextMeeting(id, now, manilaMidnight(addDays(today, 14))),
   ])
 
   const total = tasks.length
@@ -239,7 +251,28 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
             </Link>
           </div>
           <Card className="flex flex-col gap-4 p-4 shadow-card">
-            {upcomingGroups.length === 0 ? (
+            {meetingNext ? (
+              <Link
+                href={`${base}/meetings/${meetingNext.id}`}
+                className="flex min-w-0 items-center gap-2 text-sm hover:underline"
+              >
+                {meetingNext.meetingUrl ? (
+                  <Video className="size-4 shrink-0 text-primary" aria-hidden />
+                ) : (
+                  <MapPin className="size-4 shrink-0 text-primary" aria-hidden />
+                )}
+                <span className="truncate" title={meetingNext.title}>
+                  {meetingNext.title}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  ·{" "}
+                  {meetingNext.startsAt <= now
+                    ? "Happening now"
+                    : meetingShortWhen(meetingNext.startsAt, now)}
+                </span>
+              </Link>
+            ) : null}
+            {upcomingGroups.length === 0 && !meetingNext ? (
               <p className="text-sm text-muted-foreground">Nothing in the next 2 weeks.</p>
             ) : null}
             {upcomingGroups.map((g) => (

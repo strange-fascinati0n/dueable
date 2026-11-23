@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { contribution, type InsightData, rangeStart } from "@/features/insights/service"
 import { manilaDateTime } from "@/lib/format"
 import {
+  meetingsHeldText,
   checkRange,
   countsText,
   defaultTitle,
@@ -353,6 +354,14 @@ describe("per-member contribution and peer averages", () => {
     expect(rows.find((r) => r.userId === "c")?.peer).toBeNull()
     expect(peerAverage([])).toBeNull()
     expect(peerAverage([4])).toBe("4.0")
+  })
+  it("meetings column: attended/held for the range, '—' when none held", () => {
+    const rates = new Map([["a", { attended: 2, held: 3 }]])
+    const rows = memberRows(people, data, [], OCT, "adviser", NOW, rates)
+    expect(rows.find((r) => r.userId === "a")?.meetings).toBe("2/3")
+    expect(rows.find((r) => r.userId === "c")?.meetings).toBe("—")
+    expect(meetingsHeldText(1)).toBe("1 meeting held in this period")
+    expect(meetingsHeldText(4)).toBe("4 meetings held in this period")
   })
   it("Funder template has no per-member rows", () => {
     expect(memberRows(people, data, [{ rateeId: "a", score: 5 }], OCT, "funder", NOW)).toEqual([])
