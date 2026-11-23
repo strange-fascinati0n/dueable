@@ -44,6 +44,9 @@ export const auth = betterAuth({
     enabled: env.DEV_PASSWORD_LOGIN,
     disableSignUp: true,
   },
+  // Google tokens (incl. the optional Calendar grant) are encrypted at rest; Better Auth decrypts
+  // them in getAccessToken/refreshToken and still reads older plaintext tokens.
+  account: { encryptOAuthTokens: true },
   socialProviders: {
     google: {
       clientId: env.GOOGLE_CLIENT_ID,

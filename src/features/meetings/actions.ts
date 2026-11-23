@@ -3,6 +3,12 @@
 import { and, eq, isNull, max, ne, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
+import { isConnected } from "@/features/google-calendar/queries"
+import {
+  createGoogleEvent,
+  syncGoogleCancel,
+  syncGoogleEdit,
+} from "@/features/google-calendar/sync"
 import { notifyMeeting } from "@/features/notifications/notify"
 import { meetingChange } from "@/features/notifications/service"
 import { afterTaskCreated, assertAssignable, insertTask } from "@/features/tasks/create"
@@ -83,7 +89,9 @@ function checkForm(v: FormFields) {
   }
 }
 
-export async function createMeeting(input: unknown): Promise<ActionResult<{ id: string }>> {
+export async function createMeeting(
+  input: unknown,
+): Promise<ActionResult<{ id: string; googleFailed: boolean }>> {
   return runAction(async () => {
     const v = parse(createMeetingInput, input)
     const ctx = await requireProjectAction(v.projectId, "meeting.manage")
@@ -91,7 +99,13 @@ export async function createMeeting(input: unknown): Promise<ActionResult<{ id: 
     const [row] = await db
       .insert(meeting)
       .values({ projectId: v.projectId, ...fields, createdById: ctx.user.id })
-      .returning({ id: meeting.id })
+      .returning()
+    // Optional Google event + Meet link on the Leader's own calendar (never for a pasted link).
+    let googleFailed = false
+    if (v.createGoogleMeet && !fields.meetingUrl && !ctx.user.isDemo) {
+      googleFailed =
+        !(await isConnected(ctx.user.id)) || !(await createGoogleEvent(row, ctx.user.id))
+    }
     await notifyMeeting({
       kind: "meeting_scheduled",
       actorId: ctx.user.id,
@@ -99,7 +113,7 @@ export async function createMeeting(input: unknown): Promise<ActionResult<{ id: 
       meeting: { id: row.id, title: fields.title, startsAt: fields.startsAt },
     })
     refresh(v.projectId)
-    return { id: row.id }
+    return { id: row.id, googleFailed }
   })
 }
 
@@ -111,6 +125,7 @@ export async function updateMeeting(input: unknown): Promise<ActionResult<{ id: 
     if (before.cancelledAt) throw new ActionError(CANCELLED_ERROR)
     const fields = checkForm(v)
     await db.update(meeting).set(fields).where(eq(meeting.id, before.id))
+    await syncGoogleEdit(before, fields, ctx.user.id)
     const change = meetingChange(before, fields)
     if (change) {
       await notifyMeeting({
@@ -137,6 +152,7 @@ export async function setMeetingCancelled(input: unknown): Promise<ActionResult>
       .update(meeting)
       .set({ cancelledAt: v.cancelled ? new Date() : null })
       .where(eq(meeting.id, m.id))
+    if (v.cancelled) await syncGoogleCancel(m, ctx.user.id)
     await notifyMeeting({
       kind: v.cancelled ? "meeting_cancelled" : "meeting_scheduled",
       actorId: ctx.user.id,

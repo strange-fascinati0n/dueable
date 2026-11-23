@@ -118,6 +118,11 @@ export function defaultTimes(now: Date): { day: string; start: string; end: stri
   }
 }
 
+/** Form values for an existing meeting (Manila date + times). */
+export function manilaFormTimes(m: { startsAt: Date; endsAt: Date }) {
+  return { day: manilaDay(m.startsAt), start: manilaTime(m.startsAt), end: manilaTime(m.endsAt) }
+}
+
 /** "Duplicate": same Manila times one week later. */
 export function duplicateTimes(m: { startsAt: Date; endsAt: Date }) {
   return {
