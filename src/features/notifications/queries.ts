@@ -1,10 +1,24 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm"
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  sql,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
-import { addDays, manilaToday } from "@/lib/format"
+import { addDays, manilaMidnight, manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import {
   deliverable,
   deliverableAssignee,
+  meeting,
   notification,
   notificationCheck,
   project,
@@ -46,6 +60,7 @@ export async function listNotifications(userId: string, now: Date = new Date()) 
       projectName: project.name,
       taskId: notification.taskId,
       deliverableId: notification.deliverableId,
+      meetingId: notification.meetingId,
       actorId: notification.actorId,
       actorName: actor.name,
       payload: notification.payload,
@@ -177,7 +192,28 @@ export async function ensureDueReminders(userId: string, now: Date = new Date())
       )
       .map((d) => ({ ...d, submitted: submittedIds.has(d.id) }))
 
-    const rows = dueReminders({ userId, tasks, deliverables, now })
+    const meetings = await db
+      .select({
+        id: meeting.id,
+        projectId: meeting.projectId,
+        title: meeting.title,
+        startsAt: meeting.startsAt,
+        endsAt: meeting.endsAt,
+      })
+      .from(meeting)
+      .innerJoin(project, eq(project.id, meeting.projectId))
+      .innerJoin(projectMember, eq(projectMember.projectId, meeting.projectId))
+      .where(
+        and(
+          mine,
+          isNull(meeting.archivedAt),
+          isNull(meeting.cancelledAt),
+          gte(meeting.startsAt, manilaMidnight(today)),
+          lt(meeting.startsAt, manilaMidnight(addDays(today, 1))),
+        ),
+      )
+
+    const rows = dueReminders({ userId, tasks, deliverables, meetings, now })
     if (rows.length === 0) return
     await db
       .insert(notification)

@@ -9,6 +9,8 @@ import {
   type DueTask,
   groupByDay,
   kindTone,
+  meetingChange,
+  meetingRecipients,
   notificationHref,
   notificationText,
   type NotificationView,
@@ -256,5 +258,94 @@ describe("panel grouping and badge", () => {
     expect(badgeLabel(12)).toBe("9+")
     expect(bellLabel(3)).toBe("Notifications, 3 unread")
     expect(bellLabel(0)).toBe("Notifications")
+  })
+})
+
+describe("meeting notifications", () => {
+  const now = manilaDateTime("2026-11-23", "09:00")
+  const starts = manilaDateTime("2026-11-26", "16:00")
+  const view = (
+    kind: NotificationView["kind"],
+    payload: NotificationView["payload"],
+  ): NotificationView => ({
+    kind,
+    projectId: P,
+    taskId: null,
+    deliverableId: null,
+    meetingId: "m1",
+    actorId: "carlo",
+    actorName: "Carlo Mendoza",
+    payload,
+  })
+  const t = { title: "Chapter 3 planning", startsAt: starts.getTime() }
+  it("texts for the four kinds", () => {
+    expect(notificationText(view("meeting_scheduled", t), now)).toBe(
+      "Carlo Mendoza scheduled Chapter 3 planning for Thu, Nov 26, 4:00 PM",
+    )
+    expect(
+      notificationText(
+        view("meeting_changed", {
+          ...t,
+          startsAt: manilaDateTime("2026-11-27", "16:00").getTime(),
+          change: "time",
+        }),
+        now,
+      ),
+    ).toBe("Chapter 3 planning moved to Fri, Nov 27, 4:00 PM")
+    expect(notificationText(view("meeting_changed", { ...t, change: "place" }), now)).toBe(
+      "Chapter 3 planning has a new place or link",
+    )
+    expect(notificationText(view("meeting_cancelled", t), now)).toBe(
+      "Chapter 3 planning was cancelled",
+    )
+    expect(notificationText(view("meeting_today", t), now)).toBe(
+      "Chapter 3 planning is today at 4:00 PM",
+    )
+  })
+  it("tone and link go to the meeting page", () => {
+    expect(kindTone("meeting_today")).toBe("meeting")
+    expect(notificationHref(view("meeting_scheduled", t))).toBe(`/p/${P}/meetings/m1`)
+  })
+  it("recipients: every active member except the actor", () => {
+    expect(
+      meetingRecipients(
+        [{ userId: "carlo" }, { userId: "ana" }, { userId: "cruz" }, { userId: "ana" }],
+        "carlo",
+      ),
+    ).toEqual(["ana", "cruz"])
+  })
+  it("what changed: time wins, then place/link, title-only edits are silent", () => {
+    const base = {
+      startsAt: starts,
+      endsAt: new Date(starts.getTime() + 3_600_000),
+      location: "Room 304",
+      meetingUrl: null,
+    }
+    expect(meetingChange(base, { ...base, startsAt: new Date(starts.getTime() + 1) })).toBe("time")
+    expect(meetingChange(base, { ...base, location: "Room 305", startsAt: base.startsAt })).toBe(
+      "place",
+    )
+    expect(meetingChange(base, { ...base, meetingUrl: "https://meet.google.com/x" })).toBe("place")
+    expect(meetingChange(base, { ...base })).toBeNull()
+  })
+  it("lazy 'today' once per meeting per Manila day, only until it ends", () => {
+    const m = {
+      id: "m1",
+      projectId: P,
+      title: "Chapter 3 planning",
+      startsAt: starts,
+      endsAt: new Date(starts.getTime() + 3_600_000),
+    }
+    const on = (when: Date) =>
+      dueReminders({ userId: ME, tasks: [], deliverables: [], meetings: [m], now: when })
+    expect(on(now)).toEqual([])
+    const day = on(manilaDateTime("2026-11-26", "00:05"))
+    expect(day).toHaveLength(1)
+    expect(day[0]).toMatchObject({
+      kind: "meeting_today",
+      meetingId: "m1",
+      dedupeKey: "meeting_today:m1:2026-11-26",
+    })
+    expect(on(manilaDateTime("2026-11-26", "17:00"))).toEqual([])
   })
 })

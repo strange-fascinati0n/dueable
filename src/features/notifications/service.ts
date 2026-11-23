@@ -1,8 +1,10 @@
 // Pure notification rules: lazy due reminders, recipients, text, links, grouping.
+import { meetingStartText } from "@/features/meetings/service"
 import {
   addDays,
   formatShortDate,
   formatShortDateTime,
+  formatTime,
   manilaDay,
   manilaParts,
   manilaToday,
@@ -32,6 +34,7 @@ export type NewNotification = {
   taskId?: string | null
   deliverableId?: string | null
   submissionId?: string | null
+  meetingId?: string | null
   payload: NotificationPayload
   dedupeKey?: string | null
 }
@@ -63,6 +66,15 @@ export type DueDeliverable = {
   submitted: boolean
 }
 
+/** Meetings in the user's active, unarchived projects (caller filters those). */
+export type DueMeeting = {
+  id: string
+  projectId: string
+  title: string
+  startsAt: Date
+  endsAt: Date
+}
+
 /**
  * Reminders to create now. Keys include the deadline, so each fires once per deadline value and a
  * moved deadline yields a new one.
@@ -71,6 +83,7 @@ export function dueReminders(input: {
   userId: string
   tasks: DueTask[]
   deliverables: DueDeliverable[]
+  meetings?: DueMeeting[]
   now: Date
 }): NewNotification[] {
   const { userId, now } = input
@@ -109,6 +122,18 @@ export function dueReminders(input: {
       dedupeKey: `${kind}:${d.id}:${d.dueAt.getTime()}`,
     })
   }
+  // "Chapter 3 planning is today at 4:00 PM": once per meeting per Manila day, until it ends.
+  for (const m of input.meetings ?? []) {
+    if (manilaDay(m.startsAt) !== today || m.endsAt <= now) continue
+    out.push({
+      userId,
+      projectId: m.projectId,
+      kind: "meeting_today",
+      meetingId: m.id,
+      payload: { title: m.title, startsAt: m.startsAt.getTime() },
+      dedupeKey: `meeting_today:${m.id}:${today}`,
+    })
+  }
   return out
 }
 
@@ -144,6 +169,26 @@ export function submissionReceivedRecipients(
   ]
 }
 
+/** Meeting scheduled/changed/cancelled: every active member (Advisers too) except the actor. */
+export function meetingRecipients(members: { userId: string }[], actorId: string): string[] {
+  return [...new Set(members.map((m) => m.userId))].filter((id) => id !== actorId)
+}
+
+/** What a meeting edit changed for notification purposes, or null (title/agenda only = silent). */
+export function meetingChange(
+  before: { startsAt: Date; endsAt: Date; location: string | null; meetingUrl: string | null },
+  after: { startsAt: Date; endsAt: Date; location: string | null; meetingUrl: string | null },
+): "time" | "place" | null {
+  if (
+    before.startsAt.getTime() !== after.startsAt.getTime() ||
+    before.endsAt.getTime() !== after.endsAt.getTime()
+  )
+    return "time"
+  if ((before.location ?? null) !== (after.location ?? null)) return "place"
+  if ((before.meetingUrl ?? null) !== (after.meetingUrl ?? null)) return "place"
+  return null
+}
+
 /** Review results go only to the submitter (never to a reviewer reviewing themself). */
 export function reviewRecipient(submitterId: string, reviewerId: string): string | null {
   return submitterId === reviewerId ? null : submitterId
@@ -158,6 +203,7 @@ export type NotificationView = {
   projectId: string
   taskId: string | null
   deliverableId: string | null
+  meetingId?: string | null
   actorId: string | null
   actorName: string | null
   payload: NotificationPayload
@@ -173,6 +219,8 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
   const actor = n.actorName ?? "Someone"
   const title = p.title ?? "a deliverable"
   const due = typeof p.dueAt === "number" ? new Date(p.dueAt) : null
+  const starts = typeof p.startsAt === "number" ? new Date(p.startsAt) : null
+  const meetingTitle = p.title ?? "A meeting"
   switch (n.kind) {
     case "task_due_soon":
       return `${taskLabel(p)} is due tomorrow`
@@ -200,12 +248,27 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
       return `${actor} approved ${title}`
     case "submission_needs_revision":
       return `${actor} asked for revisions on ${title}`
+    case "meeting_scheduled":
+      return starts
+        ? `${actor} scheduled ${meetingTitle} for ${meetingStartText(starts, now)}`
+        : `${actor} scheduled ${meetingTitle}`
+    case "meeting_changed":
+      return p.change === "time" && starts
+        ? `${meetingTitle} moved to ${meetingStartText(starts, now)}`
+        : `${meetingTitle} has a new place or link`
+    case "meeting_cancelled":
+      return `${meetingTitle} was cancelled`
+    case "meeting_today":
+      return starts
+        ? `${meetingTitle} is today at ${formatTime(starts)}`
+        : `${meetingTitle} is today`
     default:
       return "Something changed"
   }
 }
 
-export type KindTone = "soon" | "overdue" | "assigned" | "received" | "approved" | "revise"
+export type KindTone =
+  "soon" | "overdue" | "assigned" | "received" | "approved" | "revise" | "meeting"
 
 export function kindTone(kind: NotificationKind): KindTone {
   switch (kind) {
@@ -222,6 +285,11 @@ export function kindTone(kind: NotificationKind): KindTone {
       return "received"
     case "submission_approved":
       return "approved"
+    case "meeting_scheduled":
+    case "meeting_changed":
+    case "meeting_cancelled":
+    case "meeting_today":
+      return "meeting"
     default:
       return "revise"
   }
@@ -230,6 +298,9 @@ export function kindTone(kind: NotificationKind): KindTone {
 /** Where a row opens. Leaders/Advisers land on the submitter's review for "submitted". */
 export function notificationHref(n: NotificationView): string {
   const base = `/p/${n.projectId}`
+  if (n.kind.startsWith("meeting_")) {
+    return n.meetingId ? `${base}/meetings/${n.meetingId}` : `${base}/meetings`
+  }
   if (n.kind === "task_due_soon" || n.kind === "task_overdue" || n.kind === "task_assigned") {
     return n.payload.number ? `${base}/tasks?task=${n.payload.number}` : `${base}/tasks`
   }

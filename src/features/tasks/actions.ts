@@ -1,22 +1,15 @@
 "use server"
 
-import { and, eq, isNull, max, sql } from "drizzle-orm"
+import { eq, max } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
 import { recordActivity } from "@/features/activity/record"
 import { notifyTaskAssigned } from "@/features/notifications/notify"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { db } from "@/server/db"
-import {
-  project,
-  projectMember,
-  task,
-  taskChecklistItem,
-  taskComment,
-  taskLink,
-  type TaskStatus,
-} from "@/server/db/schema"
-import { requireProjectAction, type ProjectContext } from "@/server/project-access"
+import { task, taskChecklistItem, taskComment, taskLink, type TaskStatus } from "@/server/db/schema"
+import { requireProjectAction } from "@/server/project-access"
+import { afterTaskCreated, assertAssignable, insertTask } from "./create"
 import {
   archiveTaskInput,
   checklistAddInput,
@@ -31,7 +24,6 @@ import {
 } from "./schema"
 import {
   canArchiveTask,
-  canAssignTo,
   canCreateTask,
   canEditTask,
   checkMove,
@@ -62,22 +54,6 @@ async function taskContext(taskId: string, { includeArchivedTask = false } = {})
   return { t, ctx }
 }
 
-async function assertAssignable(ctx: ProjectContext, assigneeId: string | null) {
-  if (!canAssignTo(ctx.role, ctx.user.id, assigneeId)) throw new ActionError(NO_PERMISSION)
-  if (!assigneeId) return
-  const [m] = await db
-    .select({ role: projectMember.role })
-    .from(projectMember)
-    .where(
-      and(
-        eq(projectMember.projectId, ctx.project.id),
-        eq(projectMember.userId, assigneeId),
-        isNull(projectMember.removedAt),
-      ),
-    )
-  if (!m || m.role === "adviser") throw new ActionError("That person can't be assigned tasks.")
-}
-
 export async function createTask(
   input: z.input<typeof createTaskInput>,
 ): Promise<ActionResult<{ number: number }>> {
@@ -87,44 +63,8 @@ export async function createTask(
     if (!canCreateTask(ctx.role)) throw new ActionError(NO_PERMISSION)
     if (data.status === "done" || data.status === "for_review") throw new ActionError(NO_PERMISSION)
     await assertAssignable(ctx, data.assigneeId)
-    const created = await db.transaction(async (tx) => {
-      const [{ n }] = await tx
-        .update(project)
-        .set({ nextTaskNumber: sql`${project.nextTaskNumber} + 1` })
-        .where(eq(project.id, data.projectId))
-        .returning({ n: sql<number>`${project.nextTaskNumber} - 1` })
-      const [row] = await tx
-        .insert(task)
-        .values({
-          projectId: data.projectId,
-          number: Number(n),
-          title: data.title,
-          assigneeId: data.assigneeId,
-          dueDate: data.dueDate,
-          priority: data.priority,
-          status: data.status,
-          createdById: ctx.user.id,
-        })
-        .returning({ id: task.id, number: task.number })
-      await recordActivity(
-        {
-          projectId: data.projectId,
-          actorId: ctx.user.id,
-          type: "task_created",
-          taskId: row.id,
-          payload: { number: row.number, title: data.title },
-        },
-        tx,
-      )
-      return row
-    })
-    await notifyTaskAssigned({
-      actorId: ctx.user.id,
-      projectId: data.projectId,
-      task: { id: created.id, number: created.number, title: data.title },
-      before: null,
-      after: data.assigneeId,
-    })
+    const created = await db.transaction((tx) => insertTask(tx, ctx, data))
+    await afterTaskCreated(ctx, created, data)
     refresh(data.projectId)
     return { number: created.number }
   })

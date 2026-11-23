@@ -10,6 +10,7 @@ import {
 } from "@/server/db/schema"
 import {
   deliverableAssignRecipients,
+  meetingRecipients,
   type NewNotification,
   reviewRecipient,
   submissionReceivedRecipients,
@@ -162,5 +163,30 @@ export async function notifyReviewed(input: {
         payload: { title: input.deliverable.title },
       },
     ]
+  })
+}
+
+/** Meeting scheduled / changed (time or place) / cancelled → all active members except the actor. */
+export async function notifyMeeting(input: {
+  kind: "meeting_scheduled" | "meeting_changed" | "meeting_cancelled"
+  actorId: string
+  projectId: string
+  meeting: { id: string; title: string; startsAt: Date }
+  change?: "time" | "place"
+}) {
+  await safely(input.kind, async () => {
+    const members = await activeMembers(input.projectId)
+    return meetingRecipients(members, input.actorId).map((userId) => ({
+      userId,
+      projectId: input.projectId,
+      kind: input.kind,
+      actorId: input.actorId,
+      meetingId: input.meeting.id,
+      payload: {
+        title: input.meeting.title,
+        startsAt: input.meeting.startsAt.getTime(),
+        ...(input.change ? { change: input.change } : {}),
+      },
+    }))
   })
 }

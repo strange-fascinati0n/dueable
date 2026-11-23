@@ -46,6 +46,8 @@ export type NotificationPayload = {
   dueAt?: number
   /** Meeting start (epoch ms). */
   startsAt?: number
+  /** meeting_changed: what changed ("time" wins over "place"). */
+  change?: "time" | "place"
 }
 
 /** One in-app notification for one recipient. Kept forever; the bell shows the last 30 days. */

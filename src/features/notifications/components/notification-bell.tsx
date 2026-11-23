@@ -8,6 +8,7 @@ import {
   RotateCcw,
   TriangleAlert,
   UserPlus,
+  Video,
   type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -37,6 +38,7 @@ const ICON: Record<KindTone, LucideIcon> = {
   received: Inbox,
   approved: CircleCheck,
   revise: RotateCcw,
+  meeting: Video,
 }
 
 /** null = loading. */
