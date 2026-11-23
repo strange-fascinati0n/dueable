@@ -90,6 +90,17 @@ describe("Workers AI client", () => {
     expect(logged).not.toContain('"Q"')
   })
 
+  it("logs Cloudflare's numeric error codes, never their messages", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {})
+    const f = vi
+      .fn()
+      .mockResolvedValue(json(404, { errors: [{ code: 7003, message: "secret-ish text" }] }))
+    await runModel(cfg, messages, f).catch(() => {})
+    const logged = JSON.stringify(err.mock.calls)
+    expect(logged).toContain("7003")
+    expect(logged).not.toContain("secret-ish")
+  })
+
   it("unsuccessful body is an error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     const f = vi.fn().mockResolvedValue(json(200, { success: false, errors: [] }))

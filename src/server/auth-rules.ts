@@ -50,6 +50,11 @@ export function authBaseUrl(e: { BETTER_AUTH_URL?: string; VERCEL_URL?: string }
   return "http://localhost:3000"
 }
 
+/** Preview only: the branch's stable address, so sign-in works there too (null elsewhere). */
+export function branchUrl(e: { VERCEL_BRANCH_URL?: string; VERCEL_ENV?: string }): string | null {
+  return e.VERCEL_ENV === "preview" && e.VERCEL_BRANCH_URL ? `https://${e.VERCEL_BRANCH_URL}` : null
+}
+
 export function productionUrl(e: { VERCEL_PROJECT_PRODUCTION_URL?: string }): string {
   return e.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${e.VERCEL_PROJECT_PRODUCTION_URL}`

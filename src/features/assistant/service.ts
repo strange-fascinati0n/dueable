@@ -76,7 +76,13 @@ export function remaining(isDemo: boolean, used: number) {
   return Math.max(0, dailyLimit(isDemo) - used)
 }
 
-export function neuronsFor(usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | null) {
+export function neuronsFor(
+  usage: { prompt_tokens?: unknown; completion_tokens?: unknown; neurons?: unknown } | null,
+) {
+  const reported = Number(usage?.neurons)
+  if (usage?.neurons !== undefined && Number.isFinite(reported) && reported >= 0) {
+    return Math.ceil(reported)
+  }
   const input = Number(usage?.prompt_tokens)
   const output = Number(usage?.completion_tokens)
   if (!Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) {

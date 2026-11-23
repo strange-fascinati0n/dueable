@@ -8,6 +8,7 @@ import { env } from "@/env"
 import { demoPlugin } from "@/features/demo/auth-plugin"
 import {
   authBaseUrl,
+  branchUrl,
   isReservedEmail,
   productionUrl,
   roleAfterSignIn,
@@ -19,6 +20,7 @@ import * as schema from "./db/schema"
 
 const baseURL = authBaseUrl(env)
 const prodURL = productionUrl(env)
+const branchURL = branchUrl(env)
 
 export const BANNED_MESSAGE = "This account has been turned off. Contact the Dueable team."
 
@@ -26,7 +28,7 @@ export const auth = betterAuth({
   appName: "Dueable",
   baseURL,
   secret: env.BETTER_AUTH_SECRET,
-  trustedOrigins: [baseURL, prodURL, "http://localhost:3000"],
+  trustedOrigins: [baseURL, prodURL, "http://localhost:3000", ...(branchURL ? [branchURL] : [])],
   database: drizzleAdapter(db, { provider: "pg", schema }),
   advanced: {
     database: { generateId: "uuid" },

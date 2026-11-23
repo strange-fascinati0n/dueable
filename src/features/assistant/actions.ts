@@ -103,7 +103,7 @@ export async function askAssistant(input: {
     let result
     try {
       result = await runModel(
-        { accountId: env.CLOUDFLARE_ACCOUNT_ID!, token: env.CLOUDFLARE_AI_TOKEN! },
+        { accountId: env.CLOUDFLARE_ACCOUNT_ID!.trim(), token: env.CLOUDFLARE_AI_TOKEN!.trim() },
         buildMessages(text, history, question),
       )
     } catch (e) {

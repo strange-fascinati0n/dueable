@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { parseAdminEmails, parseEnv } from "./env.schema"
 import {
   authBaseUrl,
+  branchUrl,
   contactEmail,
   isReservedEmail,
   roleAfterSignIn,
@@ -22,6 +23,24 @@ const base = {
 }
 
 describe("env schema", () => {
+  it("trims pasted Cloudflare values (a stray newline would break the API URL)", () => {
+    const e = parseEnv({
+      ...base,
+      CLOUDFLARE_ACCOUNT_ID: " abc123\n",
+      CLOUDFLARE_AI_TOKEN: "tok \r\n",
+    })
+    expect(e.CLOUDFLARE_ACCOUNT_ID).toBe("abc123")
+    expect(e.CLOUDFLARE_AI_TOKEN).toBe("tok")
+  })
+  it("sign-in trusts the branch address on previews only", () => {
+    expect(branchUrl({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "app-git-x.vercel.app" })).toBe(
+      "https://app-git-x.vercel.app",
+    )
+    expect(
+      branchUrl({ VERCEL_ENV: "production", VERCEL_BRANCH_URL: "app-git-main.vercel.app" }),
+    ).toBeNull()
+    expect(branchUrl({ VERCEL_ENV: "preview" })).toBeNull()
+  })
   it("accepts a complete env", () => {
     expect(parseEnv(base).S3_REGION).toBe("auto")
   })

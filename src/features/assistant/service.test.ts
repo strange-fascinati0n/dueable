@@ -306,6 +306,9 @@ describe("limits", () => {
     expect(neuronsFor({ prompt_tokens: 2700, completion_tokens: 200 })).toBe(82)
     expect(neuronsFor(null)).toBe(120)
   })
+  it("prefers the neurons Cloudflare reports", () => {
+    expect(neuronsFor({ prompt_tokens: 20, completion_tokens: 50, neurons: 4.35 })).toBe(5)
+  })
 })
 
 describe("env and input", () => {

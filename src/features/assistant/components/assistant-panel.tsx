@@ -104,6 +104,8 @@ export function AssistantPanel() {
     async (raw: string, base: Message[]) => {
       const question = raw.trim().slice(0, MAX_QUESTION)
       if (!question || pending || blocked) return
+      // A failed question has no answer: drop its bubble before asking again (retry or a new question).
+      if (failed && base.at(-1)?.role === "user") base = base.slice(0, -1)
       const history = base
         .slice(-MAX_TURNS)
         .map((m) => ({ role: m.role, text: m.text.slice(0, 2000) }))
@@ -140,7 +142,7 @@ export function AssistantPanel() {
         setPending(false)
       }
     },
-    [blocked, pending, projectId, router],
+    [blocked, failed, pending, projectId, router],
   )
 
   // A question typed in the command bar: send it once the panel is open.
@@ -156,9 +158,7 @@ export function AssistantPanel() {
 
   function retry() {
     if (!failed) return
-    // Drop the failed question bubble and ask again.
-    const base = messages.slice(0, -1)
-    void send(failed, base)
+    void send(failed, messages)
   }
 
   function newChat() {

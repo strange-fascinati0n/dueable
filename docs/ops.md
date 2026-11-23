@@ -125,7 +125,9 @@ keeps working on the newer schema because migrations are additive only. Then fix
 production` (paste when asked; same for preview), redeploy, then delete the old token in Cloudflare.
 - Watch usage: Cloudflare dashboard → AI → Workers AI (neurons per day); the app's own counter is the
   `assistant_daily` table (questions, neurons per UTC day). Hitting 8,500 shows "resting until tomorrow".
-- Logs: `[assistant] model call failed <status> <cf-ray>` only; no questions, answers or tokens.
+- Logs: `[assistant] model call failed <status> <cf-ray> <Cloudflare error codes>` only; no questions, answers or
+  tokens. Env values are trimmed (a pasted space or newline used to break the API URL: HTTP 404).
+- Previews: sign-in works on both the deployment address and the branch address (`VERCEL_BRANCH_URL`).
 
 ## Account deletion
 

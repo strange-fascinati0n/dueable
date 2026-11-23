@@ -24,7 +24,7 @@ export class ModelError extends Error {
 export type ModelResult = {
   /** JSON mode returns an object; otherwise a string. Parsed by parseModelOutput. */
   response: unknown
-  usage: { prompt_tokens?: number; completion_tokens?: number } | null
+  usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | null
 }
 
 type Config = { accountId: string; token: string }
@@ -42,8 +42,19 @@ export function requestBody(messages: ChatMessage[]) {
   }
 }
 
-function log(status: number, ray: string | null) {
-  console.error("[assistant] model call failed", status, ray ?? "")
+function log(status: number, ray: string | null, codes: number[] = []) {
+  console.error("[assistant] model call failed", status, ray ?? "", codes.join(",") || "-")
+}
+
+/** Cloudflare's numeric error codes only (messages may echo input, so they're never logged). */
+export function errorCodes(body: unknown): number[] {
+  const errors = (body as { errors?: unknown } | null)?.errors
+  return Array.isArray(errors)
+    ? errors
+        .map((e) => Number((e as { code?: unknown })?.code))
+        .filter((n) => Number.isInteger(n))
+        .slice(0, 5)
+    : []
 }
 
 async function once(cfg: Config, messages: ChatMessage[], f: Fetch) {
@@ -83,16 +94,16 @@ export async function runModel(
         result?: { response?: unknown; usage?: ModelResult["usage"] }
       } | null
       if (!body?.success || body.result?.response === undefined) {
-        log(res.status, ray)
+        log(res.status, ray, errorCodes(body))
         throw new ModelError(502)
       }
       return { response: body.result.response, usage: body.result.usage ?? null }
     }
     lastStatus = res.status
-    log(res.status, ray)
+    const codes = errorCodes(await res.json().catch(() => null))
+    log(res.status, ray, codes)
     if (res.status === 429) {
-      const body = (await res.json().catch(() => null)) as { errors?: { code?: number }[] } | null
-      if (body?.errors?.some((e) => e.code === 3036)) throw new AllocationExhausted()
+      if (codes.includes(3036)) throw new AllocationExhausted()
       throw new ModelError(429)
     }
     if (res.status < 500) throw new ModelError(res.status)
