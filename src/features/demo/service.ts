@@ -25,7 +25,13 @@ export const DEMO_BLOCKED_ACTIONS: ReadonlySet<Action> = new Set<Action>([
 
 /** App-wide operations the demo account can't use. */
 export type DemoOp =
-  "project.create" | "project.join" | "upload" | "account.delete" | "admin" | "google.connect"
+  | "project.create"
+  | "project.join"
+  | "upload"
+  | "account.delete"
+  | "admin"
+  | "google.connect"
+  | "profile"
 
 /** Is this project action or app operation refused for a demo user? */
 export function demoBlocks(op: Action | DemoOp): boolean {
@@ -36,7 +42,8 @@ export function demoBlocks(op: Action | DemoOp): boolean {
     op === "upload" ||
     op === "account.delete" ||
     op === "admin" ||
-    op === "google.connect"
+    op === "google.connect" ||
+    op === "profile"
   )
 }
 

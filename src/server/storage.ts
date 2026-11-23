@@ -8,7 +8,13 @@ import {
 } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { env } from "@/env"
-import { isSubmissionKey, validateUpload } from "@/lib/upload-rules"
+import {
+  isAvatarKey,
+  isStoredKey,
+  isSubmissionKey,
+  validateAvatarUpload,
+  validateUpload,
+} from "@/lib/upload-rules"
 
 const PRESIGN_SECONDS = 5 * 60
 
@@ -56,9 +62,47 @@ export async function createUploadUrl(input: {
   return { ok: true, key, url, safeName: check.safeName, mimeType: check.mimeType }
 }
 
+/**
+ * Profile photo: the browser already cropped and re-encoded it (WebP, or JPEG where WebP encoding
+ * isn't available) to ≤ 300 KB. Generated key `avatars/<uuid>.<ext>`, 5-minute presigned PUT.
+ */
+export async function createAvatarUploadUrl(input: {
+  mimeType: string
+  size: number
+}): Promise<{ ok: true; key: string; url: string; mimeType: string } | { ok: false }> {
+  const check = validateAvatarUpload(input)
+  if (!check.ok) return check
+  const key = `avatars/${randomUUID()}.${check.ext}`
+  const url = await getSignedUrl(
+    s3,
+    new PutObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+      ContentType: check.mimeType,
+      ContentLength: input.size,
+    }),
+    { expiresIn: PRESIGN_SECONDS },
+  )
+  return { ok: true, key, url, mimeType: check.mimeType }
+}
+
+/** Presigned GET for a profile photo (inline). Only call after the avatar visibility check. */
+export async function getAvatarUrl(key: string): Promise<string> {
+  if (!isAvatarKey(key)) throw new Error("Invalid avatar key")
+  return getSignedUrl(
+    s3,
+    new GetObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+      ResponseCacheControl: "private, max-age=300",
+    }),
+    { expiresIn: PRESIGN_SECONDS },
+  )
+}
+
 /** Size of an uploaded object (finalize re-check), or null if missing. */
 export async function headObjectSize(key: string): Promise<number | null> {
-  if (!isSubmissionKey(key)) return null
+  if (!isStoredKey(key)) return null
   try {
     const res = await s3.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }))
     return res.ContentLength ?? null
@@ -92,7 +136,7 @@ export async function getDownloadUrl(
 
 /** Server-side upload (seed only). */
 export async function putObject(key: string, body: Uint8Array, contentType: string) {
-  if (!isSubmissionKey(key)) throw new Error("Invalid file key")
+  if (!isStoredKey(key)) throw new Error("Invalid file key")
   await s3.send(
     new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: body, ContentType: contentType }),
   )
