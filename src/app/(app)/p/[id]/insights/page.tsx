@@ -11,12 +11,7 @@ import { PrintButton } from "@/features/insights/components/print"
 import { RangeSwitch } from "@/features/insights/components/range-switch"
 import { WorkloadChart } from "@/features/insights/components/workload-chart"
 import { projectInsights } from "@/features/insights/queries"
-import {
-  EMPTY_PROJECT,
-  parseRange,
-  RANGE_PRINT_LABEL,
-  YOUR_CONTRIBUTION,
-} from "@/features/insights/service"
+import { EMPTY_PROJECT, parseRange, RANGE_PRINT_LABEL } from "@/features/insights/service"
 import { PeerSection } from "@/features/peer-review/components/peer-section"
 import { peerSection } from "@/features/peer-review/queries"
 import { defaultRoundTitle } from "@/features/peer-review/service"
@@ -87,7 +82,7 @@ export default async function InsightsPage({
             </>
           ) : mine ? (
             <div className="max-w-xl">
-              <ContributionCard row={mine} heading={YOUR_CONTRIBUTION} />
+              <ContributionCard row={mine} />
             </div>
           ) : null}
 
