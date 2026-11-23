@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AreaHeader } from "@/components/shell/area-header"
 import { Card } from "@/components/ui/card"
 import { DEMO_INVITES_OFF } from "@/features/demo/service"
 import { InviteCard } from "@/features/projects/components/invite-card"
@@ -19,7 +20,7 @@ export default async function MembersPage({ params }: PageProps<"/p/[id]/members
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-display">Members</h1>
+      <AreaHeader projectId={id} area="team" role={ctx.role} active="members" />
       {can(ctx.role, "member.invite") && demo ? (
         <Card className="flex flex-col gap-2 p-4 shadow-card">
           <h2 className="text-lead font-semibold">Invite people</h2>

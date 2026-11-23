@@ -1,6 +1,7 @@
 import { ChevronRight, Plus } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { AreaHeader } from "@/components/shell/area-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { CheckInButton } from "@/features/meetings/components/check-in-button"
@@ -78,16 +79,21 @@ export default async function MeetingsPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 text-display">Meetings</h1>
-        {canManage ? (
-          <Button asChild>
-            <Link href={newHref}>
-              <Plus aria-hidden /> Schedule meeting
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <AreaHeader
+        projectId={id}
+        area="calendar"
+        role={ctx.role}
+        active="meetings"
+        actions={
+          canManage ? (
+            <Button asChild>
+              <Link href={newHref}>
+                <Plus aria-hidden /> Schedule meeting
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {rows.length === 0 ? (
         <EmptyState title={EMPTY_LIST} className="rounded-xl border bg-card py-10">

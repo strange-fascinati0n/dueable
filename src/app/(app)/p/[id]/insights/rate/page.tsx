@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Rate your teammates" }
 export default async function RatePage({ params }: PageProps<"/p/[id]/insights/rate">) {
   const { id } = await params
   const ctx = await requirePermission(id, "peerReview.rate")
-  const back = `/p/${id}/insights`
+  const back = `/p/${id}/insights?tab=peer`
   const round = await openRound(id)
   const backButton = (
     <Button asChild variant="outline">

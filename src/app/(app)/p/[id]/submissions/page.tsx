@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { AreaHeader } from "@/components/shell/area-header"
 import { EmptyState } from "@/components/empty-state"
 import { StatusPill } from "@/components/status-pill"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ import { formatDateTime } from "@/lib/format"
 import { can } from "@/server/permissions"
 import { requirePermission } from "@/server/project-access"
 
-export const metadata: Metadata = { title: "Submissions" }
+export const metadata: Metadata = { title: "Deliverables" }
 
 function Counts({ d }: { d: DeliverableSummary }) {
   return (
@@ -47,7 +48,7 @@ export default async function SubmissionsPage({
     const mine = items.filter((d) => d.assignedToMe || d.myStatus)
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-display">Submissions</h1>
+        <AreaHeader projectId={id} area="work" role={ctx.role} active="deliverables" />
         {mine.length === 0 ? (
           <EmptyState title="Nothing to submit yet." illustration={false} />
         ) : (
@@ -93,12 +94,18 @@ export default async function SubmissionsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-display">{showArchived ? "Archived deliverables" : "Submissions"}</h1>
-        {canCreate && !showArchived ? (
-          <NewDeliverableButton projectId={id} people={people} defaultOpen={sp.new === "1"} />
-        ) : null}
-      </div>
+      <AreaHeader
+        projectId={id}
+        area="work"
+        role={ctx.role}
+        active="deliverables"
+        actions={
+          canCreate && !showArchived ? (
+            <NewDeliverableButton projectId={id} people={people} defaultOpen={sp.new === "1"} />
+          ) : null
+        }
+      />
+      {showArchived ? <h2 className="text-title">Archived deliverables</h2> : null}
 
       {items.length === 0 ? (
         showArchived ? (

@@ -19,6 +19,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMemo, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/empty-state"
+import { AreaHeader } from "@/components/shell/area-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -218,37 +219,46 @@ export function TasksView({
 
   const header = (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-display">Tasks</h1>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg bg-muted p-1" role="radiogroup" aria-label="View">
-            {(["board", "list"] as const).map((v) => {
-              const Icon = v === "board" ? Columns3 : List
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={view === v}
-                  onClick={() => set({ view: v === "board" ? null : "list", sort: null })}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm pointer-coarse:h-10",
-                    view === v ? "bg-card font-medium shadow-card" : "text-muted-foreground",
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden />
-                  {v === "board" ? "Board" : "List"}
-                </button>
-              )
-            })}
-          </div>
-          {canCreate ? (
-            <Button onClick={() => setNewTask({ open: true, status: "todo" })}>
-              <Plus className="size-4" aria-hidden /> New task
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      <AreaHeader
+        projectId={projectId}
+        area="work"
+        role={viewer.role}
+        active="tasks"
+        actions={
+          <>
+            <div
+              className="inline-flex rounded-lg bg-muted p-1"
+              role="radiogroup"
+              aria-label="View"
+            >
+              {(["board", "list"] as const).map((v) => {
+                const Icon = v === "board" ? Columns3 : List
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={view === v}
+                    onClick={() => set({ view: v === "board" ? null : "list", sort: null })}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm pointer-coarse:h-10",
+                      view === v ? "bg-card font-medium shadow-card" : "text-muted-foreground",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {v === "board" ? "Board" : "List"}
+                  </button>
+                )
+              })}
+            </div>
+            {canCreate ? (
+              <Button onClick={() => setNewTask({ open: true, status: "todo" })}>
+                <Plus className="size-4" aria-hidden /> New task
+              </Button>
+            ) : null}
+          </>
+        }
+      />
       {hasAnyTasks ? filters : null}
     </div>
   )

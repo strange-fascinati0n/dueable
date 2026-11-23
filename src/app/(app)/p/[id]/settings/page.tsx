@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AreaHeader } from "@/components/shell/area-header"
 import { SettingsForm } from "@/features/projects/components/settings-form"
 import { requirePermission } from "@/server/project-access"
 
@@ -8,14 +9,16 @@ export default async function SettingsPage({ params }: PageProps<"/p/[id]/settin
   const { id } = await params
   const ctx = await requirePermission(id, "project.edit")
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-display">Settings</h1>
-      <SettingsForm
-        projectId={id}
-        name={ctx.project.name}
-        description={ctx.project.description}
-        archived={Boolean(ctx.project.archivedAt)}
-      />
+    <div className="flex flex-col gap-6">
+      <AreaHeader projectId={id} area="team" role={ctx.role} active="settings" />
+      <div className="max-w-2xl">
+        <SettingsForm
+          projectId={id}
+          name={ctx.project.name}
+          description={ctx.project.description}
+          archived={Boolean(ctx.project.archivedAt)}
+        />
+      </div>
     </div>
   )
 }

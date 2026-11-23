@@ -51,7 +51,7 @@ export function PeerSection({
 
   const onStartChange = (o: boolean) => {
     setStartOpen(o)
-    if (!o && openNew) router.replace(pathname, { scroll: false })
+    if (!o && openNew) router.replace(`${pathname}?tab=peer`, { scroll: false })
   }
 
   return (
@@ -60,7 +60,8 @@ export function PeerSection({
       aria-labelledby="peer-h"
       data-print={role === "member" ? "hide" : undefined}
     >
-      <h2 id="peer-h" className="text-title">
+      {/* The Insights tab already says "Peer evaluation"; the heading stays for screen readers. */}
+      <h2 id="peer-h" className="sr-only">
         Peer evaluation
       </h2>
 

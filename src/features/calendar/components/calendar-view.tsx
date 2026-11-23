@@ -12,14 +12,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core"
-import {
-  CalendarDays,
-  CalendarRange,
-  ChevronLeft,
-  ChevronRight,
-  GanttChart,
-  List,
-} from "lucide-react"
+import { ChevronLeft, ChevronRight, List } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMemo, useOptimistic, useState, useTransition } from "react"
 import { toast } from "sonner"
@@ -30,6 +23,7 @@ import { Switch } from "@/components/ui/switch"
 import { useAction } from "@/components/use-action"
 import { updateTask } from "@/features/tasks/actions"
 import { addDays } from "@/lib/format"
+import { AreaHeader } from "@/components/shell/area-header"
 import { cn } from "@/lib/utils"
 import { moveDeliverableDeadline } from "../actions"
 import {
@@ -165,6 +159,16 @@ export function CalendarView({
   timeline,
 }: Props) {
   const set = useParamsNav()
+  // The area tabs keep the date and filters when switching Month / Week / Timeline.
+  const current = useSearchParams()
+  const keep = useMemo(() => {
+    const k = new URLSearchParams()
+    for (const name of ["date", "who", "done"]) {
+      const v = current.get(name)
+      if (v) k.set(name, v)
+    }
+    return k.toString()
+  }, [current])
   const now = useMemo(() => new Date(nowMs), [nowMs])
   const [, startMove] = useTransition()
   const [optimistic, applyMove] = useOptimistic(items, (state, m: { id: string; day: string }) =>
@@ -273,30 +277,13 @@ export function CalendarView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-display">Calendar</h1>
-        <Segmented
-          className="hidden md:inline-flex"
-          label="View"
-          value={view}
-          onChange={(v) => set({ view: v === "month" ? null : v })}
-          options={[
-            { value: "month", label: "Month", icon: CalendarDays },
-            { value: "week", label: "Week", icon: CalendarRange },
-            { value: "timeline", label: "Timeline", icon: GanttChart },
-          ]}
-        />
-        <Segmented
-          className="md:hidden"
-          label="View"
-          value={isTimeline ? "timeline" : "agenda"}
-          onChange={(v) => set({ view: v === "agenda" ? null : "timeline" })}
-          options={[
-            { value: "agenda", label: "Agenda", icon: List },
-            { value: "timeline", label: "Timeline", icon: GanttChart },
-          ]}
-        />
-      </div>
+      <AreaHeader
+        projectId={projectId}
+        area="calendar"
+        role={viewer.role}
+        active={view === "timeline" ? "timeline" : view === "week" ? "week" : "month"}
+        keep={keep}
+      />
 
       {isTimeline ? (
         timeline

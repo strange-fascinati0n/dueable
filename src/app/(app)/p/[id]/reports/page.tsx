@@ -1,6 +1,7 @@
 import { ChevronRight, Plus } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { AreaHeader } from "@/components/shell/area-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { TemplatePill } from "@/features/reports/components/template-pill"
@@ -33,16 +34,21 @@ export default async function ReportsPage({ params }: PageProps<"/p/[id]/reports
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 text-display">Reports</h1>
-        {view.newButton ? (
-          <Button asChild>
-            <Link href={newHref}>
-              <Plus aria-hidden /> New report
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <AreaHeader
+        projectId={id}
+        area="insights"
+        role={ctx.role}
+        active="reports"
+        actions={
+          view.newButton ? (
+            <Button asChild>
+              <Link href={newHref}>
+                <Plus aria-hidden /> New report
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {reports.length ? (
         <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card shadow-card">
