@@ -1,29 +1,19 @@
 "use client"
 
 import {
-  BarChart3,
   Bell,
-  CalendarDays,
   CalendarPlus,
-  ClipboardCheck,
   FilePlus,
-  FileText,
   Flag,
   FolderOpen,
   GanttChart,
-  Home,
-  LayoutList,
   ListTodo,
   LogIn,
-  MessagesSquare,
   Plus,
   Search,
-  Settings,
   Star,
   Sparkles,
   SunMoon,
-  Users,
-  Video,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -41,6 +31,8 @@ import {
 } from "@/components/ui/command"
 import { searchProject, type SearchResults } from "@/features/home/actions"
 import { cn } from "@/lib/utils"
+import { AREA_ICON } from "./nav"
+import { goToItems } from "./nav-model"
 import { useShell } from "./shell-context"
 
 const isMacLike = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)
@@ -121,6 +113,7 @@ export function CommandBar() {
     router.push(href)
   }
   const base = project ? `/p/${project.id}` : null
+  const goItems = project ? goToItems(project.id, project.role) : []
   const role = project?.role
   const writable = project && !project.archived
   const query = q.trim()
@@ -148,40 +141,19 @@ export function CommandBar() {
           <CommandGroup heading="Go to">
             {base ? (
               <>
-                <CommandItem onSelect={() => go(base)}>
-                  <Home aria-hidden /> Home
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/tasks`)}>
-                  <LayoutList aria-hidden /> Tasks
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/calendar`)}>
-                  <CalendarDays aria-hidden /> Calendar
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/chat`)}>
-                  <MessagesSquare aria-hidden /> Chat
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/meetings`)}>
-                  <Video aria-hidden /> Meetings
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/submissions`)}>
-                  <ClipboardCheck aria-hidden /> Submissions
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/members`)}>
-                  <Users aria-hidden /> Members
-                </CommandItem>
-                <CommandItem onSelect={() => go(`${base}/insights`)}>
-                  <BarChart3 aria-hidden /> Insights
-                </CommandItem>
-                {role === "leader" || role === "adviser" ? (
-                  <CommandItem onSelect={() => go(`${base}/reports`)}>
-                    <FileText aria-hidden /> Reports
-                  </CommandItem>
-                ) : null}
-                {role === "leader" ? (
-                  <CommandItem onSelect={() => go(`${base}/settings`)}>
-                    <Settings aria-hidden /> Settings
-                  </CommandItem>
-                ) : null}
+                {goItems.map((it) => {
+                  const Icon = AREA_ICON[it.area]
+                  return (
+                    <CommandItem
+                      key={it.href + it.label}
+                      value={it.label}
+                      keywords={it.keywords}
+                      onSelect={() => go(it.href)}
+                    >
+                      <Icon aria-hidden /> {it.label}
+                    </CommandItem>
+                  )
+                })}
                 <CommandItem onSelect={() => go("/projects")}>
                   <FolderOpen aria-hidden /> Your projects
                 </CommandItem>

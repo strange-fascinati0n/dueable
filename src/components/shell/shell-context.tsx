@@ -10,6 +10,8 @@ export type ShellProject = {
   archived: boolean
   /** A peer-evaluation round is open (command bar hides "Start peer evaluation"). */
   openRound?: boolean
+  /** Phone "More" → Submit: the soonest deliverable the viewer still has to act on, or null. */
+  submitHref?: string | null
 }
 export type ShellData = {
   user: { name: string; email: string; image: string | null; isAdmin: boolean; isDemo: boolean }

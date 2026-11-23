@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest"
+import {
+  areaTabs,
+  goToItems,
+  locate,
+  MORE_AREAS,
+  nextToSubmit,
+  PHONE_BAR_AREAS,
+  phoneTab,
+  SIDEBAR_AREAS,
+} from "./nav-model"
+
+const P = "p1"
+const keys = (tabs: { key: string }[]) => tabs.map((t) => t.key)
+const labels = (tabs: { label: string }[]) => tabs.map((t) => t.label)
+
+describe("areas", () => {
+  it("six sidebar areas, phone bar Home · Work · Chat, More: Calendar, Insights, Team", () => {
+    expect(SIDEBAR_AREAS).toEqual(["home", "work", "calendar", "chat", "insights", "team"])
+    expect(PHONE_BAR_AREAS).toEqual(["home", "work", "chat"])
+    expect(MORE_AREAS).toEqual(["calendar", "insights", "team"])
+  })
+})
+
+describe("tabs per role", () => {
+  it("Work: Tasks · Deliverables for everyone", () => {
+    for (const r of ["leader", "member", "adviser"] as const) {
+      expect(labels(areaTabs(P, "work", r))).toEqual(["Tasks", "Deliverables"])
+    }
+  })
+  it("Calendar: desktop and phone lists; filters carried over", () => {
+    expect(labels(areaTabs(P, "calendar", "member"))).toEqual([
+      "Month",
+      "Week",
+      "Timeline",
+      "Meetings",
+    ])
+    expect(labels(areaTabs(P, "calendar", "member", { phone: true }))).toEqual([
+      "Agenda",
+      "Timeline",
+      "Meetings",
+    ])
+    const tabs = areaTabs(P, "calendar", "leader", { keep: "date=2026-11-23&who=me" })
+    expect(tabs.map((t) => t.href)).toEqual([
+      "/p/p1/calendar?date=2026-11-23&who=me",
+      "/p/p1/calendar?view=week&date=2026-11-23&who=me",
+      "/p/p1/calendar?view=timeline&date=2026-11-23&who=me",
+      "/p/p1/meetings",
+    ])
+  })
+  it("Insights: Reports for Leaders/Advisers; Members get 'Your contribution'", () => {
+    expect(labels(areaTabs(P, "insights", "leader"))).toEqual([
+      "Contribution",
+      "Peer evaluation",
+      "Reports",
+    ])
+    expect(labels(areaTabs(P, "insights", "adviser"))).toEqual([
+      "Contribution",
+      "Peer evaluation",
+      "Reports",
+    ])
+    expect(labels(areaTabs(P, "insights", "member"))).toEqual([
+      "Your contribution",
+      "Peer evaluation",
+    ])
+    expect(areaTabs(P, "insights", "member")[1].href).toBe("/p/p1/insights?tab=peer")
+  })
+  it("Team: Members · Settings for Leaders; no tab bar for others", () => {
+    expect(keys(areaTabs(P, "team", "leader"))).toEqual(["members", "settings"])
+    expect(areaTabs(P, "team", "member")).toEqual([])
+    expect(areaTabs(P, "team", "adviser")).toEqual([])
+  })
+  it("Home and Chat have no tabs", () => {
+    expect(areaTabs(P, "home", "leader")).toEqual([])
+    expect(areaTabs(P, "chat", "leader")).toEqual([])
+  })
+})
+
+describe("route → area/tab", () => {
+  const cases: [string, string, { area: string; tab: string | null }][] = [
+    ["/p/p1", "", { area: "home", tab: null }],
+    ["/p/p1/tasks", "?task=6", { area: "work", tab: "tasks" }],
+    ["/p/p1/submissions", "?archived=1", { area: "work", tab: "deliverables" }],
+    ["/p/p1/submissions/d2", "?person=u", { area: "work", tab: null }],
+    ["/p/p1/calendar", "", { area: "calendar", tab: "month" }],
+    ["/p/p1/calendar", "?view=week", { area: "calendar", tab: "week" }],
+    ["/p/p1/calendar", "?view=timeline&new=phase", { area: "calendar", tab: "timeline" }],
+    ["/p/p1/meetings", "", { area: "calendar", tab: "meetings" }],
+    ["/p/p1/meetings/new", "", { area: "calendar", tab: null }],
+    ["/p/p1/meetings/m1", "", { area: "calendar", tab: null }],
+    ["/p/p1/chat", "?m=x", { area: "chat", tab: null }],
+    ["/p/p1/insights", "?range=7d", { area: "insights", tab: "contribution" }],
+    ["/p/p1/insights", "?tab=peer", { area: "insights", tab: "peer" }],
+    ["/p/p1/insights", "?new=round", { area: "insights", tab: "peer" }],
+    ["/p/p1/insights/rate", "", { area: "insights", tab: null }],
+    ["/p/p1/reports", "", { area: "insights", tab: "reports" }],
+    ["/p/p1/reports/new", "", { area: "insights", tab: null }],
+    ["/p/p1/reports/r1", "", { area: "insights", tab: null }],
+    ["/p/p1/reports/view", "?from=x", { area: "insights", tab: null }],
+    ["/p/p1/members", "", { area: "team", tab: "members" }],
+    ["/p/p1/settings", "", { area: "team", tab: "settings" }],
+  ]
+  for (const [path, q, want] of cases) {
+    it(`${path}${q}`, () => {
+      expect(locate(path, new URLSearchParams(q))).toEqual(want)
+    })
+  }
+  it("accepts page searchParams objects too", () => {
+    expect(locate("/p/p1/insights", { tab: "peer" })).toEqual({ area: "insights", tab: "peer" })
+  })
+  it("phone calendar folds Month and Week into Agenda", () => {
+    expect(phoneTab("month")).toBe("agenda")
+    expect(phoneTab("week")).toBe("agenda")
+    expect(phoneTab("timeline")).toBe("timeline")
+  })
+})
+
+describe("Submit row", () => {
+  const d = (id: string, day: number, myStatus: string | null, assignedToMe = true) => ({
+    id,
+    dueAt: new Date(Date.UTC(2026, 10, day)),
+    assignedToMe,
+    myStatus,
+  })
+  it("soonest deliverable still to act on; none → null", () => {
+    expect(
+      nextToSubmit([
+        d("a", 30, "not_submitted"),
+        d("b", 25, "submitted"),
+        d("c", 28, "needs_revision"),
+        d("e", 20, "approved"),
+        d("f", 10, "not_submitted", false),
+      ]),
+    ).toBe("c")
+    expect(nextToSubmit([d("b", 25, "submitted")])).toBeNull()
+  })
+})
+
+describe("command bar Go to", () => {
+  it("areas and their other tabs per role; old names still match", () => {
+    expect(goToItems(P, "leader").map((i) => i.label)).toEqual([
+      "Home",
+      "Work",
+      "Work › Deliverables",
+      "Calendar",
+      "Calendar › Timeline",
+      "Calendar › Meetings",
+      "Chat",
+      "Insights",
+      "Insights › Peer evaluation",
+      "Insights › Reports",
+      "Team",
+      "Team › Settings",
+    ])
+    const member = goToItems(P, "member").map((i) => i.label)
+    expect(member).not.toContain("Insights › Reports")
+    expect(member).not.toContain("Team › Settings")
+    const deliverables = goToItems(P, "member").find((i) => i.label === "Work › Deliverables")
+    expect(deliverables?.keywords).toContain("Submissions")
+    expect(deliverables?.href).toBe("/p/p1/submissions")
+  })
+})
