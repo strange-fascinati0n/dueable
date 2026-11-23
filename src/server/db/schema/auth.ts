@@ -33,7 +33,15 @@ export const user = pgTable("user", {
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   /** Shared demo account and demo personas (synthetic; never shown in admin lists). */
   isDemo: boolean("is_demo").default(false).notNull(),
+  /** Optional app-wide nickname (≤ 40 characters); null = show the Google name. Never overwrites `name`. */
+  nickname: text("nickname"),
+  /** Uploaded photo object key `avatars/<uuid>.webp|jpg` (private bucket). Old keys are kept. */
+  avatarKey: text("avatar_key"),
+  /** Which photo shows: the Google one (`image`), the upload (`avatarKey`) or none (initials). */
+  avatarSource: text("avatar_source").$type<AvatarSource>().default("google").notNull(),
 })
+
+export type AvatarSource = "google" | "upload" | "none"
 
 export const session = pgTable(
   "session",

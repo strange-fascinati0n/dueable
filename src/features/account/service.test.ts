@@ -48,6 +48,9 @@ describe("anonymization", () => {
       email: "deleted-u-1@deleted.invalid",
       emailVerified: false,
       image: null,
+      nickname: null,
+      avatarKey: null,
+      avatarSource: "none",
       lastProjectId: null,
       deletedAt: now,
     })

@@ -39,6 +39,9 @@ export const auth = betterAuth({
       lastProjectId: { type: "string", required: false, input: false },
       deletedAt: { type: "date", required: false, input: false },
       isDemo: { type: "boolean", required: false, input: false, defaultValue: false },
+      nickname: { type: "string", required: false, input: false },
+      avatarKey: { type: "string", required: false, input: false },
+      avatarSource: { type: "string", required: false, input: false, defaultValue: "google" },
     },
   },
   emailAndPassword: {

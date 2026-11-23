@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
+  AVATAR_MAX_BYTES,
+  isAvatarKey,
+  isStoredKey,
   isSubmissionKey,
   MAX_UPLOAD_BYTES,
   sanitizeFileName,
   STORAGE_CAP_BYTES,
   STORAGE_FULL_ERROR,
   UPLOAD_TYPE_ERROR,
+  validateAvatarUpload,
   validateUpload,
 } from "./upload-rules"
 
@@ -78,5 +82,39 @@ describe("isSubmissionKey", () => {
     expect(isSubmissionKey("submissions/0b9a3c1e-1d2f-4a5b-8c6d-7e8f9a0b1c2d.pdf")).toBe(true)
     expect(isSubmissionKey("submissions/../secret.pdf")).toBe(false)
     expect(isSubmissionKey("other/0b9a3c1e-1d2f-4a5b-8c6d-7e8f9a0b1c2d.pdf")).toBe(false)
+  })
+})
+
+describe("avatar upload rule", () => {
+  it("accepts re-encoded WebP and the JPEG fallback up to 300 KB", () => {
+    expect(validateAvatarUpload({ mimeType: "image/webp", size: 20_000 })).toEqual({
+      ok: true,
+      ext: "webp",
+      mimeType: "image/webp",
+    })
+    expect(validateAvatarUpload({ mimeType: "IMAGE/JPEG", size: AVATAR_MAX_BYTES })).toMatchObject({
+      ok: true,
+      ext: "jpg",
+    })
+  })
+  it("refuses other types, empty and oversized files", () => {
+    expect(validateAvatarUpload({ mimeType: "image/png", size: 1000 }).ok).toBe(false)
+    expect(validateAvatarUpload({ mimeType: "image/svg+xml", size: 1000 }).ok).toBe(false)
+    expect(validateAvatarUpload({ mimeType: "image/webp", size: 0 }).ok).toBe(false)
+    expect(validateAvatarUpload({ mimeType: "image/webp", size: AVATAR_MAX_BYTES + 1 }).ok).toBe(
+      false,
+    )
+    expect(validateAvatarUpload({ mimeType: "image/webp", size: 1.5 }).ok).toBe(false)
+  })
+  it("key format is avatars/<uuid>.webp|jpg only", () => {
+    const id = "3f2b6c1e-8d4a-4f5b-9c7e-1a2b3c4d5e6f"
+    expect(isAvatarKey(`avatars/${id}.webp`)).toBe(true)
+    expect(isAvatarKey(`avatars/${id}.jpg`)).toBe(true)
+    expect(isAvatarKey(`avatars/${id}.png`)).toBe(false)
+    expect(isAvatarKey(`avatars/../submissions/${id}.webp`)).toBe(false)
+    expect(isAvatarKey(`submissions/${id}.webp`)).toBe(false)
+    expect(isStoredKey(`submissions/${id}.pdf`)).toBe(true)
+    expect(isStoredKey(`avatars/${id}.webp`)).toBe(true)
+    expect(isStoredKey(`other/${id}.webp`)).toBe(false)
   })
 })

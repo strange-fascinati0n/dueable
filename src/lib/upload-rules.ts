@@ -76,3 +76,30 @@ export function validateUpload(input: {
 export function isSubmissionKey(key: string): boolean {
   return /^submissions\/[0-9a-f-]{36}\.(pdf|docx|pptx|xlsx|png|jpg|webp)$/.test(key)
 }
+
+// Profile photos: the browser crops and re-encodes to 256×256 WebP (JPEG where the browser can't
+// encode WebP) before upload, so EXIF/location never leaves the device.
+export const AVATAR_MAX_BYTES = 300 * 1024
+export const AVATAR_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg" }
+
+export type AvatarUploadCheck = { ok: true; ext: string; mimeType: string } | { ok: false }
+
+export function validateAvatarUpload(input: { mimeType: string; size: number }): AvatarUploadCheck {
+  const mimeType = input.mimeType.toLowerCase()
+  const ext = AVATAR_TYPES[mimeType]
+  if (!ext) return { ok: false }
+  if (!Number.isInteger(input.size) || input.size <= 0 || input.size > AVATAR_MAX_BYTES) {
+    return { ok: false }
+  }
+  return { ok: true, ext, mimeType }
+}
+
+/** Is this an avatar key we generated? `avatars/<uuid>.webp|jpg` only. */
+export function isAvatarKey(key: string): boolean {
+  return /^avatars\/[0-9a-f-]{36}\.(webp|jpg)$/.test(key)
+}
+
+/** Any object key the app generated (submission files or profile photos). */
+export function isStoredKey(key: string): boolean {
+  return isSubmissionKey(key) || isAvatarKey(key)
+}

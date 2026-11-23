@@ -56,6 +56,9 @@ export function anonymizedUser(userId: string, now: Date) {
     email: `deleted-${userId}@deleted.invalid`,
     emailVerified: false,
     image: null,
+    nickname: null,
+    avatarKey: null,
+    avatarSource: "none" as const,
     lastProjectId: null,
     deletedAt: now,
   }
