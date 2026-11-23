@@ -1,7 +1,7 @@
 // Dev-only seed. Refuses any database but the Neon `dev` branch (assertDevDb).
 // Creates test users with generated passwords and writes them to .env.local (SEED_*).
 // Feature seeds (projects, tasks, submissions) are added in scripts/seed-data.ts.
-import { randomBytes } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { assertDevDb } from "./assert-dev-db"
 import { loadLocalEnv } from "./load-env"
@@ -14,18 +14,35 @@ type SeedUser = {
   name: string
   email: string
   consented: boolean
+  /** Profile: nickname, and "upload" (seed photo), "none" (initials) or Google default. */
+  nickname?: string
+  avatar?: "upload" | "none"
 }
 
 export const SEED_USERS: SeedUser[] = [
   { key: "ADMIN", name: "Carlo Mendoza", email: "carlo.mendoza@dueable.test", consented: true },
-  { key: "STAFF", name: "Ana Reyes", email: "ana.reyes@dueable.test", consented: true },
+  {
+    key: "STAFF",
+    name: "Ana Reyes",
+    email: "ana.reyes@dueable.test",
+    consented: true,
+    nickname: "Ana",
+  },
   {
     key: "MEMBER2",
     name: "Benedicto Santiago Villanueva-Dela Cruz III",
     email: "ben.villanueva@dueable.test",
     consented: true,
+    nickname: "Benz",
+    avatar: "upload",
   },
-  { key: "ADVISER", name: "Prof. Maria Cruz", email: "maria.cruz@dueable.test", consented: true },
+  {
+    key: "ADVISER",
+    name: "Prof. Maria Cruz",
+    email: "maria.cruz@dueable.test",
+    consented: true,
+    avatar: "none",
+  },
   { key: "NEW", name: "Nina Santos", email: "nina.santos@dueable.test", consented: false },
   // Removed from Thesis Group 3 with past work (Insights "Former members").
   { key: "FORMER", name: "Paolo Garcia", email: "paolo.garcia@dueable.test", consented: true },
@@ -49,6 +66,7 @@ async function main() {
   const { eq } = await import("drizzle-orm")
   const { roleForEmail } = await import("../src/server/auth-rules")
   const { seedFeatures } = await import("./seed-data")
+  const { putObject } = await import("../src/server/storage")
 
   // Seeded admin is Carlo regardless of ADMIN_EMAILS (that list holds real Google accounts).
   const env: Record<string, string> = {}
@@ -90,6 +108,16 @@ async function main() {
         .returning({ id: schema.user.id })
       id = row.id
     }
+    // Profile (nickname + photo). The upload is a small committed WebP under avatars/<uuid>.webp.
+    let avatarKey: string | null = null
+    if (u.avatar === "upload") {
+      avatarKey = `avatars/${randomUUID()}.webp`
+      await putObject(avatarKey, readFileSync("scripts/assets/benz-avatar.webp"), "image/webp")
+    }
+    await db
+      .update(schema.user)
+      .set({ nickname: u.nickname ?? null, avatarKey, avatarSource: u.avatar ?? "google" })
+      .where(eq(schema.user.id, id))
     await db
       .insert(schema.account)
       .values({ accountId: id, providerId: "credential", userId: id, password: hash })

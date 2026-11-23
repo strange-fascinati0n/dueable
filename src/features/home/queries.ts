@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
+import { personName } from "@/server/db/person"
 import { activity, deliverable, submission, task, user, type MemberRole } from "@/server/db/schema"
 import { type ActivityEntry, canSeeActivity, type HomeTask, type ReviewItem } from "./service"
 
@@ -25,7 +26,7 @@ export async function reviewQueue(projectId: string): Promise<ReviewItem[]> {
       submissionId: submission.id,
       deliverableId: deliverable.id,
       deliverableTitle: deliverable.title,
-      submitterName: user.name,
+      submitterName: personName(user),
       submittedAtMs:
         sql<number>`(select (extract(epoch from max(sv.submitted_at)) * 1000)::bigint from submission_version sv where sv.submission_id = "submission"."id")`.mapWith(
           Number,
@@ -58,8 +59,8 @@ export async function recentActivity(
     .select({
       id: activity.id,
       type: activity.type,
-      actorName: actor.name,
-      subjectName: subject.name,
+      actorName: personName(actor),
+      subjectName: personName(subject),
       subjectUserId: activity.subjectUserId,
       payload: activity.payload,
       createdAt: activity.createdAt,

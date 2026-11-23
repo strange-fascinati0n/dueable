@@ -2,6 +2,8 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm
 import { DEMO_EMAIL_HIDDEN } from "@/features/demo/service"
 import { manilaWeekRange } from "@/lib/format"
 import { db } from "@/server/db"
+import { fullNameLine } from "@/features/profile/service"
+import { personName, personImage } from "@/server/db/person"
 import { project, projectMember, task, user, type MemberRole } from "@/server/db/schema"
 import { canSeeEmails } from "@/server/permissions"
 import { progressPercent } from "./service"
@@ -65,8 +67,8 @@ export async function listMyProjects(userId: string): Promise<ProjectCard[]> {
       .select({
         projectId: projectMember.projectId,
         id: user.id,
-        name: user.name,
-        image: user.image,
+        name: personName(user),
+        image: personImage(user),
       })
       .from(projectMember)
       .innerJoin(user, eq(user.id, projectMember.userId))
@@ -112,6 +114,8 @@ export async function listSwitcherProjects(userId: string): Promise<SwitcherProj
 export type MemberRow = {
   userId: string
   name: string
+  /** Google name under the nickname: Leaders/Advisers only, when it differs. */
+  fullName: string | null
   image: string | null
   email: string | null
   role: MemberRole
@@ -132,8 +136,10 @@ export async function listMembers(
   const rows = await db
     .select({
       userId: user.id,
-      name: user.name,
-      image: user.image,
+      name: personName(user),
+      googleName: user.name,
+      nickname: user.nickname,
+      image: personImage(user),
       email: user.email,
       role: projectMember.role,
       joinedAt: projectMember.joinedAt,
@@ -147,10 +153,11 @@ export async function listMembers(
     .where(and(eq(projectMember.projectId, projectId), isNull(projectMember.removedAt)))
     .orderBy(
       sql`case ${projectMember.role} when 'leader' then 0 when 'adviser' then 1 else 2 end`,
-      asc(user.name),
+      asc(personName(user)),
     )
-  return rows.map((r) => ({
+  return rows.map(({ googleName, nickname, ...r }) => ({
     ...r,
+    fullName: fullNameLine({ name: googleName, nickname }, viewerRole),
     email: showEmail ? (opts.hideEmails ? DEMO_EMAIL_HIDDEN : r.email) : null,
   }))
 }
@@ -179,7 +186,7 @@ export async function getInvitePreview(code: string) {
       .from(projectMember)
       .where(and(eq(projectMember.projectId, p.id), isNull(projectMember.removedAt))),
     db
-      .select({ name: user.name })
+      .select({ name: personName(user) })
       .from(projectMember)
       .innerJoin(user, eq(user.id, projectMember.userId))
       .where(

@@ -1,3 +1,4 @@
+import { displayName } from "@/features/profile/service"
 import type { Metadata } from "next"
 import { ReportToolbar } from "@/features/reports/components/report-toolbar"
 import { ReportView } from "@/features/reports/components/report-view"
@@ -27,7 +28,7 @@ export default async function ReportViewPage({
     title: defaultTitle(range, now),
     range,
     template,
-    preparedBy: ctx.user.name,
+    preparedBy: displayName(ctx.user),
     notes: { highlights: null, problems: null, nextSteps: null },
     now,
   })

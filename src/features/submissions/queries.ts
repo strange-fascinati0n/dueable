@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm"
 import { db } from "@/server/db"
+import { personName, personImage } from "@/server/db/person"
 import {
   deliverable,
   deliverableAssignee,
@@ -26,7 +27,12 @@ type Viewer = { id: string; role: MemberRole }
 
 async function activeMembers(projectId: string) {
   return db
-    .select({ userId: user.id, role: projectMember.role, name: user.name, image: user.image })
+    .select({
+      userId: user.id,
+      role: projectMember.role,
+      name: personName(user),
+      image: personImage(user),
+    })
     .from(projectMember)
     .innerJoin(user, eq(user.id, projectMember.userId))
     .where(and(eq(projectMember.projectId, projectId), isNull(projectMember.removedAt)))
@@ -158,7 +164,7 @@ export async function listPeople(d: DeliverableRow): Promise<Person[]> {
   const ids = [...new Set([...assignees, ...subs.map((s) => s.submitterId)])]
   const users = ids.length
     ? await db
-        .select({ id: user.id, name: user.name, image: user.image })
+        .select({ id: user.id, name: personName(user), image: personImage(user) })
         .from(user)
         .where(inArray(user.id, ids))
     : []
@@ -235,7 +241,7 @@ export async function getSubmissionThread(
         decision: submissionReview.decision,
         comment: submissionReview.comment,
         createdAt: submissionReview.createdAt,
-        reviewerName: user.name,
+        reviewerName: personName(user),
       })
       .from(submissionReview)
       .innerJoin(user, eq(user.id, submissionReview.reviewerId))

@@ -146,10 +146,17 @@ export function MemberList({
                 <td className="px-4 py-2">
                   <span className="flex min-w-0 items-center gap-3">
                     <UserAvatar name={m.name} image={m.image} />
-                    <span className="truncate font-medium" title={m.name}>
-                      {m.name}
-                      {m.userId === viewerId ? (
-                        <span className="font-normal text-muted-foreground"> (you)</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium" title={m.name}>
+                        {m.name}
+                        {m.userId === viewerId ? (
+                          <span className="font-normal text-muted-foreground"> (you)</span>
+                        ) : null}
+                      </span>
+                      {m.fullName ? (
+                        <span className="truncate text-xs text-muted-foreground" title={m.fullName}>
+                          {m.fullName}
+                        </span>
                       ) : null}
                     </span>
                   </span>
@@ -193,6 +200,11 @@ export function MemberList({
                   <span className="font-normal text-muted-foreground"> (you)</span>
                 ) : null}
               </span>
+              {m.fullName ? (
+                <span className="truncate text-xs text-muted-foreground" title={m.fullName}>
+                  {m.fullName}
+                </span>
+              ) : null}
               {showEmail && m.email ? (
                 <span className="truncate text-xs text-muted-foreground" title={m.email}>
                   {m.email}

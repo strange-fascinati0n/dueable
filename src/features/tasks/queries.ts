@@ -1,6 +1,7 @@
 import { and, asc, eq, ilike, inArray, isNull, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
+import { personName, personImage } from "@/server/db/person"
 import {
   projectMember,
   task,
@@ -55,8 +56,8 @@ export async function listTasks(
       priority: task.priority,
       dueDate: task.dueDate,
       assigneeId: task.assigneeId,
-      assigneeName: user.name,
-      assigneeImage: user.image,
+      assigneeName: personName(user),
+      assigneeImage: personImage(user),
       createdById: task.createdById,
       checklistDone:
         sql<number>`(select count(*) from task_checklist_item ci where ci.task_id = "task"."id" and ci.archived_at is null and ci.done_at is not null)`.mapWith(
@@ -83,9 +84,9 @@ export async function getTaskDetail(projectId: string, number: number) {
   const [t] = await db
     .select({
       task,
-      assigneeName: user.name,
-      assigneeImage: user.image,
-      creatorName: creator.name,
+      assigneeName: personName(user),
+      assigneeImage: personImage(user),
+      creatorName: personName(creator),
     })
     .from(task)
     .leftJoin(user, eq(user.id, task.assigneeId))
@@ -104,8 +105,8 @@ export async function getTaskDetail(projectId: string, number: number) {
         body: taskComment.body,
         createdAt: taskComment.createdAt,
         authorId: taskComment.authorId,
-        authorName: user.name,
-        authorImage: user.image,
+        authorName: personName(user),
+        authorImage: personImage(user),
       })
       .from(taskComment)
       .innerJoin(user, eq(user.id, taskComment.authorId))
@@ -125,7 +126,12 @@ export type TaskDetail = NonNullable<Awaited<ReturnType<typeof getTaskDetail>>>
 /** Active members who can hold tasks (Leaders and Members). */
 export async function listAssignable(projectId: string) {
   return db
-    .select({ id: user.id, name: user.name, image: user.image, role: projectMember.role })
+    .select({
+      id: user.id,
+      name: personName(user),
+      image: personImage(user),
+      role: projectMember.role,
+    })
     .from(projectMember)
     .innerJoin(user, eq(user.id, projectMember.userId))
     .where(
@@ -135,7 +141,7 @@ export async function listAssignable(projectId: string) {
         inArray(projectMember.role, ["leader", "member"]),
       ),
     )
-    .orderBy(asc(user.name))
+    .orderBy(asc(personName(user)))
 }
 
 export async function getTaskRow(taskId: string) {

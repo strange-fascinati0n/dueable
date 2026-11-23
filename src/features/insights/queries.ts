@@ -1,3 +1,4 @@
+import { displayName } from "@/features/profile/service"
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { loadAttendanceData } from "@/features/meetings/queries"
 import { attendanceRates } from "@/features/meetings/service"
@@ -28,12 +29,19 @@ import {
 
 export type InsightPerson = { userId: string; name: string; role: MemberRole; active: boolean }
 
-/** Everyone who was ever in the project; an active row wins over older removed rows. */
-export async function projectPeople(projectId: string): Promise<InsightPerson[]> {
+/**
+ * Everyone who was ever in the project; an active row wins over older removed rows. Names are
+ * nicknames; `full` (Leader/Adviser grading screens) shows "Nickname (Full name)".
+ */
+export async function projectPeople(
+  projectId: string,
+  opts: { full?: boolean } = {},
+): Promise<InsightPerson[]> {
   const rows = await db
     .select({
       userId: projectMember.userId,
-      name: user.name,
+      googleName: user.name,
+      nickname: user.nickname,
       role: projectMember.role,
       removedAt: projectMember.removedAt,
       joinedAt: projectMember.joinedAt,
@@ -46,7 +54,12 @@ export async function projectPeople(projectId: string): Promise<InsightPerson[]>
   for (const r of rows) {
     const prev = byUser.get(r.userId)
     if (prev?.active) continue
-    byUser.set(r.userId, { userId: r.userId, name: r.name, role: r.role, active: !r.removedAt })
+    byUser.set(r.userId, {
+      userId: r.userId,
+      name: displayName({ name: r.googleName, nickname: r.nickname }, opts),
+      role: r.role,
+      active: !r.removedAt,
+    })
   }
   return [...byUser.values()]
 }
@@ -148,7 +161,7 @@ export async function projectInsights(
   range: Range,
   now: Date,
 ): Promise<ProjectInsights> {
-  const people = await projectPeople(projectId)
+  const people = await projectPeople(projectId, { full: viewer.seeAll })
   const [data, attendance] = await Promise.all([
     loadInsightData(projectId, people),
     loadAttendanceData(projectId),

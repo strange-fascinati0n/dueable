@@ -269,7 +269,7 @@ export function buildContext(input: ContextInput): BuiltContext {
   const base = `/p/${project.id}`
   const seeAll = role !== "member"
   const refs = new Map<string, Ref>()
-  const names = new Map(input.people.map((p) => [p.userId, clean(p.name, 40)]))
+  const names = new Map(input.people.map((p) => [p.userId, clean(p.name, 100)]))
   const lines: string[] = []
 
   lines.push(`Today: ${day(today, today).replace(" (today)", "")} (Asia/Manila)`)

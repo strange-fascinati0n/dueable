@@ -52,6 +52,7 @@ export async function myRatings(roundId: string, raterId: string) {
 
 /** Results for closed rounds; rater ids are never selected. */
 async function resultsFor(rounds: RoundRow[], projectId: string) {
+  // Results are for Leaders/Advisers only: show "Nickname (Full name)".
   const closed = rounds.filter((r) => r.closedAt)
   if (!closed.length) return new Map<string, RateeResult[]>()
   const [rows, people] = await Promise.all([
@@ -70,7 +71,7 @@ async function resultsFor(rounds: RoundRow[], projectId: string) {
           closed.map((r) => r.id),
         ),
       ),
-    projectPeople(projectId),
+    projectPeople(projectId, { full: true }),
   ])
   return new Map(
     closed.map((r) => [

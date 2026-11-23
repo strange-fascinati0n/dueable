@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
+import { personName, personImage } from "@/server/db/person"
 import {
   meeting,
   meetingActionItem,
@@ -55,7 +56,7 @@ export async function listMeetings(projectId: string, viewerId: string) {
 /** One meeting (scoped to the project, not archived) with the Google owner's name. */
 export async function getMeeting(projectId: string, meetingId: string) {
   const [row] = await db
-    .select({ meeting, googleOwnerName: owner.name })
+    .select({ meeting, googleOwnerName: personName(owner) })
     .from(meeting)
     .leftJoin(owner, eq(owner.id, meeting.googleOwnerId))
     .where(
@@ -72,8 +73,8 @@ export async function projectMemberships(projectId: string) {
       role: projectMember.role,
       joinedAt: projectMember.joinedAt,
       removedAt: projectMember.removedAt,
-      name: user.name,
-      image: user.image,
+      name: personName(user),
+      image: personImage(user),
     })
     .from(projectMember)
     .innerJoin(user, eq(user.id, projectMember.userId))
@@ -87,8 +88,8 @@ export async function attendanceRows(meetingId: string) {
       status: meetingAttendance.status,
       checkedInAt: meetingAttendance.checkedInAt,
       markedById: meetingAttendance.markedById,
-      name: user.name,
-      image: user.image,
+      name: personName(user),
+      image: personImage(user),
     })
     .from(meetingAttendance)
     .innerJoin(user, eq(user.id, meetingAttendance.userId))
@@ -101,7 +102,7 @@ export async function listActionItems(meetingId: string) {
       id: meetingActionItem.id,
       text: meetingActionItem.text,
       assigneeId: meetingActionItem.assigneeId,
-      assigneeName: assignee.name,
+      assigneeName: personName(assignee),
       dueDate: meetingActionItem.dueDate,
       taskId: meetingActionItem.taskId,
       taskNumber: task.number,

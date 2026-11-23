@@ -15,6 +15,7 @@ import {
 import { alias } from "drizzle-orm/pg-core"
 import { addDays, manilaMidnight, manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
+import { personName } from "@/server/db/person"
 import {
   deliverable,
   deliverableAssignee,
@@ -62,7 +63,7 @@ export async function listNotifications(userId: string, now: Date = new Date()) 
       deliverableId: notification.deliverableId,
       meetingId: notification.meetingId,
       actorId: notification.actorId,
-      actorName: actor.name,
+      actorName: personName(actor),
       payload: notification.payload,
       readAt: notification.readAt,
       createdAt: notification.createdAt,

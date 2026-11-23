@@ -12,6 +12,7 @@ import { setAccountEnabled } from "../actions"
 type Row = {
   id: string
   name: string
+  nickname: string | null
   email: string
   createdAt: Date
   banned: boolean | null
@@ -69,8 +70,18 @@ export function UserTable({ users, meId }: { users: Row[]; meId: string }) {
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="border-b last:border-0">
-                <td className="truncate px-4 py-2 font-medium" title={u.name}>
-                  {u.name}
+                <td className="max-w-0 px-4 py-2">
+                  <span className="block truncate font-medium" title={u.name}>
+                    {u.name}
+                  </span>
+                  {u.nickname ? (
+                    <span
+                      className="block truncate text-xs text-muted-foreground"
+                      title={u.nickname}
+                    >
+                      Nickname: {u.nickname}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="truncate px-4 py-2 text-muted-foreground" title={u.email}>
                   {u.email}
@@ -92,6 +103,11 @@ export function UserTable({ users, meId }: { users: Row[]; meId: string }) {
             <span className="truncate font-medium" title={u.name}>
               {u.name}
             </span>
+            {u.nickname ? (
+              <span className="truncate text-xs text-muted-foreground" title={u.nickname}>
+                Nickname: {u.nickname}
+              </span>
+            ) : null}
             <span className="truncate text-xs text-muted-foreground" title={u.email}>
               {u.email}
             </span>

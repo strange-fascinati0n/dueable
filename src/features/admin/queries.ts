@@ -8,6 +8,7 @@ export async function listUsers() {
       .select({
         id: user.id,
         name: user.name,
+        nickname: user.nickname,
         email: user.email,
         createdAt: user.createdAt,
         banned: user.banned,

@@ -1,3 +1,4 @@
+import { displayName } from "@/features/profile/service"
 import { and, eq, isNotNull, isNull, sql, sum } from "drizzle-orm"
 import { listDeliverables } from "@/features/submissions/queries"
 import { homeTasks, reviewQueue } from "@/features/home/queries"
@@ -114,7 +115,8 @@ export async function loadAssistantData(
   const seeAll = can(ctx.role, "insights.viewAll")
   const [tasks, people, deliverables, reviews, meetings, phases, insights] = await Promise.all([
     homeTasks(projectId),
-    projectPeople(projectId),
+    // Leaders/Advisers may ask by nickname or full name.
+    projectPeople(projectId, { full: seeAll }),
     listDeliverables(projectId, viewer),
     ctx.role === "member" ? Promise.resolve([]) : reviewQueue(projectId),
     listMeetings(projectId, ctx.user.id),
@@ -123,7 +125,7 @@ export async function loadAssistantData(
   ])
   return {
     role: ctx.role,
-    me: { id: ctx.user.id, name: ctx.user.name },
+    me: { id: ctx.user.id, name: displayName(ctx.user) },
     project: { id: projectId, name: ctx.project.name, archived: Boolean(ctx.project.archivedAt) },
     tasks: tasks.map((t) => ({
       number: t.number,

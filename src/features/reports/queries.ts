@@ -6,6 +6,7 @@ import { closedRoundScores } from "@/features/peer-review/queries"
 import { assigneesFor, personStatus } from "@/features/submissions/service"
 import { listMilestones, listPhases } from "@/features/timeline/queries"
 import { db } from "@/server/db"
+import { personName } from "@/server/db/person"
 import {
   deliverable,
   deliverableAssignee,
@@ -65,7 +66,7 @@ export async function getReport(projectId: string, reportId: string) {
       highlights: report.highlights,
       problems: report.problems,
       nextSteps: report.nextSteps,
-      createdByName: user.name,
+      createdByName: personName(user),
     })
     .from(report)
     .innerJoin(user, eq(user.id, report.createdById))
@@ -208,7 +209,8 @@ export async function loadReport(input: {
 }): Promise<ReportData> {
   const { projectId, range, template, now } = input
   const bounds = rangeBounds(range)
-  const people = await projectPeople(projectId)
+  // Reports are for Leaders/Advisers: "Nickname (Full name)".
+  const people = await projectPeople(projectId, { full: true })
   const [data, phases, milestones, delivs, scores, attendance] = await Promise.all([
     loadInsightData(projectId, people),
     listPhases(projectId),

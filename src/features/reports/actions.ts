@@ -1,5 +1,6 @@
 "use server"
 
+import { displayName } from "@/features/profile/service"
 import { and, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import type { z } from "zod"
@@ -103,7 +104,7 @@ export async function previewReport(input: unknown): Promise<ActionResult<Report
       title: "",
       range: { from: v.from, to: v.to },
       template: v.template,
-      preparedBy: ctx.user.name,
+      preparedBy: displayName(ctx.user),
       notes: { highlights: null, problems: null, nextSteps: null },
       now: new Date(),
     })

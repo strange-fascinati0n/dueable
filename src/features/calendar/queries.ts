@@ -2,6 +2,7 @@ import { and, eq, gte, isNotNull, isNull, lte } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { listDeliverables } from "@/features/submissions/queries"
 import { db } from "@/server/db"
+import { personName, personImage } from "@/server/db/person"
 import { task, user, type MemberRole } from "@/server/db/schema"
 import { type CalDeliverable, type CalTask, deliverableDay } from "./service"
 
@@ -22,10 +23,10 @@ export async function calendarTasks(
       priority: task.priority,
       dueDate: task.dueDate,
       assigneeId: task.assigneeId,
-      assigneeName: user.name,
-      assigneeImage: user.image,
+      assigneeName: personName(user),
+      assigneeImage: personImage(user),
       createdById: task.createdById,
-      creatorName: creator.name,
+      creatorName: personName(creator),
     })
     .from(task)
     .leftJoin(user, eq(user.id, task.assigneeId))

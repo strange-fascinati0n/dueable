@@ -1,3 +1,4 @@
+import { avatarUrl, displayName } from "@/features/profile/service"
 import { env } from "@/env"
 import { assistantEnabled } from "@/features/assistant/service"
 import { listSwitcherProjects } from "@/features/projects/queries"
@@ -19,9 +20,9 @@ export async function getShellData(
   ])
   return {
     user: {
-      name: user.name,
+      name: displayName(user),
       email: user.email,
-      image: user.image ?? null,
+      image: avatarUrl(user),
       isAdmin: canGlobal(user.role, "admin.users") && !user.isDemo,
       isDemo: Boolean(user.isDemo),
     },
