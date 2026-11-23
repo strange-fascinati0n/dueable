@@ -75,6 +75,13 @@ someone act. A member should know what to do next within five seconds.
   to-dos: in Google Cloud enable the Calendar API and add the `calendar.events` scope to Data access; run the
   Meetings checklist on the preview (normal sign-in shows no warning; Connect, Meet link, edit/cancel sync,
   Disconnect); start Google verification of the scope later (≤100 users until then).
+- Ask Dueable (read-only AI assistant on project pages: top-bar button + command bar "Ask Dueable: …"; answers
+  from the role-filtered project data rebuilt on the server, in the user's language, with up to 3 allowlisted
+  links; Cloudflare Workers AI Llama 4 Scout on the free allocation; 20 questions/person/Manila day, demo 5 per
+  session + 30/day, app-wide 8,500 neurons/UTC day; no chat stored) · preview first · migration 0010 (additive:
+  `assistant_usage`, `assistant_daily`) · to-dos: create a Cloudflare API token (Workers AI template: Read +
+  Edit), set `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_TOKEN` on Preview and Production, run the assistant
+  checklist on the preview, then watch Workers AI usage for a week.
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -86,6 +93,7 @@ someone act. A member should know what to do next within five seconds.
 - First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
+- Ask Dueable (decisions 57–60) sends Cloudflare Workers AI only the question, the open conversation and the role-filtered project data (titles, dates, statuses, names, numbers); never emails, files/file names, comments, reviews, peer ratings, minutes or meeting places/links. Questions and answers are not stored or logged; only daily counts.
 - "Delete my account" (Account page) erases name, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
 ## Roadmap

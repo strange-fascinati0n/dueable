@@ -42,6 +42,7 @@ Vercel Deployment Protection: Standard (previews need Vercel login; production p
 | `ADMIN_EMAILS`                                                                      | ✓                            | ✓                     | ✓                                                            |
 | `DEV_PASSWORD_LOGIN`                                                                | — (forbidden)                | — (forbidden)         | `true`                                                       |
 | `DEMO_ENABLED`                                                                      | `true`                       | `true`                | `true` (Vercel); add to `.env.local` to see the demo locally |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` (optional; Ask Dueable)              | ✓                            | ✓                     | optional (hidden when missing)                               |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `dueable-files`              | `dueable-files-dev`   | `dueable-files-dev`                                          |
 
 ## Add or remove an admin
@@ -73,6 +74,8 @@ Load bootstrap creds inside the command: `set -a; . ~/.config/webapp-bootstrap/c
   scales to zero. Keep few branches (`main`, `preview`, `dev`).
 - **Cloudflare R2:** 10 GB storage, 1 M Class A / 10 M Class B ops per month free. App refuses uploads at
   8 GB total (`fileSize` sum).
+- **Cloudflare Workers AI:** 10,000 neurons/day free (resets 00:00 UTC); the app stops itself at 8,500
+  (`assistant_daily`). Never add a payment method for Workers AI.
 - **GitHub Actions:** 2,000 min/month for private repos; CI is ~3 min per push.
 - **Google Cloud:** sign-in (openid/email/profile) is free. Billing account is "Paid" since 2026-11-20 (accidental
   upgrade); no billable services are used. Recommended: a $1 budget alert.
@@ -112,12 +115,24 @@ keeps working on the newer schema because migrations are additive only. Then fix
   https://myaccount.google.com/connections. Deleting the account also revokes it.
 - Logs: `[google-calendar] failed <op> <meetingId> <status>` only; tokens never logged.
 
+## Ask Dueable (Cloudflare Workers AI)
+
+- Turn off: remove `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_AI_TOKEN` in Vercel (Production/Preview) and redeploy;
+  the button and command item disappear. Turn on: add both and redeploy.
+- Token: Cloudflare dashboard → My Profile → API Tokens → Create Token → "Workers AI" template (Workers AI Read +
+  Edit), scoped to the one account. Account ID: dashboard → Workers & Pages → right column.
+- Rotate: create a new token, `vercel env rm CLOUDFLARE_AI_TOKEN production` then `vercel env add CLOUDFLARE_AI_TOKEN
+production` (paste when asked; same for preview), redeploy, then delete the old token in Cloudflare.
+- Watch usage: Cloudflare dashboard → AI → Workers AI (neurons per day); the app's own counter is the
+  `assistant_daily` table (questions, neurons per UTC day). Hitting 8,500 shows "resting until tomorrow".
+- Logs: `[assistant] model call failed <status> <cf-ray>` only; no questions, answers or tokens.
+
 ## Account deletion
 
 Self-service at `/account` → Delete my account. One transaction: name → "Deleted user", email →
 `deleted-<id>@deleted.invalid`, photo removed, sessions and Google link deleted, memberships ended, open tasks
 unassigned; comments, submissions, files (R2 untouched) and reviews stay. Logs only `[account] deleted <id>`.
-Refused while the person is the only Leader of an active project. Nothing to do by hand.
+Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) are deleted too.
 
 ## At launch (before contest judging)
 
