@@ -19,6 +19,8 @@ export type ShellData = {
   unread: number
   /** Ask Dueable is configured (both Cloudflare env vars set). */
   assistant?: boolean
+  /** Unread chat messages in the current project at render time. */
+  chatUnread?: number
 }
 
 type Ctx = ShellData & {
@@ -34,6 +36,9 @@ type Ctx = ShellData & {
   assistantQuestion: { id: number; text: string } | null
   askAssistant: (text: string) => void
   clearAssistantQuestion: () => void
+  /** Chat badge for the current project (refreshed on navigation; the chat sets 0). */
+  chatUnread: number
+  setChatUnread: (n: number) => void
 }
 
 const ShellContext = createContext<Ctx | null>(null)
@@ -49,6 +54,12 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
     setAssistantOpen(true)
   }, [])
   const clearAssistantQuestion = useCallback(() => setAssistantQuestion(null), [])
+  const [chatUnread, setChatUnread] = useState(data.chatUnread ?? 0)
+  const [prevChatUnread, setPrevChatUnread] = useState(data.chatUnread ?? 0)
+  if ((data.chatUnread ?? 0) !== prevChatUnread) {
+    setPrevChatUnread(data.chatUnread ?? 0)
+    setChatUnread(data.chatUnread ?? 0)
+  }
   const value = useMemo(
     () => ({
       ...data,
@@ -63,6 +74,8 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
       assistantQuestion,
       askAssistant,
       clearAssistantQuestion,
+      chatUnread,
+      setChatUnread,
     }),
     [
       data,
@@ -73,6 +86,7 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
       assistantQuestion,
       askAssistant,
       clearAssistantQuestion,
+      chatUnread,
     ],
   )
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>

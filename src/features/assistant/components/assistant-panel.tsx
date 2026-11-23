@@ -10,6 +10,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useVisualViewport } from "@/hooks/use-visual-viewport"
 import { cn } from "@/lib/utils"
 import { askAssistant, type AssistantStatus, getAssistantStatus } from "../actions"
 import {
@@ -32,28 +33,6 @@ type Message =
 type StatusState = AssistantStatus | "error" | null
 
 let nextId = 1
-
-/** Phone: size the sheet to the visible viewport so the keyboard never covers the input. */
-function useVisualViewport(enabled: boolean) {
-  const [box, setBox] = useState<{ height: number; bottom: number } | null>(null)
-  useEffect(() => {
-    const vv = typeof window === "undefined" ? null : window.visualViewport
-    if (!enabled || !vv) return
-    const update = () =>
-      setBox({
-        height: vv.height,
-        bottom: Math.max(0, window.innerHeight - vv.height - vv.offsetTop),
-      })
-    update()
-    vv.addEventListener("resize", update)
-    vv.addEventListener("scroll", update)
-    return () => {
-      vv.removeEventListener("resize", update)
-      vv.removeEventListener("scroll", update)
-    }
-  }, [enabled])
-  return enabled ? box : null
-}
 
 /** "Ask Dueable" top-bar button and its panel (right sheet on desktop, full bottom sheet on phones). */
 export function AssistantPanel() {
