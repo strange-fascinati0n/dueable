@@ -190,3 +190,22 @@ export async function notifyMeeting(input: {
     }))
   })
 }
+
+/** @mentions in project chat → each newly mentioned active member (never the author). */
+export async function notifyChatMention(input: {
+  actorId: string
+  projectId: string
+  projectName: string
+  messageId: string
+  recipients: string[]
+}) {
+  await safely("chat_mention", async () =>
+    input.recipients.map((userId) => ({
+      userId,
+      projectId: input.projectId,
+      kind: "chat_mention" as const,
+      actorId: input.actorId,
+      payload: { title: input.projectName, messageId: input.messageId },
+    })),
+  )
+}

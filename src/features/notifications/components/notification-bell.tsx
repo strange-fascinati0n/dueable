@@ -2,6 +2,7 @@
 
 import {
   AlarmClock,
+  AtSign,
   Bell,
   CircleCheck,
   Inbox,
@@ -39,6 +40,7 @@ const ICON: Record<KindTone, LucideIcon> = {
   approved: CircleCheck,
   revise: RotateCcw,
   meeting: Video,
+  mention: AtSign,
 }
 
 /** null = loading. */

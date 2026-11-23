@@ -1,7 +1,7 @@
 // Pure rules for Ask Dueable. No database or network here.
 // The context is rebuilt on the server for every question from role-filtered query results.
-// Never in the context: emails, file names, comment text, review notes, peer ratings, minutes,
-// meeting places or links, account data.
+// Never in the context: emails, file names, comment text, chat messages, review notes, peer ratings,
+// minutes, meeting places or links, account data.
 import type { Contribution } from "@/features/insights/service"
 import type { PersonStatus } from "@/features/submissions/service"
 import { isOverdue } from "@/features/tasks/service"

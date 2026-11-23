@@ -262,13 +262,15 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
       return starts
         ? `${meetingTitle} is today at ${formatTime(starts)}`
         : `${meetingTitle} is today`
+    case "chat_mention":
+      return `${actor} mentioned you in ${p.title ?? "the project"} chat`
     default:
       return "Something changed"
   }
 }
 
 export type KindTone =
-  "soon" | "overdue" | "assigned" | "received" | "approved" | "revise" | "meeting"
+  "soon" | "overdue" | "assigned" | "received" | "approved" | "revise" | "meeting" | "mention"
 
 export function kindTone(kind: NotificationKind): KindTone {
   switch (kind) {
@@ -290,6 +292,8 @@ export function kindTone(kind: NotificationKind): KindTone {
     case "meeting_cancelled":
     case "meeting_today":
       return "meeting"
+    case "chat_mention":
+      return "mention"
     default:
       return "revise"
   }
@@ -298,6 +302,9 @@ export function kindTone(kind: NotificationKind): KindTone {
 /** Where a row opens. Leaders/Advisers land on the submitter's review for "submitted". */
 export function notificationHref(n: NotificationView): string {
   const base = `/p/${n.projectId}`
+  if (n.kind === "chat_mention") {
+    return n.payload.messageId ? `${base}/chat?m=${n.payload.messageId}` : `${base}/chat`
+  }
   if (n.kind.startsWith("meeting_")) {
     return n.meetingId ? `${base}/meetings/${n.meetingId}` : `${base}/meetings`
   }

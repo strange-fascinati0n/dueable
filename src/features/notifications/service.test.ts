@@ -349,3 +349,25 @@ describe("meeting notifications", () => {
     expect(on(manilaDateTime("2026-11-26", "17:00"))).toEqual([])
   })
 })
+
+describe("chat mentions", () => {
+  const view = (payload: NotificationView["payload"]): NotificationView => ({
+    kind: "chat_mention",
+    projectId: P,
+    taskId: null,
+    deliverableId: null,
+    actorId: "carlo",
+    actorName: "Carlo",
+    payload,
+  })
+  it("text names the person and the project, never the message", () => {
+    expect(notificationText(view({ title: "Thesis Group 3", messageId: "m9" }))).toBe(
+      "Carlo mentioned you in Thesis Group 3 chat",
+    )
+    expect(kindTone("chat_mention")).toBe("mention")
+  })
+  it("opens the chat at the message", () => {
+    expect(notificationHref(view({ title: "T", messageId: "m9" }))).toBe("/p/p1/chat?m=m9")
+    expect(notificationHref(view({ title: "T" }))).toBe("/p/p1/chat")
+  })
+})
