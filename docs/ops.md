@@ -70,6 +70,8 @@ Load bootstrap creds inside the command: `set -a; . ~/.config/webapp-bootstrap/c
 ## Free-tier watch list
 
 - **Vercel Hobby:** non-commercial use only; 100 GB-hrs functions / bandwidth limits; check Usage monthly.
+  Chat polling (decision 65) is the biggest invocation source: ~12 requests/min per open, visible chat;
+  if invocations near the limit, raise `POLL_MS` in `src/features/chat/service.ts`.
 - **Neon Free:** 0.5 GB storage per branch (1 GB project), limited compute hours; compute is 0.25 CU and
   scales to zero. Keep few branches (`main`, `preview`, `dev`).
 - **Cloudflare R2:** 10 GB storage, 1 M Class A / 10 M Class B ops per month free. App refuses uploads at

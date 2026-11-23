@@ -41,8 +41,8 @@ export default function PrivacyPage() {
             the original file are removed.
           </li>
           <li>
-            What you add to projects: project names, tasks, comments, links, files you submit and
-            reviews.
+            What you add to projects: project names, tasks, comments, chat messages, links, files
+            you submit and reviews.
           </li>
           <li>
             Basic sign-in records (when you signed in, from which browser) to keep your account
@@ -68,6 +68,10 @@ export default function PrivacyPage() {
             People in your project see your name (or nickname) and photo. Leaders and Advisers also
             see your full Google name next to a nickname. Your uploaded photo is shown only to
             people who share a project with you.
+          </li>
+          <li>
+            Everyone in a project can read its chat. If a message is removed, its text is no longer
+            shown to anyone (it stays in our records like other group work).
           </li>
           <li>Only the project&apos;s Leaders and Advisers see your email address.</li>
           <li>
@@ -127,8 +131,8 @@ export default function PrivacyPage() {
           that conversation, and the project data your role can already see (task and deliverable
           titles, dates, statuses, people&apos;s names and progress numbers) to Cloudflare Workers
           AI, only to write the answer. We never send email addresses, files or file names,
-          comments, reviews, peer ratings or meeting minutes. Cloudflare doesn&apos;t keep the
-          question or answer after replying and doesn&apos;t use them to train AI. Dueable
+          comments, chat messages, reviews, peer ratings or meeting minutes. Cloudflare doesn&apos;t
+          keep the question or answer after replying and doesn&apos;t use them to train AI. Dueable
           doesn&apos;t store your questions or answers either, only how many questions you asked
           each day (to keep within the free daily limit). The conversation disappears when you close
           the page. Answers can be wrong, so check before acting.

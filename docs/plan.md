@@ -89,6 +89,13 @@ someone act. A member should know what to do next within five seconds.
   reports and the Google name under the nickname on Members · migration 0011 (additive: `user.nickname`,
   `avatar_key`, `avatar_source`) · to-dos: run the profile checklist on production (phone photo, second
   account, dark mode, 390 px).
+- Project chat (one group chat per project at `/p/[id]/chat` for Leaders, Members and Advisers: plain text
+  ≤ 2,000 characters, links, `#N` task links, @mentions → bell, edit 15 min, remove own / Leader removes any,
+  "Load earlier", unread badge on Chat (sidebar after Calendar; phone bar Home · Tasks · Chat · More, Submit
+  moved to the top of More); 5 s polling while open and visible, paused when hidden or idle 10 min; archived
+  = read-only; demo 15 messages, reset daily) · 2026-11-24 · migration 0012 (additive: `chat_message`,
+  `chat_read`) · to-dos: run the chat checklist on production with a second Google account (phone + desktop,
+  dark mode); after a week, check Vercel Usage (function invocations) and Neon compute hours.
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -101,6 +108,9 @@ someone act. A member should know what to do next within five seconds.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
 - Ask Dueable (decisions 57–60) sends Cloudflare Workers AI only the question, the open conversation and the role-filtered project data (titles, dates, statuses, names, numbers); never emails, files/file names, comments, reviews, peer ratings, minutes or meeting places/links. Questions and answers are not stored or logged; only daily counts.
+- Project chat (decisions 63–66) is visible to everyone active in that project; removed messages keep
+  their row but their text is never sent to anyone again; chat text never goes to Ask Dueable, logs or
+  notifications (the bell says only who mentioned you, in which project).
 - Profile photos (decision 61) are re-encoded in the browser (no EXIF/location), stored privately and served only to the person and people who share a project; Google names are never overwritten by nicknames.
 - "Delete my account" (Account page) erases name, nickname, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
