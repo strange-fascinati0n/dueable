@@ -266,7 +266,7 @@ export function AssistantPanel() {
                       size="sm"
                       className="h-auto min-h-8 max-w-full whitespace-normal pointer-coarse:min-h-11"
                     >
-                      <Link href={s.href} onClick={() => isMobile && setAssistantOpen(false)}>
+                      <Link href={s.href} onClick={() => setAssistantOpen(false)}>
                         {s.label}
                       </Link>
                     </Button>
@@ -345,13 +345,13 @@ export function AssistantPanel() {
             <SendHorizontal className="size-5" aria-hidden />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {loaded ? (
+        <div className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
+          {blocked === "app" ? null : loaded ? (
             remainingText(loaded.isDemo, loaded.remaining)
           ) : status === null ? (
             <Skeleton className="h-3 w-40" />
           ) : null}
-        </p>
+        </div>
       </form>
     </>
   )

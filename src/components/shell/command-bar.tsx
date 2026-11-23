@@ -140,7 +140,10 @@ export function CommandBar() {
       <Command className="max-sm:h-full">
         <CommandInput placeholder="Search…" value={q} onValueChange={setQ} />
         <CommandList className="max-sm:max-h-none max-sm:flex-1">
-          <CommandEmpty>No results for &ldquo;{query}&rdquo;.</CommandEmpty>
+          {/* With the assistant on, the "Ask Dueable" item stands in for "No results". */}
+          {base && assistant ? null : (
+            <CommandEmpty>No results for &ldquo;{query}&rdquo;.</CommandEmpty>
+          )}
           <CommandGroup heading="Go to">
             {base ? (
               <>
@@ -285,7 +288,7 @@ export function CommandBar() {
             </CommandGroup>
           ) : null}
           {base && assistant && query ? (
-            <CommandGroup heading="Ask">
+            <CommandGroup heading="Ask" forceMount>
               <CommandItem
                 forceMount
                 value={`ask-dueable ${query}`}
