@@ -1,9 +1,10 @@
 // Feature seed data (dev only; called by scripts/seed.ts after assertDevDb()).
-import { and, eq, inArray, or } from "drizzle-orm"
+import { and, eq, inArray, like, or } from "drizzle-orm"
 import { anonymizedUser } from "../src/features/account/service"
 import { ensureDemo } from "../src/features/demo/reset"
 import { defaultTitle, quickRange } from "../src/features/reports/service"
-import { addDays, manilaParts, manilaToday } from "../src/lib/format"
+import { CALENDAR_SCOPE } from "../src/features/google-calendar/service"
+import { addDays, manilaDateTime, manilaParts, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
 import { seedSubmissions } from "./seed-submissions"
@@ -46,7 +47,20 @@ async function wipe(db: Db, userIds: string[]) {
         : inArray(s.notification.userId, userIds),
     )
   await db.delete(s.notificationCheck).where(inArray(s.notificationCheck.userId, userIds))
+  await db
+    .delete(s.account)
+    .where(and(eq(s.account.providerId, "google"), like(s.account.accountId, "seed-google-%")))
   if (pids.length) {
+    const meetings = await db
+      .select({ id: s.meeting.id })
+      .from(s.meeting)
+      .where(inArray(s.meeting.projectId, pids))
+    const mids = meetings.map((m) => m.id)
+    if (mids.length) {
+      await db.delete(s.meetingActionItem).where(inArray(s.meetingActionItem.meetingId, mids))
+      await db.delete(s.meetingAttendance).where(inArray(s.meetingAttendance.meetingId, mids))
+      await db.delete(s.meeting).where(inArray(s.meeting.id, mids))
+    }
     const tasks = await db
       .select({ id: s.task.id })
       .from(s.task)
@@ -744,6 +758,200 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       updatedAt: daysAgo(2),
     },
   ])
+
+  // --- Meetings ---------------------------------------------------------------------------
+  // Thesis Group 3 covers every case: upcoming in person, online with a pasted link, happening
+  // now, past with minutes + 3 action items (one already a task, one for a removed member),
+  // cancelled, a 2,000-char agenda, a Google meeting owned by Carlo and one where Google failed.
+  // Barangay Clean-up Drive: one in person (Ana leads). Grant Proposal 2027: none. Science Fair
+  // 2025 (archived): one past meeting.
+  const at = (n: number, time: string) => manilaDateTime(addDays(today, n), time)
+  const minutesAgo = (n: number) => new Date(now.getTime() - n * 60_000)
+  const plus = (d: Date, min: number) => new Date(d.getTime() + min * 60_000)
+  const longAgenda = Array.from(
+    { length: 30 },
+    (_, i) =>
+      `${i + 1}. Walk through slide ${i + 1} of the defense deck and agree on who answers panel questions.\n`,
+  )
+    .join("")
+    .slice(0, 2000)
+  const m = (
+    title: string,
+    extra: Omit<typeof s.meeting.$inferInsert, "projectId" | "title" | "createdById">,
+  ) => ({
+    projectId: thesis.id,
+    title,
+    createdById: ids.ADMIN,
+    ...extra,
+  })
+  const meetingRows = await db
+    .insert(s.meeting)
+    .values([
+      m("Chapter 3 planning", {
+        startsAt: at(3, "16:00"),
+        endsAt: at(3, "17:00"),
+        location: "Room 304",
+        agenda: "1. Survey design\n2. Timeline for Chapter 3\n3. Who writes which section",
+      }),
+      m("Survey results review", {
+        startsAt: at(5, "10:00"),
+        endsAt: at(5, "11:00"),
+        meetingUrl: "https://zoom.us/j/1234567890",
+        agenda: "Go through the Section A and B tallies.",
+      }),
+      m("Weekly stand-up", {
+        startsAt: minutesAgo(20),
+        endsAt: plus(now, 100),
+        location: "Room 304",
+        meetingUrl: "https://meet.google.com/abc-defg-hij",
+        agenda: "What did you finish, what is next, is anything blocking you?",
+      }),
+      m("Chapter 2 wrap-up", {
+        startsAt: at(-7, "15:00"),
+        endsAt: at(-7, "16:30"),
+        location: "Library discussion room",
+        agenda: "1. Prof. Cruz's comments on Chapter 2\n2. Survey questionnaire\n3. Next meeting",
+        minutes:
+          "Chapter 2 is approved with minor edits. The questionnaire needs one more pilot before printing.\nAna drafts the remaining survey questions; Ben pilots the questionnaire with 10 Grade 11 students.",
+      }),
+      m("Library visit", {
+        startsAt: at(2, "13:00"),
+        endsAt: at(2, "15:00"),
+        location: "City library",
+        cancelledAt: daysAgo(1),
+      }),
+      m("Defense dry run", {
+        startsAt: at(9, "13:00"),
+        endsAt: at(9, "17:00"),
+        location: "AVR, 2nd floor",
+        agenda: longAgenda,
+      }),
+      m("Consultation with Prof. Cruz", {
+        startsAt: at(6, "14:00"),
+        endsAt: at(6, "15:00"),
+        meetingUrl: "https://meet.google.com/seed-meet-lnk",
+        googleOwnerId: ids.ADMIN,
+        googleEventId: "seed-not-a-real-event",
+        googleEventLink: "https://calendar.google.com/calendar/r",
+      }),
+      m("Data analysis kickoff", {
+        startsAt: at(8, "09:00"),
+        endsAt: at(8, "10:00"),
+        googleOwnerId: ids.ADMIN,
+      }),
+      m("Chapter 1 review", {
+        startsAt: at(-21, "15:00"),
+        endsAt: at(-21, "16:00"),
+        location: "Room 304",
+        minutes: "Chapter 1 accepted.",
+      }),
+      {
+        projectId: cleanup.id,
+        title: "Clean-up briefing",
+        startsAt: at(4, "07:00"),
+        endsAt: at(4, "08:00"),
+        location: "Barangay Hall",
+        agenda: "Assign streets, gloves and sacks; meet at the covered court after.",
+        createdById: ids.STAFF,
+      },
+      {
+        projectId: archived.id,
+        title: "Science fair booth planning",
+        startsAt: at(-320, "15:00"),
+        endsAt: at(-320, "16:00"),
+        location: "Science lab",
+        minutes: "Booth layout agreed.",
+        createdById: ids.ADMIN,
+      },
+    ])
+    .returning({ id: s.meeting.id, title: s.meeting.title, startsAt: s.meeting.startsAt })
+  const meetingRow = (title: string) => meetingRows.find((r) => r.title === title)!
+  const standUp = meetingRow("Weekly stand-up")
+  const wrapUp = meetingRow("Chapter 2 wrap-up")
+  const ch1 = meetingRow("Chapter 1 review")
+  await db.insert(s.meetingAttendance).values([
+    // Past: Ana present, Ben late, the deleted user present, Prof. Cruz present; Carlo absent.
+    {
+      meetingId: wrapUp.id,
+      userId: ids.STAFF,
+      status: "present",
+      checkedInAt: plus(wrapUp.startsAt, -3),
+    },
+    {
+      meetingId: wrapUp.id,
+      userId: ids.MEMBER2,
+      status: "late",
+      checkedInAt: plus(wrapUp.startsAt, 14),
+    },
+    {
+      meetingId: wrapUp.id,
+      userId: gone,
+      status: "present",
+      checkedInAt: plus(wrapUp.startsAt, 2),
+    },
+    { meetingId: wrapUp.id, userId: ids.ADVISER, status: "present", checkedInAt: wrapUp.startsAt },
+    { meetingId: ch1.id, userId: ids.ADMIN, status: "present", checkedInAt: ch1.startsAt },
+    { meetingId: ch1.id, userId: ids.STAFF, status: "present", checkedInAt: ch1.startsAt },
+    { meetingId: ch1.id, userId: ids.MEMBER2, status: "excused", markedById: ids.ADMIN },
+    // Happening now: Ben already checked in (late); Ana, Carlo and Prof. Cruz can tap "I'm here".
+    { meetingId: standUp.id, userId: ids.MEMBER2, status: "late", checkedInAt: minutesAgo(5) },
+  ])
+  await db.insert(s.meetingActionItem).values([
+    {
+      meetingId: wrapUp.id,
+      text: "Draft survey questions",
+      assigneeId: ids.STAFF,
+      dueDate: addDays(today, 7),
+      position: 0,
+    },
+    {
+      meetingId: wrapUp.id,
+      text: "Pilot-test the questionnaire",
+      assigneeId: ids.STAFF,
+      dueDate: addDays(today, -12),
+      taskId: byNum(16),
+      position: 1,
+    },
+    {
+      meetingId: wrapUp.id,
+      text: "Ask the registrar for the Grade 11 class list",
+      assigneeId: ids.FORMER,
+      position: 2,
+    },
+  ])
+  const ch3 = meetingRow("Chapter 3 planning")
+  const library = meetingRow("Library visit")
+  await db.insert(s.notification).values([
+    {
+      userId: ids.STAFF,
+      projectId: thesis.id,
+      kind: "meeting_scheduled",
+      actorId: ids.ADMIN,
+      meetingId: ch3.id,
+      payload: { title: ch3.title, startsAt: ch3.startsAt.getTime() },
+      createdAt: minutesAgo(30),
+    },
+    {
+      userId: ids.STAFF,
+      projectId: thesis.id,
+      kind: "meeting_cancelled",
+      actorId: ids.ADMIN,
+      meetingId: library.id,
+      payload: { title: library.title, startsAt: library.startsAt.getTime() },
+      createdAt: daysAgo(1),
+    },
+  ])
+  // Dev only: Carlo "connected" to Google Calendar with a fake token row, so the connected UI
+  // and the "Google failed" path (any real call fails) can be looked at without Google.
+  await db.insert(s.account).values({
+    accountId: "seed-google-carlo",
+    providerId: "google",
+    userId: ids.ADMIN,
+    scope: `openid,email,profile,${CALENDAR_SCOPE}`,
+    accessToken: "seed-not-a-token",
+    refreshToken: "seed-not-a-token",
+    accessTokenExpiresAt: daysAgo(1),
+  })
 
   // Shared demo (same builder and reset as the app's "Try the demo").
   await ensureDemo(db, new Date(), { force: true })
