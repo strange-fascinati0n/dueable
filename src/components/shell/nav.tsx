@@ -1,19 +1,6 @@
 "use client"
 
-import {
-  BarChart3,
-  Briefcase,
-  CalendarDays,
-  Home,
-  LogOut,
-  Menu,
-  MessagesSquare,
-  Send,
-  Shield,
-  ShieldCheck,
-  UserRound,
-  Users,
-} from "lucide-react"
+import { LogOut, Menu, Send, Shield, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -23,8 +10,8 @@ import { useSignOut } from "@/components/profile-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
+import { AREA_ICON } from "./area-icons"
 import {
-  type Area,
   AREA_LABEL,
   areaHref,
   locate,
@@ -34,15 +21,6 @@ import {
 } from "./nav-model"
 import { SwitcherList } from "./project-switcher"
 import { useShell } from "./shell-context"
-
-export const AREA_ICON: Record<Area, typeof Home> = {
-  home: Home,
-  work: Briefcase,
-  calendar: CalendarDays,
-  chat: MessagesSquare,
-  insights: BarChart3,
-  team: Users,
-}
 
 /**
  * Chat badge for the current project: from the server render, refreshed on client navigation

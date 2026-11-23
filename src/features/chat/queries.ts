@@ -254,3 +254,33 @@ export async function chatUnreadCount(userId: string, projectId: string): Promis
     )
   return row?.n ?? 0
 }
+
+/** Home: the newest message (removed ones included, text never shown) and mentioned names. */
+export async function lastChatMessage(projectId: string) {
+  const [row] = await db
+    .select({
+      authorId: chatMessage.authorId,
+      authorName: personName(user),
+      body: chatMessage.body,
+      removedAt: chatMessage.removedAt,
+      removedById: chatMessage.removedById,
+    })
+    .from(chatMessage)
+    .innerJoin(user, eq(user.id, chatMessage.authorId))
+    .where(eq(chatMessage.projectId, projectId))
+    .orderBy(desc(chatMessage.createdAt), desc(chatMessage.id))
+    .limit(1)
+  if (!row) return { last: null, names: {} as Record<string, string> }
+  const ids = row.removedAt ? [] : mentionIds(row.body)
+  const people = ids.length
+    ? await db
+        .select({ id: user.id, name: personName(user) })
+        .from(user)
+        .where(inArray(user.id, ids))
+    : []
+  return {
+    // Removed text never leaves the server.
+    last: { ...row, body: row.removedAt ? "" : row.body },
+    names: Object.fromEntries(people.map((p) => [p.id, p.name])),
+  }
+}

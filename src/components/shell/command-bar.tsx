@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/command"
 import { searchProject, type SearchResults } from "@/features/home/actions"
 import { cn } from "@/lib/utils"
-import { AREA_ICON } from "./nav"
+import { AREA_ICON } from "./area-icons"
 import { goToItems } from "./nav-model"
 import { useShell } from "./shell-context"
 
