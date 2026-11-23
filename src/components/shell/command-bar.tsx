@@ -15,6 +15,7 @@ import {
   LayoutList,
   ListTodo,
   LogIn,
+  MessagesSquare,
   Plus,
   Search,
   Settings,
@@ -155,6 +156,9 @@ export function CommandBar() {
                 </CommandItem>
                 <CommandItem onSelect={() => go(`${base}/calendar`)}>
                   <CalendarDays aria-hidden /> Calendar
+                </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/chat`)}>
+                  <MessagesSquare aria-hidden /> Chat
                 </CommandItem>
                 <CommandItem onSelect={() => go(`${base}/meetings`)}>
                   <Video aria-hidden /> Meetings

@@ -3,6 +3,8 @@ import { defaultTitle, quickRange } from "@/features/reports/service"
 import { addDays, manilaDateTime } from "@/lib/format"
 import type {
   activity,
+  chatMessage,
+  chatRead,
   deliverable,
   meeting,
   meetingActionItem,
@@ -67,6 +69,8 @@ export type DemoDataset = {
   actionItems: Insert<typeof meetingActionItem>[]
   activity: Insert<typeof activity>[]
   notifications: Insert<typeof notification>[]
+  chat: Insert<typeof chatMessage>[]
+  chatReads: Insert<typeof chatRead>[]
 }
 
 /**
@@ -543,6 +547,46 @@ export function buildDemoDataset(input: {
     },
   ]
 
+  // Group chat: 15 messages over the last two days. Mentions are `@{id}` tokens; the last 3 are
+  // unread for the shared Leader account.
+  type C = Insert<typeof chatMessage>
+  const c = (authorId: string, body: string, at: Date, over: Partial<C> = {}): C => ({
+    projectId: p,
+    authorId,
+    body,
+    createdAt: at,
+    updatedAt: at,
+    ...over,
+  })
+  const chat: DemoDataset["chat"] = [
+    c(u.leader, "Good morning! Quick check on where we are this week.", ago(1, 6)),
+    c(u.bea, "RRL is at 12 sources. I'll add the local studies tonight.", ago(1, 5.9)),
+    c(u.jomar, "Survey draft is done, see #5", ago(1, 5.5)),
+    c(
+      u.liza,
+      "Thanks, Jomar. Please follow the format here: https://apastyle.apa.org/style-grammar-guidelines",
+      ago(1, 5),
+    ),
+    c(u.kristina, "I can help with the consent forms (#9).", ago(1, 4.8)),
+    c(u.leader, `@{${u.kristina}} thank you! Let's aim for Friday.`, ago(1, 4.7), {
+      mentions: [u.kristina],
+    }),
+    c(u.bea, "Who's free to pilot the survey on Thursday?", ago(1, 2)),
+    c(u.jomar, "Me, after 3 PM.", ago(1, 1.9), { editedAt: ago(1, 1.8) }),
+    c(u.kristina, "Same, after class.", ago(1, 1.8)),
+    c(u.bea, "Sorry, wrong group.", ago(1, 1), { removedAt: ago(1, 0.9), removedById: u.bea }),
+    c(u.leader, "Lab booking is still open, I'll handle #8.", ago(0, 5)),
+    c(u.liza, "Remember to send me the questionnaire before the pilot.", ago(0, 4)),
+    c(u.jomar, "Will do, Prof.", ago(0, 3.5)),
+    c(u.bea, `@{${u.leader}} can you check my RRL summary when you have time?`, ago(0, 2), {
+      mentions: [u.leader],
+    }),
+    c(u.kristina, "Consent forms are uploaded to the task.", ago(0, 1)),
+  ]
+  const chatReads: DemoDataset["chatReads"] = [
+    { userId: u.leader, projectId: p, lastReadAt: ago(0, 4) },
+  ]
+
   return {
     project: {
       name: DEMO_PROJECT_NAME,
@@ -569,5 +613,7 @@ export function buildDemoDataset(input: {
     actionItems,
     activity: activityRows,
     notifications,
+    chat,
+    chatReads,
   }
 }

@@ -7,6 +7,7 @@ import { CALENDAR_SCOPE } from "../src/features/google-calendar/service"
 import { addDays, manilaDateTime, manilaParts, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
 import * as s from "../src/server/db/schema"
+import { seedChat, wipeChat } from "./seed-chat"
 import { seedSubmissions } from "./seed-submissions"
 
 export type SeedIds = Record<"ADMIN" | "STAFF" | "MEMBER2" | "ADVISER" | "NEW" | "FORMER", string>
@@ -88,6 +89,7 @@ async function wipe(db: Db, userIds: string[]) {
       const { wipeSubmissions } = await import("./seed-submissions")
       await wipeSubmissions(db, pids)
     }
+    await wipeChat(db, pids)
     await db.delete(s.activity).where(inArray(s.activity.projectId, pids))
     await db.delete(s.projectMember).where(inArray(s.projectMember.projectId, pids))
     await db.delete(s.project).where(inArray(s.project.id, pids))
@@ -952,6 +954,8 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     refreshToken: "seed-not-a-token",
     accessTokenExpiresAt: daysAgo(1),
   })
+
+  await seedChat(db, ids, { thesis: thesis.id, archived: archived.id }, gone)
 
   // Shared demo (same builder and reset as the app's "Try the demo").
   await ensureDemo(db, new Date(), { force: true })

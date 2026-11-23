@@ -104,4 +104,25 @@ describe("demo dataset", () => {
     expect(DEMO_USERS.every((u) => u.email.endsWith("@demo.invalid"))).toBe(true)
     expect(DEMO_USERS.some((u) => u.name.length > 40)).toBe(true)
   })
+
+  it("chat: 15 messages among the personas, mentions as tokens, one edited, one removed, 3 unread", () => {
+    const d = build()
+    expect(d.chat).toHaveLength(15)
+    const authors = new Set(d.chat.map((m) => m.authorId))
+    expect(authors).toEqual(new Set(Object.values(users)))
+    for (const m of d.chat) {
+      for (const id of m.mentions ?? []) expect(m.body).toContain(`@{${id}}`)
+    }
+    expect(d.chat.filter((m) => m.editedAt)).toHaveLength(1)
+    expect(d.chat.filter((m) => m.removedAt)).toHaveLength(1)
+    const read = d.chatReads[0].lastReadAt as Date
+    const unread = d.chat.filter(
+      (m) => m.authorId !== "L" && !m.removedAt && (m.createdAt as Date) > read,
+    )
+    expect(unread).toHaveLength(3)
+    const sorted = [...d.chat].sort(
+      (a, b) => (a.createdAt as Date).getTime() - (b.createdAt as Date).getTime(),
+    )
+    expect(sorted).toEqual(d.chat)
+  })
 })
