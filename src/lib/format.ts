@@ -111,6 +111,18 @@ function time12(date: Date): string {
   return `${h}:${pad(p.minute)} ${p.hour < 12 ? "AM" : "PM"}`
 }
 
+/** "4:00 PM" in Manila. */
+export function formatTime(date: Date): string {
+  return time12(date)
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+/** "Thu" for an instant, in Manila. */
+export function formatWeekday(date: Date): string {
+  return WEEKDAYS[manilaParts(date).weekday]
+}
+
 /** "Sep 17, 2026, 11:59 PM" in Manila. */
 export function formatDateTime(date: Date): string {
   return `${formatDate(date)}, ${time12(date)}`

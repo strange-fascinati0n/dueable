@@ -15,6 +15,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "deliverable.view",
     "submission.submitOwn",
     "peerReview.rate",
+    "meeting.view",
+    "meeting.checkIn",
   ],
   adviser: [
     "project.view",
@@ -31,6 +33,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "insights.viewAll",
     "peerReview.viewResults",
     "report.view",
+    "meeting.view",
+    "meeting.checkIn",
   ],
 }
 
@@ -99,6 +103,20 @@ describe("project role × action table", () => {
     // Viewing works on archived projects; managing is a write.
     expect(WRITE_ACTIONS.has("report.view")).toBe(false)
     expect(WRITE_ACTIONS.has("report.manage")).toBe(true)
+  })
+
+  it("meetings: everyone views and checks in, only Leaders manage", () => {
+    for (const role of ["leader", "member", "adviser"] as const) {
+      expect(can(role, "meeting.view")).toBe(true)
+      expect(can(role, "meeting.checkIn")).toBe(true)
+    }
+    expect(can("leader", "meeting.manage")).toBe(true)
+    expect(can("member", "meeting.manage")).toBe(false)
+    expect(can("adviser", "meeting.manage")).toBe(false)
+    // Viewing works on archived projects; managing and checking in are writes.
+    expect(WRITE_ACTIONS.has("meeting.view")).toBe(false)
+    expect(WRITE_ACTIONS.has("meeting.manage")).toBe(true)
+    expect(WRITE_ACTIONS.has("meeting.checkIn")).toBe(true)
   })
 
   it("only leaders mark tasks done", () => {

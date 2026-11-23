@@ -22,6 +22,7 @@ describe("demo guard", () => {
       "upload",
       "account.delete",
       "admin",
+      "google.connect",
       ...DEMO_BLOCKED_ACTIONS,
     ] as const
     for (const op of ops) {
@@ -40,6 +41,8 @@ describe("demo guard", () => {
       "timeline.edit",
       "peerReview.rate",
       "member.changeRole",
+      "meeting.manage",
+      "meeting.checkIn",
     ] as const) {
       expect(demoRefusal(demo, a)).toBeNull()
     }

@@ -47,6 +47,10 @@ export const ACTIONS = [
   // reports
   "report.view",
   "report.manage",
+  // meetings
+  "meeting.view",
+  "meeting.manage",
+  "meeting.checkIn",
 ] as const
 export type Action = (typeof ACTIONS)[number]
 
@@ -63,6 +67,8 @@ const MEMBER: readonly Action[] = [
   "deliverable.view",
   "submission.submitOwn",
   "peerReview.rate",
+  "meeting.view",
+  "meeting.checkIn",
 ]
 
 const ADVISER: readonly Action[] = [
@@ -80,6 +86,8 @@ const ADVISER: readonly Action[] = [
   "insights.viewAll",
   "peerReview.viewResults",
   "report.view",
+  "meeting.view",
+  "meeting.checkIn",
 ]
 
 const MAP: Record<ProjectRole, ReadonlySet<Action>> = {

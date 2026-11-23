@@ -30,6 +30,10 @@ export type NotificationKind =
   | "submission_received"
   | "submission_approved"
   | "submission_needs_revision"
+  | "meeting_scheduled"
+  | "meeting_changed"
+  | "meeting_cancelled"
+  | "meeting_today"
 
 /** Titles/numbers/version/deadline as of creation. Never emails, file names or comments. */
 export type NotificationPayload = {
@@ -40,6 +44,8 @@ export type NotificationPayload = {
   dueDate?: string
   /** Deliverable deadline (epoch ms). */
   dueAt?: number
+  /** Meeting start (epoch ms). */
+  startsAt?: number
 }
 
 /** One in-app notification for one recipient. Kept forever; the bell shows the last 30 days. */
@@ -58,6 +64,7 @@ export const notification = pgTable(
     taskId: uuid(),
     deliverableId: uuid(),
     submissionId: uuid(),
+    meetingId: uuid(),
     payload: jsonb().$type<NotificationPayload>().default({}).notNull(),
     /** Lazy due reminders only: "<kind>:<recordId>:<deadline>", unique per user. */
     dedupeKey: text(),
