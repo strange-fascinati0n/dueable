@@ -94,7 +94,8 @@ export function ChatView({
 
   const cursor = useRef(serverNow)
   const lastActivity = useRef(0)
-  const stick = useRef(true)
+  // Opened from a mention: stay at that message instead of jumping to the newest.
+  const stick = useRef(!highlight)
   const anchor = useRef<number | null>(null)
 
   // Opening the chat clears its badge (the page already marked it read).
@@ -371,7 +372,7 @@ export function ChatView({
   const token = `@{${me.id}}`
 
   return (
-    <div className="flex min-h-[calc(100dvh-14rem)] flex-col max-md:-mb-24 md:-mb-6">
+    <div className="flex min-h-[calc(100dvh-5rem)] flex-col max-md:-mb-24 md:-mb-6">
       <div className="flex items-center gap-3 pb-2">
         <h1 className="flex-1 text-display">Chat</h1>
       </div>

@@ -175,8 +175,22 @@ export function MessageItem({
                 aria-label="Edit message"
                 aria-invalid={edit.tooLong || undefined}
                 onChange={(e) => onEditChange(e.target.value)}
+                onFocus={(e) => {
+                  // Keep Save/Cancel clear of the sticky composer.
+                  const box = e.currentTarget.closest("[id^='m-']")
+                  box?.scrollIntoView({ block: "center" })
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") onEditCancel()
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing &&
+                    window.matchMedia("(pointer: fine)").matches
+                  ) {
+                    e.preventDefault()
+                    if (edit.canSend && !saving) onEditSave()
+                  }
                 }}
                 className="max-h-40 min-h-11 resize-none"
               />
