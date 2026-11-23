@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  Video,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -39,6 +40,7 @@ function useProjectNav() {
     { href: base, label: "Home", icon: Home, exact: true },
     { href: `${base}/tasks`, label: "Tasks", icon: LayoutList },
     { href: `${base}/calendar`, label: "Calendar", icon: CalendarDays },
+    { href: `${base}/meetings`, label: "Meetings", icon: Video },
     { href: `${base}/submissions`, label: "Submissions", icon: ClipboardCheck },
     { href: `${base}/members`, label: "Members", icon: Users },
     { href: `${base}/insights`, label: "Insights", icon: BarChart3 },
@@ -107,6 +109,7 @@ export function BottomTabs() {
   ]
   const moreActive =
     pathname.startsWith(`${base}/calendar`) ||
+    pathname.startsWith(`${base}/meetings`) ||
     pathname.startsWith(`${base}/members`) ||
     pathname.startsWith(`${base}/insights`) ||
     pathname.startsWith(`${base}/reports`) ||
@@ -157,6 +160,9 @@ export function BottomTabs() {
             <div className="flex flex-col px-2 pb-4" onClick={() => setMoreOpen(false)}>
               <Link href={`${base}/calendar`} className={rowCls}>
                 <CalendarDays className="size-5" strokeWidth={1.5} aria-hidden /> Calendar
+              </Link>
+              <Link href={`${base}/meetings`} className={rowCls}>
+                <Video className="size-5" strokeWidth={1.5} aria-hidden /> Meetings
               </Link>
               <Link href={`${base}/members`} className={rowCls}>
                 <Users className="size-5" strokeWidth={1.5} aria-hidden /> Members

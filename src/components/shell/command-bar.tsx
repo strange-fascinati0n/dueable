@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  CalendarPlus,
   ClipboardCheck,
   FilePlus,
   FileText,
@@ -20,6 +21,7 @@ import {
   Star,
   SunMoon,
   Users,
+  Video,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -148,6 +150,9 @@ export function CommandBar() {
                 <CommandItem onSelect={() => go(`${base}/calendar`)}>
                   <CalendarDays aria-hidden /> Calendar
                 </CommandItem>
+                <CommandItem onSelect={() => go(`${base}/meetings`)}>
+                  <Video aria-hidden /> Meetings
+                </CommandItem>
                 <CommandItem onSelect={() => go(`${base}/submissions`)}>
                   <ClipboardCheck aria-hidden /> Submissions
                 </CommandItem>
@@ -201,6 +206,11 @@ export function CommandBar() {
             {base && writable && role === "leader" && !project?.openRound ? (
               <CommandItem onSelect={() => go(`${base}/insights?new=round`)}>
                 <Star aria-hidden /> Start peer evaluation
+              </CommandItem>
+            ) : null}
+            {base && writable && role === "leader" ? (
+              <CommandItem onSelect={() => go(`${base}/meetings/new`)}>
+                <CalendarPlus aria-hidden /> Schedule meeting
               </CommandItem>
             ) : null}
             {base && writable && role === "leader" ? (

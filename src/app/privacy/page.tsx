@@ -98,6 +98,20 @@ export default function PrivacyPage() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-lead">Google Calendar (optional)</h2>
+        <p>
+          A project Leader can choose to connect their own Google Calendar from the Account page.
+          Only then do we ask Google for permission to add and change events on that Leader&apos;s
+          calendar. When the Leader schedules a meeting with a Meet link, we send Google only the
+          meeting title, its start and end time, and a link back to the meeting in Dueable. We never
+          send the agenda, minutes, attendance or anyone&apos;s name or email, and we never invite
+          other people: members see the meeting and its link only inside Dueable. The Leader can
+          disconnect anytime on the Account page (this also revokes our access at Google), or remove
+          Dueable from their Google Account&apos;s third-party access settings.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-lead">Demo</h2>
         <p>
           “Try the demo” opens a shared demo account with made-up teammates. Everyone who tries the

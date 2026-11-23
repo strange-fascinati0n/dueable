@@ -4,6 +4,9 @@ import { addDays, manilaDateTime } from "@/lib/format"
 import type {
   activity,
   deliverable,
+  meeting,
+  meetingActionItem,
+  meetingAttendance,
   milestone,
   notification,
   peerRating,
@@ -59,6 +62,9 @@ export type DemoDataset = {
   rounds: Insert<typeof peerReviewRound>[]
   ratings: Insert<typeof peerRating>[]
   reports: Insert<typeof report>[]
+  meetings: Insert<typeof meeting>[]
+  attendance: Insert<typeof meetingAttendance>[]
+  actionItems: Insert<typeof meetingActionItem>[]
   activity: Insert<typeof activity>[]
   notifications: Insert<typeof notification>[]
 }
@@ -341,6 +347,91 @@ export function buildDemoDataset(input: {
     { roundId: round, raterId: u.kristina, rateeId: u.leader, score: 4 },
   ]
 
+  // Meetings (pasted links only; Google is off in the demo): one past with minutes, attendance
+  // and 2 action items (one already task #5), one happening now, one upcoming.
+  const pastMeeting = newId()
+  const nowMeeting = newId()
+  const meetings: DemoDataset["meetings"] = [
+    {
+      id: pastMeeting,
+      projectId: p,
+      title: "Survey planning",
+      startsAt: manilaDateTime(day(-3), "16:00"),
+      endsAt: manilaDateTime(day(-3), "17:00"),
+      location: "Library discussion room",
+      agenda: ["1. Survey sections", "2. Who pilots it", "3. Timeline to the adviser check"].join(
+        "\n",
+      ),
+      minutes:
+        "Agreed on four survey sections. Bea drafts the questions; Jomar finds 10 classmates for the pilot.",
+      createdById: u.leader,
+      createdAt: ago(6),
+    },
+    {
+      id: nowMeeting,
+      projectId: p,
+      title: "Weekly check-in",
+      startsAt: new Date(now.getTime() - 10 * 60_000),
+      endsAt: new Date(now.getTime() + 3 * 3_600_000),
+      meetingUrl: "https://meet.google.com/demo-week-ly",
+      agenda: ["1. RRL progress", "2. Survey pilot results", "3. Next steps"].join("\n"),
+      createdById: u.leader,
+      createdAt: ago(2),
+    },
+    {
+      id: newId(),
+      projectId: p,
+      title: "Adviser consultation",
+      startsAt: manilaDateTime(day(4), "15:00"),
+      endsAt: manilaDateTime(day(4), "16:00"),
+      location: "Faculty room",
+      meetingUrl: "https://meet.google.com/demo-advi-ser",
+      agenda: "Show the adviser the survey draft and the Chapter 2 outline.",
+      createdById: u.leader,
+      createdAt: ago(1),
+    },
+  ]
+  const startPast = manilaDateTime(day(-3), "16:00")
+  const attendance: DemoDataset["attendance"] = [
+    { meetingId: pastMeeting, userId: u.leader, status: "present", checkedInAt: startPast },
+    {
+      meetingId: pastMeeting,
+      userId: u.bea,
+      status: "present",
+      checkedInAt: new Date(startPast.getTime() + 3 * 60_000),
+    },
+    {
+      meetingId: pastMeeting,
+      userId: u.kristina,
+      status: "late",
+      checkedInAt: new Date(startPast.getTime() + 18 * 60_000),
+    },
+    { meetingId: pastMeeting, userId: u.liza, status: "present", checkedInAt: startPast },
+    {
+      meetingId: nowMeeting,
+      userId: u.bea,
+      status: "present",
+      checkedInAt: new Date(now.getTime() - 5 * 60_000),
+    },
+  ]
+  const actionItems: DemoDataset["actionItems"] = [
+    {
+      meetingId: pastMeeting,
+      text: "Build the survey questionnaire",
+      assigneeId: tasks[4].assigneeId ?? null,
+      dueDate: tasks[4].dueDate ?? null,
+      taskId: tasks[4].id,
+      position: 0,
+    },
+    {
+      meetingId: pastMeeting,
+      text: "Find 10 classmates for the pilot",
+      assigneeId: u.jomar,
+      dueDate: day(5),
+      position: 1,
+    },
+  ]
+
   // One saved report (last Mon–Sun week) so the demo shows Reports filled in.
   const lastWeek = quickRange("last_week", now)
   const reports: DemoDataset["reports"] = [
@@ -473,6 +564,9 @@ export function buildDemoDataset(input: {
     rounds,
     ratings,
     reports,
+    meetings,
+    attendance,
+    actionItems,
     activity: activityRows,
     notifications,
   }

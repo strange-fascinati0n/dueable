@@ -31,6 +31,22 @@ describe("demo dataset", () => {
     }
   })
 
+  it("meetings: one past (minutes, attendance, 2 action items, one a task), one now, one upcoming; pasted links only", () => {
+    const d = build()
+    const now = new Date("2026-11-22T04:00:00Z")
+    const [past, current, upcoming] = d.meetings
+    expect(past.endsAt < now && past.minutes).toBeTruthy()
+    expect(current.startsAt <= now && current.endsAt > now).toBe(true)
+    expect(upcoming.startsAt > now).toBe(true)
+    expect(d.meetings.every((m) => !m.googleEventId && !m.googleOwnerId)).toBe(true)
+    const items = d.actionItems.filter((i) => i.meetingId === past.id)
+    expect(items).toHaveLength(2)
+    const converted = items.filter((i) => i.taskId)
+    expect(converted).toHaveLength(1)
+    expect(d.tasks.some((t) => t.id === converted[0].taskId)).toBe(true)
+    expect(d.attendance.filter((a) => a.meetingId === past.id).length).toBeGreaterThan(2)
+  })
+
   it("has the advertised shape", () => {
     const d = build()
     expect(d.project.name).toBe(DEMO_PROJECT_NAME)
