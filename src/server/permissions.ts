@@ -53,6 +53,10 @@ export const ACTIONS = [
   "meeting.checkIn",
   // Ask Dueable (read-only: answers from data the role already sees)
   "assistant.ask",
+  // project chat (everyone reads and sends; Leaders remove others' messages)
+  "chat.view",
+  "chat.send",
+  "chat.moderate",
 ] as const
 export type Action = (typeof ACTIONS)[number]
 
@@ -72,6 +76,8 @@ const MEMBER: readonly Action[] = [
   "meeting.view",
   "meeting.checkIn",
   "assistant.ask",
+  "chat.view",
+  "chat.send",
 ]
 
 const ADVISER: readonly Action[] = [
@@ -92,6 +98,8 @@ const ADVISER: readonly Action[] = [
   "meeting.view",
   "meeting.checkIn",
   "assistant.ask",
+  "chat.view",
+  "chat.send",
 ]
 
 const MAP: Record<ProjectRole, ReadonlySet<Action>> = {

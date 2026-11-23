@@ -18,6 +18,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "meeting.view",
     "meeting.checkIn",
     "assistant.ask",
+    "chat.view",
+    "chat.send",
   ],
   adviser: [
     "project.view",
@@ -37,6 +39,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "meeting.view",
     "meeting.checkIn",
     "assistant.ask",
+    "chat.view",
+    "chat.send",
   ],
 }
 
@@ -158,5 +162,18 @@ describe("write actions", () => {
     expect(WRITE_ACTIONS.has("submission.viewAll")).toBe(false)
     expect(WRITE_ACTIONS.has("task.comment")).toBe(true)
     expect(WRITE_ACTIONS.has("submission.review")).toBe(true)
+  })
+
+  it("chat: everyone reads and sends, only Leaders moderate; sending and moderating are writes", () => {
+    for (const r of ["leader", "member", "adviser"] as const) {
+      expect(can(r, "chat.view")).toBe(true)
+      expect(can(r, "chat.send")).toBe(true)
+    }
+    expect(can("leader", "chat.moderate")).toBe(true)
+    expect(can("member", "chat.moderate")).toBe(false)
+    expect(can("adviser", "chat.moderate")).toBe(false)
+    expect(WRITE_ACTIONS.has("chat.view")).toBe(false)
+    expect(WRITE_ACTIONS.has("chat.send")).toBe(true)
+    expect(WRITE_ACTIONS.has("chat.moderate")).toBe(true)
   })
 })
