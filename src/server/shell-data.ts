@@ -1,3 +1,5 @@
+import { env } from "@/env"
+import { assistantEnabled } from "@/features/assistant/service"
 import { listSwitcherProjects } from "@/features/projects/queries"
 import { hasOpenRound } from "@/features/peer-review/queries"
 import { ensureDueReminders, unreadCount } from "@/features/notifications/queries"
@@ -26,5 +28,6 @@ export async function getShellData(
     projects,
     project: project ? { ...project, openRound } : null,
     unread,
+    assistant: assistantEnabled(env),
   }
 }

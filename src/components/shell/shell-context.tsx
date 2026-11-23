@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useMemo, useState } from "react"
 import type { MemberRole } from "@/server/db/schema"
 
 export type ShellProject = {
@@ -17,6 +17,8 @@ export type ShellData = {
   project: ShellProject | null
   /** Unread notifications at render time (the bell refreshes it on navigation). */
   unread: number
+  /** Ask Dueable is configured (both Cloudflare env vars set). */
+  assistant?: boolean
 }
 
 type Ctx = ShellData & {
@@ -26,6 +28,12 @@ type Ctx = ShellData & {
   setJoinOpen: (open: boolean) => void
   notificationsOpen: boolean
   setNotificationsOpen: (open: boolean) => void
+  assistantOpen: boolean
+  setAssistantOpen: (open: boolean) => void
+  /** A question sent from the command bar, waiting for the assistant panel to send it. */
+  assistantQuestion: { id: number; text: string } | null
+  askAssistant: (text: string) => void
+  clearAssistantQuestion: () => void
 }
 
 const ShellContext = createContext<Ctx | null>(null)
@@ -34,6 +42,13 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
   const [commandOpen, setCommandOpen] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const [assistantQuestion, setAssistantQuestion] = useState<Ctx["assistantQuestion"]>(null)
+  const askAssistant = useCallback((text: string) => {
+    setAssistantQuestion({ id: Date.now(), text })
+    setAssistantOpen(true)
+  }, [])
+  const clearAssistantQuestion = useCallback(() => setAssistantQuestion(null), [])
   const value = useMemo(
     () => ({
       ...data,
@@ -43,8 +58,22 @@ export function ShellProvider({ data, children }: { data: ShellData; children: R
       setJoinOpen,
       notificationsOpen,
       setNotificationsOpen,
+      assistantOpen,
+      setAssistantOpen,
+      assistantQuestion,
+      askAssistant,
+      clearAssistantQuestion,
     }),
-    [data, commandOpen, joinOpen, notificationsOpen],
+    [
+      data,
+      commandOpen,
+      joinOpen,
+      notificationsOpen,
+      assistantOpen,
+      assistantQuestion,
+      askAssistant,
+      clearAssistantQuestion,
+    ],
   )
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>
 }
