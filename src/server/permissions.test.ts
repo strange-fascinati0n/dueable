@@ -17,6 +17,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "peerReview.rate",
     "meeting.view",
     "meeting.checkIn",
+    "assistant.ask",
   ],
   adviser: [
     "project.view",
@@ -35,6 +36,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "report.view",
     "meeting.view",
     "meeting.checkIn",
+    "assistant.ask",
   ],
 }
 
@@ -89,6 +91,13 @@ describe("project role × action table", () => {
     // Views stay readable on archived projects; managing and rating are writes.
     expect(WRITE_ACTIONS.has("insights.viewAll")).toBe(false)
     expect(WRITE_ACTIONS.has("peerReview.viewResults")).toBe(false)
+  })
+
+  it("assistant.ask: all three roles, read-only (allowed on archived projects)", () => {
+    for (const r of ["leader", "member", "adviser"] as const)
+      expect(can(r, "assistant.ask")).toBe(true)
+    expect(can(null, "assistant.ask")).toBe(false)
+    expect(WRITE_ACTIONS.has("assistant.ask")).toBe(false)
     expect(WRITE_ACTIONS.has("peerReview.manage")).toBe(true)
     expect(WRITE_ACTIONS.has("peerReview.rate")).toBe(true)
   })
