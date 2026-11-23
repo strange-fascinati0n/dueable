@@ -2,6 +2,8 @@
 
 import { and, eq, inArray, isNull, ne } from "drizzle-orm"
 import { recordActivity } from "@/features/activity/record"
+import { revokeGoogle } from "@/features/google-calendar/client"
+import { isConnected } from "@/features/google-calendar/queries"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { assertNotDemo, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
@@ -22,6 +24,11 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
     if (!parsed.success) throw new ActionError("Type DELETE to confirm.")
     const oldEmail = me.email
     const now = new Date()
+    // Optional Google Calendar grant: revoke at Google first (best effort; tokens go with the
+    // account rows below). Only once we know the deletion isn't blocked.
+    if (!soleLeaderBlocks(await getMembershipRows(me.id)).length && (await isConnected(me.id))) {
+      await revokeGoogle(me.id)
+    }
 
     await db.transaction(async (tx) => {
       const rows = await getMembershipRows(me.id, tx)

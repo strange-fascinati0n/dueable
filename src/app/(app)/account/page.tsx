@@ -1,5 +1,6 @@
 import { Archive, TriangleAlert, Users } from "lucide-react"
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import Link from "next/link"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -7,13 +8,20 @@ import { UserAvatar } from "@/components/user-avatar"
 import { DeleteAccountButton } from "@/features/account/components/delete-account"
 import { getSoleLeaderBlocks } from "@/features/account/queries"
 import { DEMO_HELPER } from "@/features/demo/service"
+import { GoogleCalendarSection } from "@/features/google-calendar/components/google-calendar-section"
+import { isConnected, leadsActiveProject } from "@/features/google-calendar/queries"
 import { requireUser } from "@/server/authz"
 
 export const metadata: Metadata = { title: "Account" }
 
 export default async function AccountPage() {
   const me = await requireUser()
-  const blocks = me.isDemo ? [] : await getSoleLeaderBlocks(me.id)
+  const [blocks, connected, leads] = await Promise.all([
+    me.isDemo ? [] : getSoleLeaderBlocks(me.id),
+    me.isDemo ? false : isConnected(me.id),
+    leadsActiveProject(me.id),
+  ])
+  const googleState = me.isDemo ? "demo" : connected ? "connected" : "notConnected"
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -40,6 +48,12 @@ export default async function AccountPage() {
             : "Managed by your Google account. Change your name or photo there; it updates here the next time you sign in."}
         </p>
       </Card>
+
+      {leads || connected ? (
+        <Suspense>
+          <GoogleCalendarSection state={googleState} email={me.email} />
+        </Suspense>
+      ) : null}
 
       <Card className="flex flex-col gap-3 p-4 shadow-card">
         <h2 className="text-lead font-semibold">Delete my account</h2>

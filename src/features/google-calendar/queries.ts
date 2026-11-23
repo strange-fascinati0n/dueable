@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import { db } from "@/server/db"
-import { account } from "@/server/db/schema"
+import { account, project, projectMember } from "@/server/db/schema"
 import {
   type GoogleFormOption,
   googleFormOption as formOption,
@@ -33,4 +33,22 @@ export async function googleFormOption(
   const needsConnection = !meeting || meeting.googleOwnerId === user.id
   const connected = needsConnection && !user.isDemo ? await isConnected(user.id) : false
   return formOption({ userId: user.id, isDemo: Boolean(user.isDemo), connected, meeting })
+}
+
+/** Account section shows to people who lead at least one active project (or are connected). */
+export async function leadsActiveProject(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: projectMember.id })
+    .from(projectMember)
+    .innerJoin(project, eq(project.id, projectMember.projectId))
+    .where(
+      and(
+        eq(projectMember.userId, userId),
+        eq(projectMember.role, "leader"),
+        isNull(projectMember.removedAt),
+        isNull(project.archivedAt),
+      ),
+    )
+    .limit(1)
+  return Boolean(row)
 }
