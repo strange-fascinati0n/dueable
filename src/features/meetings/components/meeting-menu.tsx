@@ -57,7 +57,7 @@ export function MeetingMenu({
             <Ellipsis aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="min-w-44">
           {!cancelled ? (
             <DropdownMenuItem asChild className="md:hidden">
               <Link href={editHref}>

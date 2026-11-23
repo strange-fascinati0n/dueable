@@ -107,6 +107,7 @@ export function MeetingDetail({
             userId={p.userId}
             name={name}
             value={value}
+            ended={now >= m.endsAt}
           />
         ) : (
           <AttendancePill status={status} />
@@ -122,7 +123,8 @@ export function MeetingDetail({
           <h1
             className={cn(
               "text-display break-words",
-              cancelled && "text-muted-foreground line-through",
+              // Not text-muted-foreground: cn() would drop text-display as a conflicting text-* class.
+              cancelled && "line-through opacity-60",
             )}
           >
             {m.title}
@@ -218,7 +220,7 @@ export function MeetingDetail({
           defaultOpen={phase === "past" || Boolean(m.minutes)}
           className="md:col-start-1"
         >
-          {canManage ? (
+          {canManage && !cancelled ? (
             <MinutesEditor projectId={projectId} meetingId={m.id} initial={m.minutes} />
           ) : m.minutes ? (
             <p className="text-sm break-words whitespace-pre-wrap">{m.minutes}</p>
@@ -236,7 +238,7 @@ export function MeetingDetail({
             projectId={projectId}
             meetingId={m.id}
             items={items}
-            editable={canManage}
+            editable={canManage && !cancelled}
             people={assignable}
             nowMs={now.getTime()}
           />

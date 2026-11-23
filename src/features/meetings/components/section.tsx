@@ -27,16 +27,18 @@ export function MeetingSection({
       className={cn("min-w-0 rounded-xl border bg-card shadow-card", className)}
     >
       <div className="flex min-h-12 items-center gap-2 px-4">
-        <CollapsibleTrigger className="flex min-h-11 flex-1 items-center gap-2 text-left md:pointer-events-none">
-          <h2 className="text-title">{title}</h2>
-          <ChevronDown
-            className={cn(
-              "size-4 text-muted-foreground transition-transform md:hidden",
-              open && "rotate-180",
-            )}
-            aria-hidden
-          />
-        </CollapsibleTrigger>
+        <h2 className="flex-1 text-title">
+          <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-2 text-left md:pointer-events-none">
+            <span>{title}</span>
+            <ChevronDown
+              className={cn(
+                "size-4 text-muted-foreground transition-transform md:hidden",
+                open && "rotate-180",
+              )}
+              aria-hidden
+            />
+          </CollapsibleTrigger>
+        </h2>
         {aside}
       </div>
       <CollapsibleContent

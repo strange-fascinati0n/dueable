@@ -39,12 +39,15 @@ export function AttendanceSelect({
   userId,
   name,
   value,
+  ended,
 }: {
   projectId: string
   meetingId: string
   userId: string
   name: string
   value: Correction
+  /** Before the end, no row reads "Not checked in" rather than "Absent". */
+  ended: boolean
 }) {
   const { run, pending } = useAction()
   return (
@@ -63,7 +66,7 @@ export function AttendanceSelect({
     >
       {CORRECTION_CHOICES.map((c) => (
         <option key={c} value={c}>
-          {STATUS_LABEL[c]}
+          {c === "absent" && !ended ? STATUS_LABEL.pending : STATUS_LABEL[c]}
         </option>
       ))}
     </select>
