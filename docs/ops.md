@@ -100,6 +100,18 @@ keeps working on the newer schema because migrations are additive only. Then fix
 3. The demo data rebuilds itself on the first demo sign-in of each Manila day (no cron). After a production wipe it
    is recreated on the next demo sign-in.
 
+## Google Calendar (optional, per Leader)
+
+- Scope `https://www.googleapis.com/auth/calendar.events` (sensitive) is requested only when a Leader clicks
+  "Connect Google Calendar"; normal sign-in stays openid/email/profile.
+- Google Cloud (same project and OAuth client): Calendar API enabled; scope listed under Google Auth Platform →
+  Data access. Redirect URI unchanged (`/api/auth/callback/google`).
+- Status: **unverified** — connecting Leaders see Google's warning (Advanced → continue) and at most 100 users can
+  grant it. Verification (free, days–weeks) is still to start.
+- Revoke: the Leader clicks Disconnect on `/account` (revokes at Google, clears tokens), or removes Dueable at
+  https://myaccount.google.com/connections. Deleting the account also revokes it.
+- Logs: `[google-calendar] failed <op> <meetingId> <status>` only; tokens never logged.
+
 ## Account deletion
 
 Self-service at `/account` → Delete my account. One transaction: name → "Deleted user", email →
@@ -126,5 +138,5 @@ Refused while the person is the only Leader of an active project. Nothing to do 
 ## Later (via Ops prompts)
 
 Backups and restore; custom domain; Vercel Pro only if Dueable becomes commercial (Hobby is non-commercial);
-Neon compute/storage limits; pruning preview data; Google sensitive-scope verification (start before Meetings);
+Neon compute/storage limits; pruning preview data; Google sensitive-scope verification for `calendar.events`;
 moving off Vercel if ever needed.

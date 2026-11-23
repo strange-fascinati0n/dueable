@@ -65,6 +65,16 @@ someone act. A member should know what to do next within five seconds.
   repeated header/footer and page numbers; Reports in sidebar, More sheet and command bar) · production ·
   migration 0008 (additive: `report` table) · to-dos: print a report to PDF from desktop Chrome and from dark
   mode, and from the phone share sheet.
+- Meetings (`/p/<id>/meetings`: one-off meetings with time, place and/or link, agenda, "I'm here" check-in
+  15 min before start to the end (Present until +10 min, then Late; Absent computed after the end; Leaders
+  correct; Advisers listed separately), minutes, action items → tasks, cancel/restore with Undo, duplicate to
+  next week; optional per-Leader Google Calendar connect on `/account` that creates a Meet link + an event on
+  their own calendar with no invites; meetings on Calendar, Home Upcoming, Insights/Reports "Meetings" 5/6,
+  bell kinds scheduled/changed/cancelled/today; Meetings in sidebar, More sheet and command bar) · preview first ·
+  migration 0009 (additive: `meeting`, `meeting_attendance`, `meeting_action_item`, `notification.meeting_id`) ·
+  to-dos: in Google Cloud enable the Calendar API and add the `calendar.events` scope to Data access; run the
+  Meetings checklist on the preview (normal sign-in shows no warning; Connect, Meet link, edit/cancel sync,
+  Disconnect); start Google verification of the scope later (≤100 users until then).
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -75,6 +85,7 @@ someone act. A member should know what to do next within five seconds.
 - No personal data (names, emails, file names, comments) in logs or error messages; log IDs only.
 - First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
+- Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
 - "Delete my account" (Account page) erases name, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
 ## Roadmap
@@ -84,7 +95,7 @@ someone act. A member should know what to do next within five seconds.
 3. **MVP** Submission hub: deliverables, uploads or Drive links, versions, review (Approve / Needs revision), late flags.
 4. **MVP** Home dashboard + command bar (Ctrl/Cmd + K).
 5. Calendar & timeline: month/week calendar of tasks and deliverables, Gantt-style phases and milestones, drag to reschedule.
-6. Meetings with Google Calendar + auto Meet links, agenda, attendance, minutes → tasks. Needs Google sensitive-scope verification (free, takes days–weeks; until then ≤100 test users and a warning screen); start verification before building.
+6. Meetings with Google Calendar + auto Meet links, agenda, attendance, minutes → tasks (built 2026-11-23). Google sensitive-scope verification still to start (free, takes days–weeks; until then ≤100 users can connect and they see a warning screen; normal sign-in is unaffected).
 7. Team insights: per-member contribution, workload chart, peer evaluation pre-filled.
 8. Reports: progress report for any range, adviser/funder templates, print to PDF (shipped 2026-11-22). No share links (owner).
 9. Reminders: in-app notifications bell (shipped 2026-11-22). Next: email digest + instant review emails, waiting on a domain (owner).
