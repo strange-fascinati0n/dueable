@@ -136,6 +136,13 @@ Self-service at `/account` → Delete my account. One transaction: name → "Del
 unassigned; comments, submissions, files (R2 untouched) and reviews stay. Logs only `[account] deleted <id>`.
 Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) are deleted too.
 
+## Profile photos
+
+Stored in the existing private R2 bucket under `avatars/<uuid>.webp` (or `.jpg`), ≤ 300 KB each, next to
+`submissions/`. Changing or removing a photo keeps the old object (orphans); to clean up later, delete
+`avatars/` keys not referenced by any `user.avatar_key`. Account deletion clears the reference. Logs only
+`[profile] photo updated <user id>`.
+
 ## At launch (before contest judging)
 
 1. Wipe production test data (owner decision: a reviewed one-off on the production branch, or reset the Neon

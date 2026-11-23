@@ -36,6 +36,11 @@ export default function PrivacyPage() {
             From your Google account: your name, email address and profile photo. Nothing else.
           </li>
           <li>
+            If you add them on your Account page: a nickname and your own profile photo. The photo
+            is cropped and re-saved in your browser before upload, so location and camera details in
+            the original file are removed.
+          </li>
+          <li>
             What you add to projects: project names, tasks, comments, links, files you submit and
             reviews.
           </li>
@@ -59,7 +64,11 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lead">Who sees it</h2>
         <ul className="flex list-disc flex-col gap-1 pl-5">
-          <li>People in your project see your name and photo.</li>
+          <li>
+            People in your project see your name (or nickname) and photo. Leaders and Advisers also
+            see your full Google name next to a nickname. Your uploaded photo is shown only to
+            people who share a project with you.
+          </li>
           <li>Only the project&apos;s Leaders and Advisers see your email address.</li>
           <li>
             Files you submit and the reviews on them are seen only by you and the project&apos;s
@@ -85,11 +94,11 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lead">Deleting your account</h2>
         <p>
-          You can delete your account yourself under Account → Delete my account. Your name, email,
-          photo and Google sign-in are erased right away. Your tasks, comments and submissions
-          (including files) stay in your groups as “Deleted user”, so your group keeps its work.
-          Tasks you hadn&apos;t finished go back to unassigned. This can&apos;t be undone; you can
-          sign in with Google again later as a new account.
+          You can delete your account yourself under Account → Delete my account. Your name,
+          nickname, email, photo and Google sign-in are erased right away. Your tasks, comments and
+          submissions (including files) stay in your groups as “Deleted user”, so your group keeps
+          its work. Tasks you hadn&apos;t finished go back to unassigned. This can&apos;t be undone;
+          you can sign in with Google again later as a new account.
         </p>
         <p>
           If you are the only Leader of an active project, make someone else Leader or archive the

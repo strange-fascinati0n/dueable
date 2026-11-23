@@ -82,6 +82,13 @@ someone act. A member should know what to do next within five seconds.
   `assistant_usage`, `assistant_daily`) · to-dos: create a Cloudflare API token (Workers AI template: Read +
   Edit), set `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_TOKEN` on Preview and Production, run the assistant
   checklist on the preview, then watch Workers AI usage for a week.
+- Profile: nickname (1–40 characters, optional) + profile photo set on `/account` and shown app-wide
+  (upload JPG/PNG/WebP ≤ 5 MB, square crop + zoom in the browser, re-encoded to 256×256 WebP/JPEG ≤ 300 KB,
+  private bucket `avatars/<uuid>`, served by `/api/avatar/[userId]` only to people sharing a project; "Use
+  Google photo", "Remove photo"); Leaders/Advisers see "Nickname (Full name)" on Insights, peer results and
+  reports and the Google name under the nickname on Members · migration 0011 (additive: `user.nickname`,
+  `avatar_key`, `avatar_source`) · to-dos: run the profile checklist on production (phone photo, second
+  account, dark mode, 390 px).
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -94,7 +101,8 @@ someone act. A member should know what to do next within five seconds.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
 - Ask Dueable (decisions 57–60) sends Cloudflare Workers AI only the question, the open conversation and the role-filtered project data (titles, dates, statuses, names, numbers); never emails, files/file names, comments, reviews, peer ratings, minutes or meeting places/links. Questions and answers are not stored or logged; only daily counts.
-- "Delete my account" (Account page) erases name, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
+- Profile photos (decision 61) are re-encoded in the browser (no EXIF/location), stored privately and served only to the person and people who share a project; Google names are never overwritten by nicknames.
+- "Delete my account" (Account page) erases name, nickname, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
 ## Roadmap
 
