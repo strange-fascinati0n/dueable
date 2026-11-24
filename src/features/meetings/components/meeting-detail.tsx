@@ -225,7 +225,14 @@ export function MeetingDetail({
           className="md:col-start-1"
         >
           {canManage && !cancelled ? (
-            <MinutesEditor projectId={projectId} meetingId={m.id} initial={m.minutes} />
+            // Remount when the saved minutes change (e.g. "Find action items" added decisions), so
+            // the box shows them and a later "Save minutes" can't overwrite them with old text.
+            <MinutesEditor
+              key={m.minutes}
+              projectId={projectId}
+              meetingId={m.id}
+              initial={m.minutes}
+            />
           ) : m.minutes ? (
             <p className="text-sm break-words whitespace-pre-wrap">{m.minutes}</p>
           ) : (
