@@ -51,7 +51,13 @@ async function wipe(db: Db, userIds: string[]) {
   await db
     .delete(s.account)
     .where(and(eq(s.account.providerId, "google"), like(s.account.accountId, "seed-google-%")))
+  await db.delete(s.riskDismissal).where(inArray(s.riskDismissal.userId, userIds))
   if (pids.length) {
+    // Co-pilot rows hang off the project; tasks made from notes point at their meeting.
+    await db.delete(s.riskBrief).where(inArray(s.riskBrief.projectId, pids))
+    await db.delete(s.riskDismissal).where(inArray(s.riskDismissal.projectId, pids))
+    await db.delete(s.copilotUsage).where(inArray(s.copilotUsage.projectId, pids))
+    await db.update(s.task).set({ sourceMeetingId: null }).where(inArray(s.task.projectId, pids))
     const meetings = await db
       .select({ id: s.meeting.id })
       .from(s.meeting)
@@ -807,6 +813,15 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
         location: "Room 304",
         meetingUrl: "https://meet.google.com/abc-defg-hij",
         agenda: "What did you finish, what is next, is anything blocking you?",
+        // Messy Taglish notes for the co-pilot's "Find action items" (Jun isn't a member).
+        minutes: [
+          "update: tapos na daw si Ana sa Section A tally, B pa lang kulang",
+          "Ben - i-pilot ulit yung questionnaire sa 10 Grade 11 bago Friday",
+          "napagkasunduan na Google Forms na lang, hindi na paper",
+          "si Carlo mag email kay Prof Cruz re: schedule ng consultation bukas",
+          "sino mag-book ng AVR?? wala pa",
+          "kay Jun daw yung photocopy (?) confirm muna",
+        ].join("\n"),
       }),
       m("Chapter 2 wrap-up", {
         startsAt: at(-7, "15:00"),

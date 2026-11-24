@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq, inArray, isNull, ne } from "drizzle-orm"
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm"
 import { recordActivity } from "@/features/activity/record"
 import { revokeGoogle } from "@/features/google-calendar/client"
 import { isConnected } from "@/features/google-calendar/queries"
@@ -11,6 +11,8 @@ import {
   account,
   assistantUsage,
   projectMember,
+  riskBrief,
+  riskDismissal,
   session,
   task,
   user,
@@ -49,6 +51,19 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
       await tx.delete(verification).where(eq(verification.identifier, oldEmail))
       // Ask Dueable keeps only daily counts (no questions or answers); remove them too.
       await tx.delete(assistantUsage).where(eq(assistantUsage.userId, me.id))
+      // Co-pilot: dismissals and any stored delay-risk brief naming this person are cleared
+      // (the brief is rebuilt from live data on the next visit, showing "Deleted user").
+      await tx.delete(riskDismissal).where(eq(riskDismissal.userId, me.id))
+      if (projectIds.length) {
+        await tx
+          .delete(riskBrief)
+          .where(
+            and(
+              inArray(riskBrief.projectId, projectIds),
+              sql`${riskBrief.data}::text like ${`%${me.id}%`}`,
+            ),
+          )
+      }
       if (projectIds.length) {
         await tx
           .update(projectMember)

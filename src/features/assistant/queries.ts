@@ -5,6 +5,8 @@ import { homeTasks, reviewQueue } from "@/features/home/queries"
 import { projectInsights, projectPeople } from "@/features/insights/queries"
 import { listMeetings } from "@/features/meetings/queries"
 import { listPhases } from "@/features/timeline/queries"
+import { loadBrief } from "@/features/copilot/queries"
+import { manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import { assistantDaily, assistantUsage } from "@/server/db/schema"
 import type { ProjectContext } from "@/server/project-access"
@@ -113,16 +115,20 @@ export async function loadAssistantData(
   const projectId = ctx.project.id
   const viewer = { id: ctx.user.id, role: ctx.role }
   const seeAll = can(ctx.role, "insights.viewAll")
-  const [tasks, people, deliverables, reviews, meetings, phases, insights] = await Promise.all([
-    homeTasks(projectId),
-    // Leaders/Advisers may ask by nickname or full name.
-    projectPeople(projectId, { full: seeAll }),
-    listDeliverables(projectId, viewer),
-    ctx.role === "member" ? Promise.resolve([]) : reviewQueue(projectId),
-    listMeetings(projectId, ctx.user.id),
-    listPhases(projectId),
-    projectInsights(projectId, { id: ctx.user.id, seeAll }, "30d", now),
-  ])
+  const [tasks, people, deliverables, reviews, meetings, phases, insights, brief] =
+    await Promise.all([
+      homeTasks(projectId),
+      // Leaders/Advisers may ask by nickname or full name.
+      projectPeople(projectId, { full: seeAll }),
+      listDeliverables(projectId, viewer),
+      ctx.role === "member" ? Promise.resolve([]) : reviewQueue(projectId),
+      listMeetings(projectId, ctx.user.id),
+      listPhases(projectId),
+      projectInsights(projectId, { id: ctx.user.id, seeAll }, "30d", now),
+      can(ctx.role, "copilot.risks.view")
+        ? loadBrief(projectId, manilaToday(now))
+        : Promise.resolve(null),
+    ])
   return {
     role: ctx.role,
     me: { id: ctx.user.id, name: displayName(ctx.user) },
@@ -165,5 +171,6 @@ export async function loadAssistantData(
       role: r.role,
       c: r.c,
     })),
+    risks: brief?.data?.sentences.map((x) => x.text) ?? [],
   }
 }

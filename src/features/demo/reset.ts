@@ -55,6 +55,11 @@ async function clearDemoProject(tx: Tx, projectId: string, userIds: string[]) {
   await tx.delete(s.chatRead).where(eq(s.chatRead.projectId, projectId))
   await tx.delete(s.chatMessage).where(eq(s.chatMessage.projectId, projectId))
   await tx.delete(s.report).where(eq(s.report.projectId, projectId))
+  // Co-pilot: today's brief and dismissals point at old rows; per-day call counts stay (demo caps).
+  await tx.delete(s.riskBrief).where(eq(s.riskBrief.projectId, projectId))
+  await tx.delete(s.riskDismissal).where(eq(s.riskDismissal.projectId, projectId))
+  // Tasks created from meeting notes reference their meeting; unlink before meetings go.
+  await tx.update(s.task).set({ sourceMeetingId: null }).where(eq(s.task.projectId, projectId))
   const meetingIds = tx
     .select({ id: s.meeting.id })
     .from(s.meeting)

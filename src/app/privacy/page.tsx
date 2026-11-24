@@ -140,6 +140,38 @@ export default function PrivacyPage() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-lead">AI co-pilot helpers</h2>
+        <p>
+          Dueable uses AI in Ask Dueable and three co-pilot helpers; a Leader confirms every change.
+          The helpers use the same Cloudflare Workers AI service and send only what each one needs:
+        </p>
+        <ul className="list-disc pl-5">
+          <li>
+            Delay warnings (Leaders and Advisers): task numbers, titles, statuses, due dates,
+            people&apos;s display names, how many open items they have, and the risk level and
+            possible helpers the app computed.
+          </li>
+          <li>
+            Meeting action items: the meeting notes, the project members&apos; names and
+            today&apos;s date. Meeting minutes go to the AI only when a Leader clicks &ldquo;Find
+            action items&rdquo;.
+          </li>
+          <li>
+            Report summaries: the numbers and titles the report already shows (tasks done, on-time
+            and late counts, deliverables approved or returned, open and overdue counts, phases,
+            meetings and attendance where the report shows it, next deadlines).
+          </li>
+        </ul>
+        <p>
+          The helpers never send email addresses, files or file names, comments, chat messages,
+          reviews, peer ratings or meeting places and links. AI output is always a suggestion:
+          nothing is created, reassigned or saved until a Leader confirms it, and AI never grades,
+          scores or ranks anyone. We don&apos;t keep prompts or replies, except today&apos;s delay
+          warnings and report summaries a Leader saves.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-lead">Demo</h2>
         <p>
           “Try the demo” opens a shared demo account with made-up teammates. Everyone who tries the

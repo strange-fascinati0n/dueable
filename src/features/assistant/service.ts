@@ -172,6 +172,8 @@ export type ContextInput = {
   phases: CtxPhase[]
   /** Leaders/Advisers: every member row; Members: their own row only. */
   insightRows: CtxInsightRow[]
+  /** Leaders/Advisers: today's delay-risk sentences from the stored brief (no extra AI call). */
+  risks?: string[]
 }
 
 export type Ref = { href: string; label: string }
@@ -387,6 +389,13 @@ export function buildContext(input: ContextInput): BuiltContext {
         lines.push(`- ${nums}`)
       }
     })
+  }
+
+  const risks = seeAll ? (input.risks ?? []) : []
+  if (risks.length) {
+    lines.push("")
+    lines.push("Delay risks today (computed by the app; see page:insights):")
+    for (const r of risks.slice(0, 5)) lines.push(`- ${clean(r, 220)}`)
   }
 
   refs.set("page:insights", { href: `${base}/insights`, label: "Open Insights" })

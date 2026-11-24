@@ -51,8 +51,8 @@ describe("demo dataset", () => {
     const d = build()
     expect(d.project.name).toBe(DEMO_PROJECT_NAME)
     expect(d.project.inviteEnabled).toBe(false)
-    expect(d.tasks).toHaveLength(15)
-    expect(d.project.nextTaskNumber).toBe(16)
+    expect(d.tasks).toHaveLength(17)
+    expect(d.project.nextTaskNumber).toBe(18)
     expect(new Set(d.tasks.map((t) => t.status))).toEqual(
       new Set(["todo", "in_progress", "for_review", "done"]),
     )

@@ -135,6 +135,14 @@ describe("context builder", () => {
     expect(refs.get("member:U1")?.href).toBe(`/p/${P}/insights`)
   })
 
+  it("delay risks from today's brief: Leaders/Advisers only", () => {
+    const risks = ['#3 "Survey" is overdue by 3 days.']
+    expect(buildContext(input("leader", CARLO, { risks })).text).toContain(
+      "Delay risks today (computed by the app; see page:insights):\n- #3 Survey is overdue by 3 days.",
+    )
+    expect(buildContext(input("member", ANA, { risks })).text).not.toContain("Delay risks")
+  })
+
   it("Adviser gets the same numbers as a Leader", () => {
     const { text } = buildContext(input("adviser", CARLO))
     expect(text).toContain("Member numbers")

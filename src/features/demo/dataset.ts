@@ -179,6 +179,9 @@ export function buildDemoDataset(input: {
       dueDate: day(-6),
       completedAt: ago(7),
     }),
+    // Co-pilot delay warning: Bea has four items due within two days of each other.
+    t(16, "Summarize the RRL matrix", { status: "todo", assigneeId: u.bea, dueDate: day(1) }),
+    t(17, "Draft the Chapter 2 outline", { status: "todo", assigneeId: u.bea, dueDate: day(2) }),
   ]
   const byNo = (n: number) => tasks[n - 1]
 
@@ -379,6 +382,15 @@ export function buildDemoDataset(input: {
       endsAt: new Date(now.getTime() + 3 * 3_600_000),
       meetingUrl: "https://meet.google.com/demo-week-ly",
       agenda: ["1. RRL progress", "2. Survey pilot results", "3. Next steps"].join("\n"),
+      // Messy Taglish notes for "Find action items" (one name, Jun, isn't in the project).
+      minutes: [
+        "RRL - ok na daw sabi ni Bea, konti na lang kulang sa local studies",
+        "survey pilot: si Jomar maghahanap ng 5 more respondents bago Friday",
+        "napagkasunduan: Google Forms na lang instead of paper survey",
+        "Kristina will encode the responses by next week",
+        "sino mag-book ng computer lab?? wala pa, assign later",
+        "kay Jun daw yung consent forms (?) confirm muna",
+      ].join("\n"),
       createdById: u.leader,
       createdAt: ago(2),
     },
