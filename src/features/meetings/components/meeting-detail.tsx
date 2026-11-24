@@ -15,6 +15,7 @@ import {
   NO_MINUTES,
   shownStatus,
 } from "../service"
+import { ExtractButton } from "@/features/copilot/components/extract-dialog"
 import { CheckInButton } from "./check-in-button"
 import { AttendancePill, PhasePill, PlaceLine } from "./meeting-bits"
 import {
@@ -65,6 +66,7 @@ export function MeetingDetail({
   assignable,
   googleSlot,
   googleNote,
+  canExtract = false,
 }: {
   projectId: string
   m: DetailMeeting
@@ -82,6 +84,8 @@ export function MeetingDetail({
   googleSlot?: React.ReactNode
   /** Note for other Leaders on a Google meeting. */
   googleNote?: string | null
+  /** Leader on an active project: "Find action items" (co-pilot). */
+  canExtract?: boolean
 }) {
   const cancelled = phase === "cancelled"
   const started = now >= m.startsAt
@@ -227,6 +231,19 @@ export function MeetingDetail({
           ) : (
             <p className="text-sm text-muted-foreground">{NO_MINUTES}</p>
           )}
+          {canExtract && !cancelled ? (
+            <div className="mt-3 flex flex-col gap-1 border-t pt-3">
+              <ExtractButton
+                projectId={projectId}
+                meetingId={m.id}
+                minutes={m.minutes}
+                people={assignable}
+              />
+              <p className="text-xs text-muted-foreground">
+                Turns notes into tasks and decisions. You review everything before it&apos;s added.
+              </p>
+            </div>
+          ) : null}
         </MeetingSection>
 
         <MeetingSection

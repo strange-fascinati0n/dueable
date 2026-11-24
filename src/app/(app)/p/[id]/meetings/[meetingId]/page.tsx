@@ -90,6 +90,7 @@ export default async function MeetingPage({
       phase={phase}
       now={now}
       canManage={canManage}
+      canExtract={canManage && can(ctx.role, "copilot.extract")}
       canCorrect={canManage && canCorrectAttendance(m, now)}
       checkIn={checkInLine(m, mine, now, canCheckIn)}
       people={people}

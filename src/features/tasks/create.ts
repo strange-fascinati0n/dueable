@@ -48,6 +48,8 @@ export type NewTask = {
   priority: TaskPriority
   status: TaskStatus
   description?: string | null
+  /** Created from a meeting's notes (co-pilot). */
+  sourceMeetingId?: string | null
 }
 
 /** Allocate the next number and insert the task + "task_created" activity inside `tx`. */
@@ -69,6 +71,7 @@ export async function insertTask(tx: Tx, ctx: ProjectContext, data: NewTask) {
       priority: data.priority,
       status: data.status,
       createdById: ctx.user.id,
+      sourceMeetingId: data.sourceMeetingId ?? null,
     })
     .returning({ id: task.id, number: task.number })
   await recordActivity(
