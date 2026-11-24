@@ -104,6 +104,16 @@ someone act. A member should know what to do next within five seconds.
   your attention + Work/Calendar/Chat/Insights/Team cards + collapsed Recent activity; all old URLs kept,
   Peer evaluation is `/insights?tab=peer`) · 2026-11-24 · no migration · to-dos: run the nav/Home checklist on
   production (each role, phone 390, dark mode, old bookmarks and bell links).
+- AI co-pilot (three helpers beside Ask Dueable, same Workers AI model and token; suggestions only, a Leader
+  confirms every change): delay early warning (code rules → Home "Delay risks" item + Insights "Delay risks"
+  with Refresh, Reassign with confirm, Dismiss for today; Advisers read-only; Members only their own load
+  line), meeting notes → decisions + action items ("Find action items" → review sheet → tasks in To do +
+  "Decisions:" in the minutes), report "Draft summary with AI" (facts by code, numbers checked, "Summary
+  drafted with AI and reviewed by …" in view/print); code-only fallback when AI rests · 2026-11-24 ·
+  migration 0013 (additive: `risk_brief`, `risk_dismissal`, `copilot_usage`, `task.source_meeting_id`,
+  `report.summary`/`summary_ai_assisted`/`summary_by_id`, `assistant_daily.copilot_calls`) · built in a cloud
+  session without the dev DB: no localhost look check · to-dos: run the co-pilot checklist on production
+  (each role, phone 390, dark mode), watch Workers AI neurons for a week.
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -116,6 +126,11 @@ someone act. A member should know what to do next within five seconds.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
 - Ask Dueable (decisions 57–60) sends Cloudflare Workers AI only the question, the open conversation and the role-filtered project data (titles, dates, statuses, names, numbers); never emails, files/file names, comments, reviews, peer ratings, minutes or meeting places/links. Questions and answers are not stored or logged; only daily counts.
+- AI co-pilot (decisions 70–74) sends only each helper's listed fields: risk facts (task numbers, titles,
+  statuses, due dates, display names, open-item counts, computed level and candidates); meeting notes +
+  members' names + today's date, only when a Leader clicks "Find action items"; the report's own numbers
+  and titles. Never emails, files/file names, comments, reviews, peer ratings or meeting places/links. No
+  prompts or replies stored except today's risk brief and summaries a Leader saves.
 - Project chat (decisions 63–66) is visible to everyone active in that project; removed messages keep
   their row but their text is never sent to anyone again; chat text never goes to Ask Dueable, logs or
   notifications (the bell says only who mentioned you, in which project).

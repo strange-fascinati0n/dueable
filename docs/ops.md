@@ -130,6 +130,11 @@ production` (paste when asked; same for preview), redeploy, then delete the old 
 - Logs: `[assistant] model call failed <status> <cf-ray> <Cloudflare error codes>` only; no questions, answers or
   tokens. Env values are trimmed (a pasted space or newline used to break the API URL: HTTP 404).
 - Previews: sign-in works on both the deployment address and the branch address (`VERCEL_BRANCH_URL`).
+- Co-pilot (same token): neuron estimate per call ≈ risk brief 55 (≈1,200 in + 300 out tokens), meeting
+  extract up to ≈160 (10,000-char notes ≈ 3,500 in + 900 out), report draft ≈ 85 (≈1,500 in + 600 out). Per
+  busy project per day at the caps: 4 × 55 + 10 × 160 + 5 × 85 ≈ 2,250 worst case; typical ≈ 200 (one
+  brief, one extract, one draft). All of it counts toward the same 8,500/day stop (`assistant_daily.neurons`,
+  `copilot_calls`; per project in `copilot_usage`). Logs: `[copilot] … fell back …` + project/meeting id only.
 
 ## Account deletion
 
