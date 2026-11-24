@@ -5,6 +5,7 @@ import { loadInsightData, projectPeople } from "@/features/insights/queries"
 import { closedRoundScores } from "@/features/peer-review/queries"
 import { assigneesFor, personStatus } from "@/features/submissions/service"
 import { listMilestones, listPhases } from "@/features/timeline/queries"
+import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
 import {
@@ -54,6 +55,8 @@ export async function listReports(projectId: string): Promise<ReportListItem[]> 
     .orderBy(desc(report.updatedAt))
 }
 
+const reviewer = alias(user, "reviewer")
+
 /** A non-archived report of this project, with the author's (possibly anonymized) name. */
 export async function getReport(projectId: string, reportId: string) {
   const [r] = await db
@@ -66,12 +69,17 @@ export async function getReport(projectId: string, reportId: string) {
       highlights: report.highlights,
       problems: report.problems,
       nextSteps: report.nextSteps,
+      summary: report.summary,
+      summaryAiAssisted: report.summaryAiAssisted,
       createdByName: personName(user),
+      summaryByName: personName(reviewer),
     })
     .from(report)
     .innerJoin(user, eq(user.id, report.createdById))
+    .leftJoin(reviewer, eq(reviewer.id, report.summaryById))
     .where(and(eq(report.id, reportId), eq(report.projectId, projectId), isNull(report.archivedAt)))
-  return r ?? null
+  if (!r) return null
+  return { ...r, summaryByName: (r.summaryByName as string | null) ?? null }
 }
 
 /** Any non-archived task or deliverable? (the list page's empty state) */

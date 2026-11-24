@@ -416,6 +416,23 @@ function Members({ data }: { data: ReportData }) {
   )
 }
 
+function NarrativeSummary({ data }: { data: ReportData }) {
+  if (!data.summaryText) return null
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="r-narrative" data-print="avoid-break">
+      <SectionHeading>
+        <span id="r-narrative">Summary</span>
+      </SectionHeading>
+      <p className="text-sm break-words whitespace-pre-wrap">{data.summaryText}</p>
+      {data.summaryAiBy ? (
+        <p className="text-xs text-muted-foreground">
+          Summary drafted with AI and reviewed by {data.summaryAiBy}
+        </p>
+      ) : null}
+    </section>
+  )
+}
+
 function Notes({ data, showEmpty }: { data: ReportData; showEmpty: boolean }) {
   const shown = NOTE_FIELDS.filter((f) => data.notes[f.key] || showEmpty)
   if (!shown.length) return null
@@ -504,6 +521,7 @@ export function ReportView({
                 </p>
                 <p className="text-xs text-muted-foreground">{figuresAsOf(data.asOf)}</p>
               </header>
+              <NarrativeSummary data={data} />
               <Summary data={data} />
               <Deliverables data={data} />
               {data.template === "adviser" ? <Members data={data} /> : null}

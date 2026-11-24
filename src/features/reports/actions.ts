@@ -20,6 +20,12 @@ function parse<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
   return r.data
 }
 
+/** AI-assisted only while there is a summary; the saving Leader is its reviewer. */
+function summaryFields(v: { summary: string | null; summaryAiAssisted: boolean }, userId: string) {
+  const ai = Boolean(v.summary) && v.summaryAiAssisted
+  return { summary: v.summary, summaryAiAssisted: ai, summaryById: ai ? userId : null }
+}
+
 function refresh(projectId: string) {
   revalidatePath(`/p/${projectId}/reports`, "layout")
 }
@@ -39,6 +45,7 @@ export async function createReport(input: unknown): Promise<ActionResult<{ id: s
         highlights: v.highlights,
         problems: v.problems,
         nextSteps: v.nextSteps,
+        ...summaryFields(v, ctx.user.id),
         createdById: ctx.user.id,
       })
       .returning({ id: report.id })
@@ -50,7 +57,7 @@ export async function createReport(input: unknown): Promise<ActionResult<{ id: s
 export async function updateReport(input: unknown): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
     const v = parse(updateReportInput, input)
-    await requireProjectAction(v.projectId, "report.manage")
+    const ctx = await requireProjectAction(v.projectId, "report.manage")
     const rows = await db
       .update(report)
       .set({
@@ -61,6 +68,7 @@ export async function updateReport(input: unknown): Promise<ActionResult<{ id: s
         highlights: v.highlights,
         problems: v.problems,
         nextSteps: v.nextSteps,
+        ...summaryFields(v, ctx.user.id),
       })
       .where(and(eq(report.id, v.reportId), eq(report.projectId, v.projectId)))
       .returning({ id: report.id, archivedAt: report.archivedAt })

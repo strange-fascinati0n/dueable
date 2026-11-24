@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, asc, eq, gte, isNull, lt, ne, sql } from "drizzle-orm"
 import { env } from "@/env"
 import { assistantEnabled } from "@/features/assistant/service"
 import { homeTasks } from "@/features/home/queries"
@@ -13,9 +13,11 @@ import {
   type CopilotFeature,
   riskBrief,
   riskDismissal,
+  task,
 } from "@/server/db/schema"
 import type { ProjectContext } from "@/server/project-access"
 import { type CopilotBlock, copilotBlocked } from "./budget"
+import { MAX_DONE_TITLES, MAX_NEXT, type ReportExtras } from "./report-draft"
 import type { RiskDeliverable, RiskPerson, RiskPhase, RiskTask } from "./risk"
 import { type BriefData, readBrief } from "./risk-ai"
 
@@ -237,4 +239,38 @@ export async function loadRiskInputs(ctx: ProjectContext, now: Date): Promise<Ri
     projectInsights(id, { id: ctx.user.id, seeAll: true }, "30d", now),
   ])
   return toRiskInputs({ tasks, deliverables, phases, rows: insights.rows })
+}
+
+/** Report draft extras: titles of tasks done in the range, and the next open deadlines. */
+export async function reportExtras(
+  projectId: string,
+  bounds: { from: Date; to: Date },
+  today: string,
+): Promise<ReportExtras> {
+  const base = and(eq(task.projectId, projectId), isNull(task.archivedAt))
+  const [done, next] = await Promise.all([
+    db
+      .select({ title: task.title })
+      .from(task)
+      .where(
+        and(
+          base,
+          eq(task.status, "done"),
+          gte(task.completedAt, bounds.from),
+          lt(task.completedAt, bounds.to),
+        ),
+      )
+      .orderBy(asc(task.completedAt))
+      .limit(MAX_DONE_TITLES),
+    db
+      .select({ title: task.title, dueDate: task.dueDate })
+      .from(task)
+      .where(and(base, ne(task.status, "done"), gte(task.dueDate, today)))
+      .orderBy(asc(task.dueDate), asc(task.number))
+      .limit(MAX_NEXT),
+  ])
+  return {
+    doneTitles: done.map((d) => d.title),
+    next: next.map((n) => ({ title: n.title, dueDate: n.dueDate as string })),
+  }
 }

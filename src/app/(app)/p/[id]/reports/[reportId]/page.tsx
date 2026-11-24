@@ -39,6 +39,8 @@ export default async function ReportPage({
           period: { ...range, pick: matchQuickPick(range, now) ?? "custom" },
           template: r.template,
           notes,
+          summary: r.summary ?? "",
+          summaryAiAssisted: r.summaryAiAssisted,
         }}
       />
     )
@@ -56,7 +58,11 @@ export default async function ReportPage({
   })
   return (
     <ReportView
-      data={data}
+      data={{
+        ...data,
+        summaryText: r.summary,
+        summaryAiBy: r.summaryAiAssisted ? (r.summaryByName ?? "Deleted user") : null,
+      }}
       showEmptyNotes={controls.showEmptyNotes}
       actions={<ReportToolbar projectId={id} reportId={r.id} controls={controls} />}
     />

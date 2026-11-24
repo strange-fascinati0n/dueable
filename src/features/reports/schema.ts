@@ -36,6 +36,13 @@ const reportFields = {
   highlights: note,
   problems: note,
   nextSteps: note,
+  /** Narrative summary (optional; may be an AI draft the Leader reviewed). */
+  summary: z
+    .string()
+    .max(4000, "Keep the summary under 4,000 characters.")
+    .nullish()
+    .transform((v) => cleanNote(v)),
+  summaryAiAssisted: z.boolean().optional().default(false),
 }
 
 function refineRange(v: { from: string; to: string }, ctx: z.RefinementCtx) {

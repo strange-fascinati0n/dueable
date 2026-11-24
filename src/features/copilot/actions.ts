@@ -8,6 +8,9 @@ import { markAppFull } from "@/features/assistant/queries"
 import { neuronsFor, usageDays } from "@/features/assistant/service"
 import { MAX_MINUTES } from "@/features/meetings/service"
 import { displayName } from "@/features/profile/service"
+import { loadReport } from "@/features/reports/queries"
+import { rangeInput } from "@/features/reports/schema"
+import { rangeBounds } from "@/features/reports/service"
 import { afterTaskCreated, assertAssignable, insertTask } from "@/features/tasks/create"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { db } from "@/server/db"
@@ -29,7 +32,24 @@ import {
   mockExtractReply,
   parseExtract,
 } from "./extract"
-import { addDismissal, aiConfig, blockFor, loadBrief, recordCopilotUse, usageFor } from "./queries"
+import {
+  addDismissal,
+  aiConfig,
+  blockFor,
+  loadBrief,
+  recordCopilotUse,
+  reportExtras,
+  usageFor,
+} from "./queries"
+import {
+  buildReportFacts,
+  checkDraft,
+  codeSummary,
+  DRAFT_SCHEMA,
+  draftMessages,
+  factsText,
+  mockDraftReply,
+} from "./report-draft"
 
 const projectInput = z.object({ projectId: z.uuid() })
 const dismissInput = z.object({
@@ -243,5 +263,66 @@ export async function confirmExtract(input: unknown): Promise<ActionResult<{ cou
     for (let i = 0; i < created.length; i++) await afterTaskCreated(ctx, created[i], data[i])
     revalidatePath(`/p/${v.projectId}`, "layout")
     return { count: created.length }
+  })
+}
+
+// --- Report draft ------------------------------------------------------------------------
+
+export type DraftResponse = { kind: "ai" | "basic"; text: string; resting: boolean }
+
+/**
+ * "Draft summary with AI": facts from the report's own role-filtered data for this range and
+ * template; the model writes prose; any number not in the facts rejects the draft (code-only).
+ * Nothing is saved here.
+ */
+export async function draftReportSummary(input: unknown): Promise<ActionResult<DraftResponse>> {
+  return runAction(async () => {
+    const parsed = rangeInput.safeParse(input)
+    if (!parsed.success) {
+      throw new ActionError(parsed.error.issues[0]?.message ?? "Pick a valid period first.")
+    }
+    const v = parsed.data
+    await requireProjectAction(v.projectId, "report.manage")
+    const ctx = await requireProjectAction(v.projectId, "copilot.reportDraft")
+    const now = new Date()
+    const days = usageDays(now)
+    const range = { from: v.from, to: v.to }
+    const [data, extras] = await Promise.all([
+      loadReport({
+        projectId: v.projectId,
+        projectName: ctx.project.name,
+        title: "",
+        range,
+        template: v.template,
+        preparedBy: displayName(ctx.user),
+        notes: { highlights: null, problems: null, nextSteps: null },
+        now,
+      }),
+      reportExtras(v.projectId, rangeBounds(range), days.manila),
+    ])
+    const facts = buildReportFacts(data, extras, now)
+    const basic = (resting: boolean): DraftResponse => ({
+      kind: "basic",
+      text: codeSummary(facts),
+      resting,
+    })
+    const { block } = await blockFor(ctx, "draft", days)
+    if (block) return basic(true)
+    const text = factsText(facts)
+    try {
+      const result = await runModel(aiConfig(), draftMessages(text), fetch, {
+        schema: DRAFT_SCHEMA,
+        maxTokens: 900,
+        mock: mockDraftReply,
+      })
+      await recordCopilotUse(v.projectId, "draft", days, neuronsFor(result.usage))
+      const draft = checkDraft(result.response, text)
+      // Rejected (invented number, malformed, too long) → the code-only summary.
+      return draft ? { kind: "ai", text: draft, resting: false } : basic(false)
+    } catch (e) {
+      if (e instanceof AllocationExhausted) await markAppFull(days.utc)
+      console.error("[copilot] report draft fell back to code-only", v.projectId)
+      return basic(true)
+    }
   })
 }

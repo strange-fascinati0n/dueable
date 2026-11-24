@@ -1,6 +1,6 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
+import { Loader2, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState } from "react"
@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { draftReportSummary } from "@/features/copilot/actions"
+import { AI_LABEL, RESTING } from "@/features/copilot/budget"
+import { MAX_SUMMARY } from "@/features/copilot/report-draft"
 import { cn } from "@/lib/utils"
 import { createReport, previewReport, updateReport } from "../actions"
 import {
@@ -35,6 +38,8 @@ export type ReportFormInitial = {
   period: PeriodValue
   template: ReportTemplate
   notes: Notes
+  summary?: string
+  summaryAiAssisted?: boolean
 }
 
 export function ReportForm({
@@ -64,6 +69,11 @@ export function ReportForm({
     problems: initial.notes.problems ?? "",
     nextSteps: initial.notes.nextSteps ?? "",
   })
+  const [summary, setSummary] = useState(initial.summary ?? "")
+  const [summaryAi, setSummaryAi] = useState(Boolean(initial.summaryAiAssisted))
+  // Unsaved draft (regenerating replaces only this, never the summary field).
+  const [draft, setDraft] = useState<{ text: string; ai: boolean; resting: boolean } | null>(null)
+  const drafter = useAction()
   const [dirty, setDirty] = useState(false)
   const [errors, setErrors] = useState<{ title?: string; notes?: string }>({})
   const [preview, setPreview] = useState<ReportData | null>(null)
@@ -112,6 +122,7 @@ export function ReportForm({
     const next: typeof errors = {}
     if (!title.trim()) next.title = TITLE_REQUIRED
     if (NOTE_FIELDS.some((f) => notes[f.key].length > MAX_NOTE)) next.notes = NOTE_TOO_LONG
+    if (summary.length > MAX_SUMMARY) next.notes = "Keep the summary under 4,000 characters."
     setErrors(next)
     if (next.title || next.notes || rangeError) return
     const payload = {
@@ -123,6 +134,8 @@ export function ReportForm({
       highlights: notes.highlights,
       problems: notes.problems,
       nextSteps: notes.nextSteps,
+      summary,
+      summaryAiAssisted: summaryAi && Boolean(summary.trim()),
     }
     run(() => (reportId ? updateReport({ ...payload, reportId }) : createReport(payload)), {
       success: SAVED,
@@ -195,6 +208,90 @@ export function ReportForm({
           ))}
         </fieldset>
 
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor={`${id}-summary`}>Summary</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={drafter.pending || Boolean(rangeError)}
+              onClick={() =>
+                drafter.run(
+                  () =>
+                    draftReportSummary({ projectId, from: period.from, to: period.to, template }),
+                  {
+                    refresh: false,
+                    onSuccess: (d) =>
+                      setDraft({ text: d.text, ai: d.kind === "ai", resting: d.resting }),
+                  },
+                )
+              }
+            >
+              {drafter.pending ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <Sparkles aria-hidden />
+              )}
+              {drafter.pending ? "Drafting…" : "Draft summary with AI"}
+            </Button>
+          </div>
+          {draft ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3">
+              <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                {draft.ai ? (
+                  <>
+                    <Sparkles className="size-3.5" aria-hidden /> {AI_LABEL}
+                  </>
+                ) : draft.resting ? (
+                  RESTING
+                ) : (
+                  "Basic summary from the report's numbers. Check before using."
+                )}
+              </p>
+              <Textarea
+                aria-label="Draft summary"
+                value={draft.text}
+                maxLength={MAX_SUMMARY}
+                rows={10}
+                onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setSummary(draft.text)
+                    setSummaryAi(draft.ai || summaryAi)
+                    setDraft(null)
+                    change()
+                  }}
+                >
+                  Use this draft
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setDraft(null)}>
+                  Discard
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          <Textarea
+            id={`${id}-summary`}
+            value={summary}
+            maxLength={MAX_SUMMARY}
+            rows={6}
+            placeholder="Optional narrative for your adviser or funder"
+            onChange={(e) => {
+              setSummary(e.target.value)
+              if (!e.target.value.trim()) setSummaryAi(false)
+              change()
+            }}
+          />
+          <span className="tabular self-end text-xs text-muted-foreground">
+            {summary.length.toLocaleString("en-US")}/4,000
+          </span>
+        </div>
+
         {NOTE_FIELDS.map((f) => (
           <div key={f.key} className="flex flex-col gap-2">
             <Label htmlFor={`${id}-${f.key}`}>{f.label}</Label>
@@ -245,6 +342,8 @@ export function ReportForm({
                   problems: notes.problems.trim() || null,
                   nextSteps: notes.nextSteps.trim() || null,
                 },
+                summaryText: summary.trim() || null,
+                summaryAiBy: summaryAi && summary.trim() ? preview.preparedBy : null,
               }}
               title={shownTitle}
               showEmptyNotes

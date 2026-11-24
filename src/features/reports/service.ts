@@ -490,6 +490,10 @@ export type ReportData = {
   deliverables: ReportDeliverable[]
   members: MemberRow[]
   notes: Notes
+  /** Narrative summary (saved reports and the form preview). */
+  summaryText?: string | null
+  /** "Summary drafted with AI and reviewed by …": the reviewer's name, or null. */
+  summaryAiBy?: string | null
 }
 
 /** "Figures as of Nov 22, 2026, 3:40 PM" (Manila). */
