@@ -1,6 +1,8 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  Gauge,
+  Info,
   ChevronRight,
   ClipboardCheck,
   ListTodo,
@@ -16,6 +18,10 @@ import { type Area, AREA_LABEL, areaHref } from "@/components/shell/nav-model"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { chatUnreadCount, lastChatMessage } from "@/features/chat/queries"
+import { BriefLoader } from "@/features/copilot/components/brief-loader"
+import { toRiskInputs } from "@/features/copilot/queries"
+import { homeRiskLine, memberLoadLine } from "@/features/copilot/risk"
+import { riskPanel } from "@/features/copilot/view"
 import { homeTasks, recentActivity, reviewQueue } from "@/features/home/queries"
 import {
   activityText,
@@ -165,6 +171,11 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
       mine: ratePrompt?.mine ?? null,
     }),
   })
+  // Delay risks (Leader/Adviser) and the Member's own load line (code only).
+  const risks = can(ctx.role, "copilot.risks.view")
+    ? await riskPanel(ctx, toRiskInputs({ tasks, deliverables, phases, rows: insights.rows }), now)
+    : null
+  const loadLine = member ? memberLoadLine(ctx.user.id, tasks, today) : null
   const relevant = member ? deliverables.filter((d) => d.assignedToMe) : deliverables
   const done = tasks.filter((t) => t.status === "done").length
   const phase = phases.find((p) => p.startDate <= today && p.endDate >= today) ?? null
@@ -227,6 +238,32 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
 
       <section className="flex min-w-0 flex-col gap-3">
         <h2 className="text-lead font-semibold">Needs your attention</h2>
+        {risks?.needsBrief ? <BriefLoader projectId={id} /> : null}
+        {loadLine ? (
+          <Card className="flex flex-row items-start gap-3 p-4 text-sm shadow-card">
+            <Info className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 break-words">{loadLine}</span>
+          </Card>
+        ) : null}
+        {risks && risks.rows.length > 0 ? (
+          <Card className="flex flex-row items-center gap-3 p-0 px-4 py-3 shadow-card">
+            <Gauge className="size-5 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-medium">
+                Delay risks · {homeRiskLine(risks.rows.length)}
+              </span>
+              <span
+                className="line-clamp-2 text-xs text-muted-foreground"
+                title={risks.rows[0].text}
+              >
+                {risks.rows[0].text}
+              </span>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/p/${id}/insights#delay-risks`}>Open</Link>
+            </Button>
+          </Card>
+        ) : null}
         {attention.length === 0 ? (
           <Card className="flex flex-row items-center gap-3 p-4 text-muted-foreground shadow-card">
             <CheckCircle2 className="size-5 text-success" aria-hidden /> You&apos;re all caught up.

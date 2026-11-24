@@ -2,6 +2,10 @@ import type { Metadata } from "next"
 import { AreaHeader } from "@/components/shell/area-header"
 import { locate } from "@/components/shell/nav-model"
 import { EmptyState } from "@/components/empty-state"
+import { BriefLoader } from "@/features/copilot/components/brief-loader"
+import { RiskSection } from "@/features/copilot/components/risk-section"
+import { loadRiskInputs } from "@/features/copilot/queries"
+import { riskPanel } from "@/features/copilot/view"
 import {
   ContributionCard,
   ContributionCards,
@@ -33,12 +37,16 @@ export default async function InsightsPage({
   const now = new Date()
   const seeAll = can(ctx.role, "insights.viewAll")
   const archived = Boolean(ctx.project.archivedAt)
-  const [insights, peer] = await Promise.all([
+  const showRisks = tab === "contribution" && can(ctx.role, "copilot.risks.view")
+  const [insights, peer, risks] = await Promise.all([
     tab === "contribution"
       ? projectInsights(id, { id: ctx.user.id, seeAll }, range, now)
       : Promise.resolve(null),
     tab === "peer"
       ? peerSection(id, { id: ctx.user.id, role: ctx.role }, archived)
+      : Promise.resolve(null),
+    showRisks
+      ? loadRiskInputs(ctx, now).then((inputs) => riskPanel(ctx, inputs, now))
       : Promise.resolve(null),
   ])
   const mine = seeAll || !insights ? null : (insights.rows[0] ?? null)
@@ -66,6 +74,13 @@ export default async function InsightsPage({
           </>
         }
       />
+
+      {risks && insights && !insights.empty ? (
+        <>
+          <RiskSection projectId={id} panel={risks} />
+          {risks.needsBrief ? <BriefLoader projectId={id} /> : null}
+        </>
+      ) : null}
 
       {insights ? (
         <section className="flex flex-col gap-4" aria-label="Contribution">
