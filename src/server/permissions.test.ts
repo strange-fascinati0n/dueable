@@ -39,6 +39,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "meeting.view",
     "meeting.checkIn",
     "assistant.ask",
+    "copilot.risks.view",
     "chat.view",
     "chat.send",
   ],
@@ -130,6 +131,21 @@ describe("project role × action table", () => {
     expect(WRITE_ACTIONS.has("meeting.view")).toBe(false)
     expect(WRITE_ACTIONS.has("meeting.manage")).toBe(true)
     expect(WRITE_ACTIONS.has("meeting.checkIn")).toBe(true)
+  })
+
+  it("co-pilot: Leaders and Advisers view risks; only Leaders act, extract and draft", () => {
+    expect(can("leader", "copilot.risks.view")).toBe(true)
+    expect(can("adviser", "copilot.risks.view")).toBe(true)
+    expect(can("member", "copilot.risks.view")).toBe(false)
+    for (const a of ["copilot.risks.act", "copilot.extract", "copilot.reportDraft"] as const) {
+      expect(can("leader", a)).toBe(true)
+      expect(can("adviser", a)).toBe(false)
+      expect(can("member", a)).toBe(false)
+      // New AI calls and changes are refused on archived projects.
+      expect(WRITE_ACTIONS.has(a)).toBe(true)
+    }
+    // Stored risks stay readable on archived projects.
+    expect(WRITE_ACTIONS.has("copilot.risks.view")).toBe(false)
   })
 
   it("only leaders mark tasks done", () => {

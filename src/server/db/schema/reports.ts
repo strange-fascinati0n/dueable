@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { check, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { project } from "./projects"
 
@@ -32,6 +32,11 @@ export const report = pgTable(
     highlights: text(),
     problems: text(),
     nextSteps: text(),
+    /** Narrative summary (≤ 4,000), optionally drafted with AI and always reviewed by a Leader. */
+    summary: text(),
+    summaryAiAssisted: boolean().default(false).notNull(),
+    /** Leader who last saved an AI-assisted summary ("reviewed by …"). */
+    summaryById: uuid().references(() => user.id),
     createdById: uuid()
       .notNull()
       .references(() => user.id),
@@ -47,5 +52,6 @@ export const report = pgTable(
       "report_notes_len_ck",
       sql`coalesce(char_length(${t.highlights}), 0) <= 2000 and coalesce(char_length(${t.problems}), 0) <= 2000 and coalesce(char_length(${t.nextSteps}), 0) <= 2000`,
     ),
+    check("report_summary_len_ck", sql`coalesce(char_length(${t.summary}), 0) <= 4000`),
   ],
 )

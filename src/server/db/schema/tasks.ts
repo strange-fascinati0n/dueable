@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   date,
   index,
   integer,
@@ -9,6 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 import { user } from "./auth"
+import { meeting } from "./meetings"
 import { project } from "./projects"
 
 const tz = { withTimezone: true } as const
@@ -43,6 +45,8 @@ export const task = pgTable(
       .references(() => user.id),
     completedAt: timestamp(tz),
     archivedAt: timestamp(tz),
+    /** Created from a meeting's notes ("From meeting: …"). */
+    sourceMeetingId: uuid().references((): AnyPgColumn => meeting.id),
     ...timestamps,
   },
   (t) => [

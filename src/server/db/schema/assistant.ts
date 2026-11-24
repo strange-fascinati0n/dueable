@@ -44,6 +44,8 @@ export const assistantDaily = pgTable("assistant_daily", {
   id: uuid().defaultRandom().primaryKey(),
   day: date({ mode: "string" }).notNull().unique("assistant_daily_day_uq"),
   questions: integer().default(0).notNull(),
+  /** Co-pilot calls (risk brief, meeting extract, report draft); share the same neuron budget. */
+  copilotCalls: integer().default(0).notNull(),
   neurons: integer().default(0).notNull(),
   ...timestamps,
 })

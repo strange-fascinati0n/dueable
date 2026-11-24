@@ -30,14 +30,22 @@ export type ModelResult = {
 type Config = { accountId: string; token: string }
 type Fetch = typeof fetch
 
-export function requestBody(messages: ChatMessage[]) {
+/** Per-call options for the co-pilot features (Ask Dueable uses the defaults). */
+export type ModelOptions = {
+  schema?: object
+  maxTokens?: number
+  /** Dev mock only: the reply to return when the token is "mock". */
+  mock?: (messages: ChatMessage[]) => unknown
+}
+
+export function requestBody(messages: ChatMessage[], opts: ModelOptions = {}) {
   return {
     messages,
-    max_tokens: MAX_TOKENS,
+    max_tokens: opts.maxTokens ?? MAX_TOKENS,
     temperature: 0.2,
     response_format: {
       type: "json_schema",
-      json_schema: RESPONSE_SCHEMA,
+      json_schema: opts.schema ?? RESPONSE_SCHEMA,
     },
   }
 }
@@ -57,13 +65,13 @@ export function errorCodes(body: unknown): number[] {
     : []
 }
 
-async function once(cfg: Config, messages: ChatMessage[], f: Fetch) {
+async function once(cfg: Config, messages: ChatMessage[], f: Fetch, opts: ModelOptions) {
   return f(
     `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfg.accountId)}/ai/run/${MODEL}`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody(messages)),
+      body: JSON.stringify(requestBody(messages, opts)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     },
@@ -75,13 +83,17 @@ export async function runModel(
   cfg: Config,
   messages: ChatMessage[],
   f: Fetch = fetch,
+  opts: ModelOptions = {},
 ): Promise<ModelResult> {
-  if (isMockConfig(cfg)) return mockResult(messages)
+  if (isMockConfig(cfg)) {
+    if (opts.mock) return mockCopilot(messages, opts.mock)
+    return mockResult(messages)
+  }
   let lastStatus = 0
   for (let attempt = 0; attempt < 2; attempt++) {
     let res: Response
     try {
-      res = await once(cfg, messages, f)
+      res = await once(cfg, messages, f, opts)
     } catch {
       lastStatus = 408 // timeout or network error: retry once
       log(lastStatus, null)
@@ -116,6 +128,25 @@ export async function runModel(
 /** Only when the token is literally "mock" outside production. */
 export function isMockConfig(cfg: Config): boolean {
   return cfg.token === "mock" && process.env.NODE_ENV !== "production"
+}
+
+function mockCopilot(
+  messages: ChatMessage[],
+  reply: (messages: ChatMessage[]) => unknown,
+): Promise<ModelResult> {
+  const text = messages
+    .map((m) => m.content)
+    .join("\n")
+    .toLowerCase()
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  if (text.includes("mock error")) return wait(500).then(() => Promise.reject(new ModelError(500)))
+  if (text.includes("mock resting")) {
+    return wait(300).then(() => Promise.reject(new AllocationExhausted()))
+  }
+  return wait(900).then(() => ({
+    response: reply(messages),
+    usage: { prompt_tokens: Math.round(text.length / 4), completion_tokens: 200 },
+  }))
 }
 
 function mockResult(messages: ChatMessage[]): Promise<ModelResult> {

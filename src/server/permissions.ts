@@ -53,6 +53,11 @@ export const ACTIONS = [
   "meeting.checkIn",
   // Ask Dueable (read-only: answers from data the role already sees)
   "assistant.ask",
+  // AI co-pilot (suggestions only; a Leader confirms every change)
+  "copilot.risks.view",
+  "copilot.risks.act",
+  "copilot.extract",
+  "copilot.reportDraft",
   // project chat (everyone reads and sends; Leaders remove others' messages)
   "chat.view",
   "chat.send",
@@ -98,6 +103,7 @@ const ADVISER: readonly Action[] = [
   "meeting.view",
   "meeting.checkIn",
   "assistant.ask",
+  "copilot.risks.view",
   "chat.view",
   "chat.send",
 ]
