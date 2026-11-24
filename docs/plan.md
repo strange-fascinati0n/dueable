@@ -114,6 +114,10 @@ someone act. A member should know what to do next within five seconds.
   `report.summary`/`summary_ai_assisted`/`summary_by_id`, `assistant_daily.copilot_calls`) · built in a cloud
   session without the dev DB: no localhost look check · to-dos: run the co-pilot checklist on production
   (each role, phone 390, dark mode), watch Workers AI neurons for a week.
+- Fix: decisions added by "Find action items" now show in the minutes box at once, and "Save minutes" can no
+  longer overwrite them with the old text (first localhost check of the co-pilot, with the dev AI mock) ·
+  2026-11-25 · no migration · to-dos: on production, add decisions from a meeting and confirm they stay
+  after editing the minutes.
 
 ## Privacy (minors: some members may be senior high students under 18)
 
