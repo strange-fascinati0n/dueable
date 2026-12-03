@@ -118,6 +118,13 @@ someone act. A member should know what to do next within five seconds.
   longer overwrite them with the old text (first localhost check of the co-pilot, with the dev AI mock) ·
   2026-11-25 · no migration · to-dos: on production, add decisions from a meeting and confirm they stay
   after editing the minutes.
+- Home dashboard (decision 75): stat cards with week-over-week chips (Open, Overdue, To review / My
+  deliverables, On time), weekly chart (Tasks/Submissions, 8 Manila weeks, tap tooltips), status ring, team
+  workload top 5 with on time, Needs your attention (top 5 + See all, delay risks inside), Coming up (7 days +
+  chat), rate banner, New task / Invite in the title row; each card loads and fails on its own; the five area
+  cards are gone; the demo gets 4 more finished tasks · 2026-12-03 · no migration · to-dos: run the Home
+  checklist on production (demo as Leader, a Member, a new empty project, an archived project; iPhone and
+  Android tap tooltip / See all / toggle; dark mode).
 
 ## Privacy (minors: some members may be senior high students under 18)
 
@@ -254,12 +261,20 @@ someone act. A member should know what to do next within five seconds.
 ### 4. Home dashboard + command bar
 
 - **Why / who:** each role opens Dueable and sees what to do now.
-- **Screen `/p/[id]`** (the project's Home):
-  - Top row, 4 stat cards (2×2 on phone): "Overall progress" (ring, "62%", "15 of 24 tasks done"; no tasks → "—" and "No tasks yet"); "Due this week" (Manila Mon–Sun; Member: own tasks; others: all; number + "tasks"); "Pending reviews" (Leader/Adviser: submissions awaiting review, button "Review" → submissions; Member: own submissions "Waiting for review"); "Next deadline" (nearest upcoming deliverable for the user: title + "Sep 17, 11:59 PM"; Member with nothing submitted gets button "Submit"; none → "No upcoming deadlines").
-  - Middle: "Needs your attention" (max 10, ordered overdue first, then soonest): Leader: overdue tasks (all), tasks in For review ("Review"), submissions to review ("Review"); Adviser: submissions to review, overdue tasks (view only, "Open"); Member: own overdue tasks ("Open"), own tasks due within 3 days ("Open"), deliverables not submitted due within 7 days or overdue ("Submit"), submissions Needs revision ("Revise"). Each row: icon, title, context line ("Overdue · Sep 17", "Ana Reyes · Chapter 2 draft"), one action button. Empty: check icon + "You're all caught up."
-  - Right column (stacks below on phone): "Upcoming" next 14 days: task due dates (chips) and deliverable deadlines (flag icon), grouped by day "Today", "Tomorrow", "Sep 21".
-  - Bottom: "Recent activity", last 20, e.g. "Ana Reyes submitted Chapter 2 draft · 10 min ago"; relative times "just now", "10 min ago", "3 hr ago", "Yesterday", then "Sep 17, 2026"; respects review-visibility rule.
-  - Progress ring animates once on load (respect `prefers-reduced-motion`).
+- **Screen `/p/[id]`** (the project's Home; dashboard since 2026-12-03, decision 75, replaces decision 69):
+  - Title row: project name; Leaders on active projects get "New task" and "Invite" (copy/share the invite link;
+    hidden when invites are off, so never in the demo). Icon-only below 640 px.
+  - Rate banner (Leaders/Members with teammates left to rate): "Rate your teammates · {round}" + "Rate".
+  - Stat cards (2 × 2 on phone, 4 across from 1280 px), each a link: Open tasks, Overdue, To review
+    (Leader/Adviser) or My deliverables (Member: own, due in the next 7 Manila days, to submit or revise),
+    On time (this week's finished tasks with a due date). Chips compare with the same moment 7 days ago (On
+    time: last full week, in points); arrow icon + text; "No data last week" when there is nothing to compare.
+  - Cards: Needs your attention (top 5, "See all (N)", delay-risk row first for Leaders/Advisers, Member load
+    line), Progress ring (whole project: Done, Overdue, For review, In progress, To do), Weekly progress (Due vs
+    Completed / Received per Manila week, at most 8, never before the project's first week), Coming up (next 7
+    days, next meeting, current phase, chat unread), Team workload (top 5 + Unassigned, on time over 30 days;
+    Members: "Your workload", own bar only). Folded "Recent activity" at the bottom.
+  - Members get only their own numbers (filtered on the server) plus the project's task-status counts.
 - **Command bar (Ctrl/Cmd + K, top-bar search button, phone search icon):** shadcn Command (`cmdk`). Groups: "Go to" (Home, Tasks, Submissions, Members, Settings for Leaders, Your projects), "Actions" ("New task" for Leader/Member, "New deliverable" for Leader, "Join with code", "Switch theme"), "Tasks" and "Deliverables" (title search in the current project, server-side, top 8, opens panel/detail), "Projects" (switch). Empty: "No results for "chapter 9"." Phone: full-screen sheet.
 - **Cases:** each role sees its own card wording and actions as above; empty project: stat cards show empty values and attention list shows "You're all caught up."; archived project: banner and no action buttons.
 - **Browser differences:** none beyond shortcut label (⌘ vs Ctrl).
@@ -268,32 +283,21 @@ someone act. A member should know what to do next within five seconds.
 
 ## Screen sketches
 
-Home, desktop:
+Home, desktop (dashboard, decision 75):
 
 ```
-┌Sidebar────┐┌Search… Ctrl K──────────────────────────(avatar)┐
-│Thesis Gr▾ ││[Progress 62%][Due this wk 5][Reviews 2][Next: Ch2]│
-│ Home      ││┌Needs your attention────────┐┌Upcoming──────────┐│
-│ Tasks     │││! #12 Write Ch.2  Overdue [Open]││Today  ⚑ Ch2 draft││
-│ Submissions││✎ Ana · Ch2 draft     [Review]││Tue    #14 Survey ││
-│ Members   ││└────────────────────────────┘└──────────────────┘│
-│ Settings  ││ Recent activity: Ana submitted Chapter 2 draft · 10m│
-└───────────┘└───────────────────────────────────────────────────┘
+┌ Thesis Group 3 ─────────────────────────────── [+ New task] [Invite] ┐
+│ ☆ Rate your teammates · Final peer evaluation                 [Rate] │
+│[Open tasks 24 ▲4][Overdue 3 ▼1][To review 5 · 2 new][On time 86% ▲12]│
+│┌Weekly progress [Tasks|Submissions]──────┐┌Progress (ring 45%)──────┐│
+│└─────────────────────────────────────────┘└─────────────────────────┘│
+│┌Team workload──────┐┌Needs your attention┐┌Coming up · next 7 days──┐│
+│ ▸ Recent activity · 20                                               │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-Home, phone (390):
-
-```
-┌ Thesis Group 3 ▾   🔍 (A)┐
-│[Progress 62%][Due wk 5]  │
-│[Reviews 2]  [Next: Ch2]  │
-│ Needs your attention     │
-│ ! #12 Write Ch.2 [Open]  │
-│ Upcoming · Activity …    │
-├──────────────────────────┤
-│ Home  Tasks  Submit  More│
-└──────────────────────────┘
-```
+Home, phone (390): title + icon buttons, rate banner, stats 2 × 2, then attention, ring, weekly chart, coming
+up, workload, Recent activity (one column; this is also the DOM order).
 
 Board, desktop / phone:
 
