@@ -23,17 +23,7 @@ import { toRiskInputs } from "@/features/copilot/queries"
 import { homeRiskLine, memberLoadLine } from "@/features/copilot/risk"
 import { riskPanel } from "@/features/copilot/view"
 import { homeTasks, recentActivity, reviewQueue } from "@/features/home/queries"
-import {
-  activityText,
-  attentionItems,
-  calendarCard,
-  chatCard,
-  type HomeCard,
-  insightsCard,
-  teamCard,
-  upcoming,
-  workCard,
-} from "@/features/home/service"
+import { activityText, attentionItems } from "@/features/home/service"
 import { projectInsights } from "@/features/insights/queries"
 import { nextMeeting } from "@/features/meetings/queries"
 import { homeRatePrompt, peerSection } from "@/features/peer-review/queries"
@@ -57,62 +47,6 @@ const KIND_ICON = {
   submit: Send,
   revise: RotateCcw,
   rate: Star,
-}
-
-/** One area's summary: 2–4 facts (or an empty line), an optional first step, "Open <Area>". */
-function AreaCard({
-  projectId,
-  area,
-  data,
-  readOnly,
-  share,
-}: {
-  projectId: string
-  area: Area
-  data: HomeCard
-  readOnly: boolean
-  /** Team: the first step is a share/copy of the invite link. */
-  share?: { title: string }
-}) {
-  const Icon = AREA_ICON[area]
-  const action = readOnly ? null : data.action
-  return (
-    <Card className="flex min-w-0 flex-col gap-3 p-4 shadow-card">
-      <h2 className="flex items-center gap-2 text-lead font-semibold">
-        <Icon className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden />
-        {AREA_LABEL[area]}
-      </h2>
-      {data.empty ? (
-        <p className="text-sm text-muted-foreground">{data.empty}</p>
-      ) : (
-        <ul className="flex min-w-0 flex-col gap-1 text-sm">
-          {data.lines.map((l) => (
-            <li key={l} className="truncate" title={l}>
-              {l}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        {action ? (
-          share ? (
-            <ShareLinkButton url={action.href} title={share.title} />
-          ) : (
-            <Button asChild size="sm">
-              <Link href={action.href}>{action.label}</Link>
-            </Button>
-          )
-        ) : null}
-        <Link
-          href={areaHref(projectId, area)}
-          className="ml-auto inline-flex min-h-11 items-center gap-0.5 text-sm text-primary underline-offset-4 hover:underline md:min-h-0"
-        >
-          Open {AREA_LABEL[area]}
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
-      </div>
-    </Card>
-  )
 }
 
 export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
@@ -179,56 +113,6 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
   const relevant = member ? deliverables.filter((d) => d.assignedToMe) : deliverables
   const done = tasks.filter((t) => t.status === "done").length
   const phase = phases.find((p) => p.startDate <= today && p.endDate >= today) ?? null
-
-  const cards: { area: Area; data: HomeCard; share?: { title: string } }[] = [
-    {
-      area: "work",
-      data: workCard({
-        role: ctx.role,
-        viewerId: ctx.user.id,
-        projectId: id,
-        tasks,
-        reviews,
-        deliverables: relevant,
-        today,
-        now,
-        canCreateTask: can(ctx.role, "task.create") && !readOnly,
-      }),
-    },
-    {
-      area: "calendar",
-      data: calendarCard({
-        groups: upcoming(tasks, relevant, today, now, ctx.role, ctx.user.id),
-        meeting: meetingNext,
-        phase,
-        today,
-        now,
-      }),
-    },
-    { area: "chat", data: chatCard({ unread, last: chat.last, names: chat.names }) },
-    {
-      area: "insights",
-      data: insightsCard({
-        role: ctx.role,
-        empty: insights.empty,
-        rows: insights.rows,
-        percentDone: member ? null : progressPercent(done, tasks.length),
-        peerOpen: member ? (ratePrompt?.mine ?? null) : (peer?.open?.progress ?? null),
-      }),
-    },
-    {
-      area: "team",
-      data: teamCard({
-        role: ctx.role,
-        members,
-        inviteEnabled: ctx.project.inviteEnabled,
-        demo: ctx.project.isDemo,
-        writable: !readOnly,
-        inviteUrl: `${appUrl()}/join/${ctx.project.inviteCode}`,
-      }),
-      share: { title: `Join ${ctx.project.name} on Dueable` },
-    },
-  ]
 
   return (
     <div className="flex flex-col gap-6">
@@ -310,19 +194,6 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
           </Card>
         )}
       </section>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {cards.map((c) => (
-          <AreaCard
-            key={c.area}
-            projectId={id}
-            area={c.area}
-            data={c.data}
-            readOnly={readOnly}
-            share={c.area === "team" ? c.share : undefined}
-          />
-        ))}
-      </div>
 
       <details className="group rounded-xl border bg-card shadow-card">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
