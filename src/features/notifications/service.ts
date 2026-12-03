@@ -174,6 +174,18 @@ export function meetingRecipients(members: { userId: string }[], actorId: string
   return [...new Set(members.map((m) => m.userId))].filter((id) => id !== actorId)
 }
 
+/** "I can't attend": active Leaders except the sender (the reason never goes in a notification). */
+export function leaderRecipients(
+  members: { userId: string; role: MemberRole }[],
+  actorId: string,
+): string[] {
+  return [
+    ...new Set(
+      members.filter((m) => m.role === "leader" && m.userId !== actorId).map((m) => m.userId),
+    ),
+  ]
+}
+
 /** What a meeting edit changed for notification purposes, or null (title/agenda only = silent). */
 export function meetingChange(
   before: { startsAt: Date; endsAt: Date; location: string | null; meetingUrl: string | null },
@@ -262,6 +274,12 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
       return starts
         ? `${meetingTitle} is today at ${formatTime(starts)}`
         : `${meetingTitle} is today`
+    case "meeting_proposed":
+      return `${actor} proposed times for ${meetingTitle}. Mark when you're busy`
+    case "meeting_proposal_changed":
+      return `New times for ${meetingTitle}`
+    case "meeting_cant_attend":
+      return `${actor} can't attend ${meetingTitle}`
     case "chat_mention":
       return `${actor} mentioned you in ${p.title ?? "the project"} chat`
     default:
@@ -291,6 +309,9 @@ export function kindTone(kind: NotificationKind): KindTone {
     case "meeting_changed":
     case "meeting_cancelled":
     case "meeting_today":
+    case "meeting_proposed":
+    case "meeting_proposal_changed":
+    case "meeting_cant_attend":
       return "meeting"
     case "chat_mention":
       return "mention"
@@ -304,6 +325,11 @@ export function notificationHref(n: NotificationView): string {
   const base = `/p/${n.projectId}`
   if (n.kind === "chat_mention") {
     return n.payload.messageId ? `${base}/chat?m=${n.payload.messageId}` : `${base}/chat`
+  }
+  if (n.kind === "meeting_proposed" || n.kind === "meeting_proposal_changed") {
+    return n.payload.proposalId
+      ? `${base}/meetings/proposals/${n.payload.proposalId}`
+      : `${base}/meetings`
   }
   if (n.kind.startsWith("meeting_")) {
     return n.meetingId ? `${base}/meetings/${n.meetingId}` : `${base}/meetings`

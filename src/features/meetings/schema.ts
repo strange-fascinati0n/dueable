@@ -14,6 +14,7 @@ import {
   TITLE_REQUIRED,
   TITLE_TOO_LONG,
 } from "./service"
+import { MAX_OPTIONS, TOO_MANY_OPTIONS } from "./proposals"
 
 const day = z.string().max(10)
 const time = z.string().max(5)
@@ -33,6 +34,9 @@ export const createMeetingInput = z.object({
   projectId: z.uuid(),
   ...meetingFields,
   createGoogleMeet: z.boolean().default(false),
+  /** Make official: the proposal and the option picked (both or neither). */
+  proposalId: z.uuid().optional(),
+  optionId: z.uuid().optional(),
 })
 
 export const updateMeetingInput = z.object({
@@ -69,3 +73,36 @@ export const actionItemArchiveInput = actionItemRef.extend({ archived: z.boolean
 
 export type CreateMeetingInput = z.input<typeof createMeetingInput>
 export type UpdateMeetingInput = z.input<typeof updateMeetingInput>
+
+// --- Proposals ---------------------------------------------------------------------------------
+
+/** Times checked by checkOptions in the action (1–3, future, ≤ 8 h). */
+const optionInput = z.object({ id: z.uuid().nullish(), day, start: time, end: time })
+
+const proposalFields = {
+  title: meetingFields.title,
+  location: meetingFields.location,
+  meetingUrl: meetingFields.meetingUrl,
+  agenda: meetingFields.agenda,
+  options: z.array(optionInput).max(MAX_OPTIONS, TOO_MANY_OPTIONS),
+}
+
+export const createProposalInput = z.object({ projectId: z.uuid(), ...proposalFields })
+
+export const proposalRef = z.object({ projectId: z.uuid(), proposalId: z.uuid() })
+
+export const updateProposalInput = proposalRef.extend(proposalFields)
+
+export const withdrawProposalInput = proposalRef.extend({ withdrawn: z.boolean() })
+
+export const answerInput = proposalRef.extend({
+  optionId: z.uuid(),
+  answer: z.enum(["free", "busy"]).nullable(),
+})
+
+/** Reason checked by checkReason (trim, 1–200, no control characters). */
+export const noticeInput = meetingRef.extend({ reason: z.string().max(1000) })
+
+export const noticeWithdrawInput = meetingRef.extend({ withdrawn: z.boolean() })
+
+export type ProposalFormInput = z.input<typeof createProposalInput>

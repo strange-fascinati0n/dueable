@@ -10,6 +10,7 @@ import {
 } from "@/server/db/schema"
 import {
   deliverableAssignRecipients,
+  leaderRecipients,
   meetingRecipients,
   type NewNotification,
   reviewRecipient,
@@ -187,6 +188,44 @@ export async function notifyMeeting(input: {
         startsAt: input.meeting.startsAt.getTime(),
         ...(input.change ? { change: input.change } : {}),
       },
+    }))
+  })
+}
+
+/** Proposal sent / times added or changed → all active members except the actor. */
+export async function notifyProposal(input: {
+  kind: "meeting_proposed" | "meeting_proposal_changed"
+  actorId: string
+  projectId: string
+  proposal: { id: string; title: string }
+}) {
+  await safely(input.kind, async () => {
+    const members = await activeMembers(input.projectId)
+    return meetingRecipients(members, input.actorId).map((userId) => ({
+      userId,
+      projectId: input.projectId,
+      kind: input.kind,
+      actorId: input.actorId,
+      payload: { title: input.proposal.title, proposalId: input.proposal.id },
+    }))
+  })
+}
+
+/** "I can't attend" → active Leaders except the sender. Title only; never the reason. */
+export async function notifyCantAttend(input: {
+  actorId: string
+  projectId: string
+  meeting: { id: string; title: string; startsAt: Date }
+}) {
+  await safely("meeting_cant_attend", async () => {
+    const members = await activeMembers(input.projectId)
+    return leaderRecipients(members, input.actorId).map((userId) => ({
+      userId,
+      projectId: input.projectId,
+      kind: "meeting_cant_attend" as const,
+      actorId: input.actorId,
+      meetingId: input.meeting.id,
+      payload: { title: input.meeting.title, startsAt: input.meeting.startsAt.getTime() },
     }))
   })
 }

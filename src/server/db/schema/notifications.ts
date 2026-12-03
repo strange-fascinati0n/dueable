@@ -34,6 +34,9 @@ export type NotificationKind =
   | "meeting_changed"
   | "meeting_cancelled"
   | "meeting_today"
+  | "meeting_proposed"
+  | "meeting_proposal_changed"
+  | "meeting_cant_attend"
   | "chat_mention"
 
 /** Titles/numbers/version/deadline as of creation. Never emails, file names or comments. */
@@ -51,6 +54,8 @@ export type NotificationPayload = {
   change?: "time" | "place"
   /** chat_mention: the message to scroll to (never its text). `title` is the project name. */
   messageId?: string
+  /** meeting_proposed / meeting_proposal_changed: the proposal to open. */
+  proposalId?: string
 }
 
 /** One in-app notification for one recipient. Kept forever; the bell shows the last 30 days. */

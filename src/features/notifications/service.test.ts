@@ -9,6 +9,7 @@ import {
   type DueTask,
   groupByDay,
   kindTone,
+  leaderRecipients,
   meetingChange,
   meetingRecipients,
   notificationHref,
@@ -305,6 +306,43 @@ describe("meeting notifications", () => {
   it("tone and link go to the meeting page", () => {
     expect(kindTone("meeting_today")).toBe("meeting")
     expect(notificationHref(view("meeting_scheduled", t))).toBe(`/p/${P}/meetings/m1`)
+  })
+  it("proposal and can't-attend texts (never a reason)", () => {
+    const p = { title: "Defense prep", proposalId: "pr1" }
+    expect(notificationText(view("meeting_proposed", p), now)).toBe(
+      "Carlo Mendoza proposed times for Defense prep. Mark when you're busy",
+    )
+    expect(notificationText(view("meeting_proposal_changed", p), now)).toBe(
+      "New times for Defense prep",
+    )
+    expect(
+      notificationText(
+        { ...view("meeting_cant_attend", { title: "Weekly sync" }), actorName: "Ana Reyes" },
+        now,
+      ),
+    ).toBe("Ana Reyes can't attend Weekly sync")
+    expect(kindTone("meeting_proposed")).toBe("meeting")
+    expect(kindTone("meeting_cant_attend")).toBe("meeting")
+  })
+  it("proposal bells open the proposal; can't-attend opens the meeting", () => {
+    expect(notificationHref(view("meeting_proposed", { proposalId: "pr1" }))).toBe(
+      `/p/${P}/meetings/proposals/pr1`,
+    )
+    expect(notificationHref(view("meeting_proposal_changed", {}))).toBe(`/p/${P}/meetings`)
+    expect(notificationHref(view("meeting_cant_attend", {}))).toBe(`/p/${P}/meetings/m1`)
+  })
+  it("can't-attend goes to active Leaders except the sender", () => {
+    expect(
+      leaderRecipients(
+        [
+          { userId: "carlo", role: "leader" },
+          { userId: "lia", role: "leader" },
+          { userId: "ana", role: "member" },
+          { userId: "prof", role: "adviser" },
+        ],
+        "carlo",
+      ),
+    ).toEqual(["lia"])
   })
   it("recipients: every active member except the actor", () => {
     expect(

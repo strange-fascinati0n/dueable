@@ -14,8 +14,22 @@ import { meetingChange } from "@/features/notifications/service"
 import { afterTaskCreated, assertAssignable, insertTask } from "@/features/tasks/create"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { db } from "@/server/db"
-import { meeting, meetingActionItem, meetingAttendance, projectMember } from "@/server/db/schema"
+import {
+  meeting,
+  meetingActionItem,
+  meetingAttendance,
+  meetingProposal,
+  projectMember,
+} from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
+import { allOptions } from "./proposal-queries"
+import {
+  makeOfficialError,
+  OPTION_GONE,
+  PROPOSAL_CLOSED,
+  PROPOSAL_NOT_FOUND,
+  proposalState,
+} from "./proposals"
 import {
   actionItemArchiveInput,
   actionItemInput,
@@ -89,6 +103,31 @@ function checkForm(v: FormFields) {
   }
 }
 
+/** Make official: the proposal must be open and the option active and not yet started. */
+async function officialSource(projectId: string, proposalId: string, optionId?: string) {
+  if (!optionId) throw new ActionError(OPTION_GONE)
+  const [p] = await db
+    .select()
+    .from(meetingProposal)
+    .where(
+      and(
+        eq(meetingProposal.id, proposalId),
+        eq(meetingProposal.projectId, projectId),
+        isNull(meetingProposal.archivedAt),
+      ),
+    )
+  if (!p) throw new ActionError(PROPOSAL_NOT_FOUND)
+  const options = await allOptions(p.id)
+  const now = new Date()
+  const error = makeOfficialError({
+    state: proposalState(p, options, now),
+    option: options.find((o) => o.id === optionId) ?? null,
+    now,
+  })
+  if (error) throw new ActionError(error)
+  return { id: p.id, optionId }
+}
+
 export async function createMeeting(
   input: unknown,
 ): Promise<ActionResult<{ id: string; googleFailed: boolean }>> {
@@ -96,10 +135,32 @@ export async function createMeeting(
     const v = parse(createMeetingInput, input)
     const ctx = await requireProjectAction(v.projectId, "meeting.manage")
     const fields = checkForm(v)
-    const [row] = await db
-      .insert(meeting)
-      .values({ projectId: v.projectId, ...fields, createdById: ctx.user.id })
-      .returning()
+    const proposal = v.proposalId
+      ? await officialSource(v.projectId, v.proposalId, v.optionId)
+      : null
+    // Make official: the meeting and the proposal link land together or not at all.
+    const row = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(meeting)
+        .values({ projectId: v.projectId, ...fields, createdById: ctx.user.id })
+        .returning()
+      if (proposal) {
+        const linked = await tx
+          .update(meetingProposal)
+          .set({ meetingId: created.id, officialOptionId: proposal.optionId })
+          .where(
+            and(
+              eq(meetingProposal.id, proposal.id),
+              isNull(meetingProposal.meetingId),
+              isNull(meetingProposal.withdrawnAt),
+              isNull(meetingProposal.archivedAt),
+            ),
+          )
+          .returning({ id: meetingProposal.id })
+        if (!linked.length) throw new ActionError(PROPOSAL_CLOSED)
+      }
+      return created
+    })
     // Optional Google event + Meet link on the Leader's own calendar (never for a pasted link).
     let googleFailed = false
     if (v.createGoogleMeet && !fields.meetingUrl && !ctx.user.isDemo) {
