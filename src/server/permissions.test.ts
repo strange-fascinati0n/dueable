@@ -17,6 +17,8 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "peerReview.rate",
     "meeting.view",
     "meeting.checkIn",
+    "meeting.respond",
+    "meeting.cantAttend",
     "assistant.ask",
     "chat.view",
     "chat.send",
@@ -38,6 +40,7 @@ const expected: Record<"leader" | "member" | "adviser", Action[]> = {
     "report.view",
     "meeting.view",
     "meeting.checkIn",
+    "meeting.respond",
     "assistant.ask",
     "copilot.risks.view",
     "chat.view",
@@ -131,6 +134,19 @@ describe("project role × action table", () => {
     expect(WRITE_ACTIONS.has("meeting.view")).toBe(false)
     expect(WRITE_ACTIONS.has("meeting.manage")).toBe(true)
     expect(WRITE_ACTIONS.has("meeting.checkIn")).toBe(true)
+  })
+
+  it("meeting proposals: everyone answers; Advisers can't send \"I can't attend\"", () => {
+    for (const role of ["leader", "member", "adviser"] as const) {
+      expect(can(role, "meeting.respond")).toBe(true)
+    }
+    expect(can("leader", "meeting.cantAttend")).toBe(true)
+    expect(can("member", "meeting.cantAttend")).toBe(true)
+    expect(can("adviser", "meeting.cantAttend")).toBe(false)
+    expect(can(null, "meeting.respond")).toBe(false)
+    // Both are writes: refused on archived projects.
+    expect(WRITE_ACTIONS.has("meeting.respond")).toBe(true)
+    expect(WRITE_ACTIONS.has("meeting.cantAttend")).toBe(true)
   })
 
   it("co-pilot: Leaders and Advisers view risks; only Leaders act, extract and draft", () => {

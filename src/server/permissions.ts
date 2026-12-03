@@ -51,6 +51,10 @@ export const ACTIONS = [
   "meeting.view",
   "meeting.manage",
   "meeting.checkIn",
+  /** Answer Free/Busy on a meeting proposal (Advisers too; listed separately). */
+  "meeting.respond",
+  /** "I can't attend" on an official meeting (Leaders/Members: Advisers don't count). */
+  "meeting.cantAttend",
   // Ask Dueable (read-only: answers from data the role already sees)
   "assistant.ask",
   // AI co-pilot (suggestions only; a Leader confirms every change)
@@ -80,6 +84,8 @@ const MEMBER: readonly Action[] = [
   "peerReview.rate",
   "meeting.view",
   "meeting.checkIn",
+  "meeting.respond",
+  "meeting.cantAttend",
   "assistant.ask",
   "chat.view",
   "chat.send",
@@ -102,6 +108,7 @@ const ADVISER: readonly Action[] = [
   "report.view",
   "meeting.view",
   "meeting.checkIn",
+  "meeting.respond",
   "assistant.ask",
   "copilot.risks.view",
   "chat.view",

@@ -112,3 +112,102 @@ export const meetingActionItem = pgTable(
     check("meeting_action_item_text_len_ck", sql`char_length(${t.text}) between 1 and 120`),
   ],
 )
+
+/**
+ * A proposed meeting: 1–3 time options people answer Free/Busy. Kept apart from `meeting` so
+ * rates, reports, Insights, Ask Dueable and Google read only real meetings. `meetingId` is set
+ * when a Leader makes one option official; state (open/official/withdrawn/expired) is computed.
+ */
+export const meetingProposal = pgTable(
+  "meeting_proposal",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => project.id),
+    title: text().notNull(),
+    location: text(),
+    meetingUrl: text(),
+    agenda: text().default("").notNull(),
+    meetingId: uuid().references(() => meeting.id),
+    officialOptionId: uuid(),
+    withdrawnAt: timestamp(tz),
+    createdById: uuid()
+      .notNull()
+      .references(() => user.id),
+    archivedAt: timestamp(tz),
+    ...timestamps,
+  },
+  (t) => [
+    index("meeting_proposal_project_idx").on(t.projectId),
+    check("meeting_proposal_title_len_ck", sql`char_length(${t.title}) between 1 and 100`),
+    check("meeting_proposal_location_len_ck", sql`coalesce(char_length(${t.location}), 0) <= 200`),
+    check("meeting_proposal_agenda_len_ck", sql`char_length(${t.agenda}) <= 4000`),
+  ],
+)
+
+/** One time option. Removing or re-timing an option archives it (its answers stay with it). */
+export const meetingProposalOption = pgTable(
+  "meeting_proposal_option",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    proposalId: uuid()
+      .notNull()
+      .references(() => meetingProposal.id),
+    startsAt: timestamp(tz).notNull(),
+    endsAt: timestamp(tz).notNull(),
+    position: integer().default(0).notNull(),
+    archivedAt: timestamp(tz),
+    ...timestamps,
+  },
+  (t) => [
+    index("meeting_proposal_option_proposal_idx").on(t.proposalId),
+    check(
+      "meeting_proposal_option_time_ck",
+      sql`${t.endsAt} > ${t.startsAt} and ${t.endsAt} - ${t.startsAt} <= interval '8 hours'`,
+    ),
+  ],
+)
+
+export type ProposalAnswer = "free" | "busy"
+
+/** A person's Free/Busy for one option. No row = "No answer". */
+export const meetingProposalAnswer = pgTable(
+  "meeting_proposal_answer",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    optionId: uuid()
+      .notNull()
+      .references(() => meetingProposalOption.id),
+    userId: uuid()
+      .notNull()
+      .references(() => user.id),
+    answer: text().$type<ProposalAnswer>().notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("meeting_proposal_answer_uq").on(t.optionId, t.userId),
+    check("meeting_proposal_answer_ck", sql`${t.answer} in ('free', 'busy')`),
+  ],
+)
+
+/** "I can't attend" for an official meeting: informs Leaders only; never changes attendance. */
+export const meetingAbsenceNotice = pgTable(
+  "meeting_absence_notice",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id),
+    userId: uuid()
+      .notNull()
+      .references(() => user.id),
+    reason: text().notNull(),
+    withdrawnAt: timestamp(tz),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("meeting_absence_notice_uq").on(t.meetingId, t.userId),
+    check("meeting_absence_notice_reason_len_ck", sql`char_length(${t.reason}) between 1 and 200`),
+  ],
+)
