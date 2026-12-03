@@ -1,6 +1,6 @@
 "use client"
 
-import { Copy, Share2 } from "lucide-react"
+import { Copy, Share2, UserPlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -9,7 +9,16 @@ import { Button } from "@/components/ui/button"
  * Phones with the Web Share API (iPhone Safari, Android Chrome) show "Share link" only;
  * desktop shows "Copy link" only. Clipboard failure → select the text + "Press Ctrl+C to copy".
  */
-export function ShareLinkButton({ url, title }: { url: string; title: string }) {
+export function ShareLinkButton({
+  url,
+  title,
+  compact,
+}: {
+  url: string
+  title: string
+  /** Header button only (no URL box): "Invite" from sm up, icon-only below. */
+  compact?: { label: string }
+}) {
   const [canShare, setCanShare] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -34,10 +43,29 @@ export function ShareLinkButton({ url, title }: { url: string; title: string }) 
       await navigator.clipboard.writeText(url)
       toast.success("Link copied")
     } catch {
+      if (compact) {
+        toast.error("Couldn't copy. Open Team to copy the link.")
+        return
+      }
       inputRef.current?.select()
       const mac = /Mac|iPhone|iPad/.test(navigator.platform)
       setHint(`Press ${mac ? "⌘C" : "Ctrl+C"} to copy`)
     }
+  }
+
+  if (compact) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onClick}
+        aria-label={canShare ? "Share invite link" : "Copy invite link"}
+        className="size-9 px-0 sm:w-auto sm:px-3 pointer-coarse:size-11"
+      >
+        <UserPlus className="size-4" aria-hidden />
+        <span className="hidden sm:inline">{compact.label}</span>
+      </Button>
+    )
   }
 
   return (

@@ -5,6 +5,7 @@ import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
 import { activity, deliverable, submission, task, user, type MemberRole } from "@/server/db/schema"
 import { projectInsightsWithData } from "@/features/insights/queries"
+import { homeRatePrompt } from "@/features/peer-review/queries"
 import { listDeliverables } from "@/features/submissions/queries"
 import { listPhases } from "@/features/timeline/queries"
 import { type ActivityEntry, canSeeActivity, type HomeTask, type ReviewItem } from "./service"
@@ -94,4 +95,8 @@ export const dashPhases = cache((projectId: string) => listPhases(projectId))
 export const dashInsights = cache(
   (projectId: string, viewerId: string, seeAll: boolean, nowMs: number) =>
     projectInsightsWithData(projectId, { id: viewerId, seeAll }, "30d", new Date(nowMs)),
+)
+/** Open peer-evaluation round + the viewer's rating progress (banner and attention share it). */
+export const dashRatePrompt = cache((projectId: string, viewerId: string) =>
+  homeRatePrompt(projectId, viewerId),
 )
