@@ -85,14 +85,21 @@ function Bars({ series, doneLabel }: { series: ChartSeries; doneLabel: string })
   const { top, ticks } = niceScale(Math.max(0, ...points.flatMap((p) => [p.due, p.done])))
   const pct = (n: number) => `${(n / top) * 100}%`
 
-  // Tap elsewhere closes the tooltip (touch has no hover).
+  // Tap elsewhere or Esc closes the tooltip (touch has no hover; a tap may not move focus).
   useEffect(() => {
     if (active === null) return
     const close = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setActive(null)
     }
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActive(null)
+    }
     document.addEventListener("pointerdown", close)
-    return () => document.removeEventListener("pointerdown", close)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("pointerdown", close)
+      document.removeEventListener("keydown", esc)
+    }
   }, [active])
 
   const move = (i: number) => {
@@ -143,7 +150,6 @@ function Bars({ series, doneLabel }: { series: ChartSeries; doneLabel: string })
                 else if (e.key === "ArrowLeft") move(focus - 1)
                 else if (e.key === "Home") move(0)
                 else if (e.key === "End") move(points.length - 1)
-                else if (e.key === "Escape") setActive(null)
                 else return
                 e.preventDefault()
               }}
@@ -164,7 +170,7 @@ function Bars({ series, doneLabel }: { series: ChartSeries; doneLabel: string })
                   }}
                   onBlur={() => setActive((a) => (a === i ? null : a))}
                   onMouseEnter={() => setActive(i)}
-                  onClick={() => setActive((a) => (a === i ? null : i))}
+                  onClick={() => setActive(i)}
                   className={cn(
                     "group relative flex h-full min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     active === i && "bg-muted/60",

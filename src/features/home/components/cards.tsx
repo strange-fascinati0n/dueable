@@ -239,7 +239,10 @@ export async function AttentionCard(props: CardProps) {
           <div className="flex items-center gap-3 border-b py-2.5">
             <Gauge className="size-5 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">
+              <span
+                className="truncate font-medium"
+                title={`Delay risks · ${homeRiskLine(risks.rows.length)}`}
+              >
                 Delay risks · {homeRiskLine(risks.rows.length)}
               </span>
               <span className="line-clamp-2 text-xs text-muted-foreground" title={riskRow.text}>

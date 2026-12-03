@@ -26,7 +26,7 @@ export function DashCard({
   return (
     <Card className={cn("min-w-0 gap-4 p-4 shadow-card", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lead font-semibold">
+        <h2 className="flex min-w-0 flex-[1_1_13rem] items-center gap-2 text-lead font-semibold">
           <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           <span className="truncate">{title}</span>
           {subtitle ? (

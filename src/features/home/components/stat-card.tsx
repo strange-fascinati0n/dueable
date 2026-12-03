@@ -28,7 +28,7 @@ export function ChipView({ chip }: { chip: Chip }) {
         tone={CHIP_TONE[chip.tone]}
         icon={CHIP_ICON[chip.icon]}
         title={chip.text}
-        className="max-w-full shrink"
+        className="h-auto min-h-6 max-w-full shrink items-start rounded-lg py-1 leading-snug whitespace-normal [&>span]:whitespace-normal [&>svg]:mt-px"
       >
         <span aria-hidden>{chip.text}</span>
       </StatusPill>
@@ -52,6 +52,7 @@ export function StatCard({
   return (
     <Link
       href={href}
+      aria-label={`${label}: ${stat.value} (${stat.period}). ${stat.chip.aria}.`}
       className="group block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Card className="h-full min-h-36 gap-2 p-3 shadow-card transition-colors group-hover:bg-muted/40 sm:p-4">
@@ -60,10 +61,8 @@ export function StatCard({
             <Icon className="size-5" strokeWidth={1.75} aria-hidden />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-medium" title={label}>
-              {label}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">{stat.period}</span>
+            <span className="text-sm leading-snug font-medium break-words">{label}</span>
+            <span className="text-xs leading-snug text-muted-foreground">{stat.period}</span>
           </span>
         </div>
         <span className="tabular mt-auto text-[26px] leading-tight font-semibold sm:text-display">
