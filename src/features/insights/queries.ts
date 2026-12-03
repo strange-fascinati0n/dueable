@@ -161,6 +161,25 @@ export async function projectInsights(
   range: Range,
   now: Date,
 ): Promise<ProjectInsights> {
+  const { rows, former, workload, empty } = await projectInsightsWithData(
+    projectId,
+    viewer,
+    range,
+    now,
+  )
+  return { rows, former, workload, empty }
+}
+
+/**
+ * `projectInsights` plus the raw rows behind it (Home's weekly chart reuses them, so they load once).
+ * Server only: `data` holds every person's rows; callers filter before anything reaches a component.
+ */
+export async function projectInsightsWithData(
+  projectId: string,
+  viewer: { id: string; seeAll: boolean },
+  range: Range,
+  now: Date,
+): Promise<ProjectInsights & { data: InsightData }> {
   const people = await projectPeople(projectId, { full: viewer.seeAll })
   const [data, attendance] = await Promise.all([
     loadInsightData(projectId, people),
@@ -192,6 +211,7 @@ export async function projectInsights(
         { unassigned: false },
       ),
       empty,
+      data,
     }
   }
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
@@ -210,6 +230,7 @@ export async function projectInsights(
       { unassigned: true },
     ),
     empty,
+    data,
   }
 }
 

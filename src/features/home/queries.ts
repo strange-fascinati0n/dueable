@@ -1,8 +1,12 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
+import { cache } from "react"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
 import { activity, deliverable, submission, task, user, type MemberRole } from "@/server/db/schema"
+import { projectInsightsWithData } from "@/features/insights/queries"
+import { listDeliverables } from "@/features/submissions/queries"
+import { listPhases } from "@/features/timeline/queries"
 import { type ActivityEntry, canSeeActivity, type HomeTask, type ReviewItem } from "./service"
 
 export async function homeTasks(projectId: string): Promise<HomeTask[]> {
@@ -14,6 +18,8 @@ export async function homeTasks(projectId: string): Promise<HomeTask[]> {
       status: task.status,
       dueDate: task.dueDate,
       assigneeId: task.assigneeId,
+      completedAt: task.completedAt,
+      createdAt: task.createdAt,
     })
     .from(task)
     .where(and(eq(task.projectId, projectId), isNull(task.archivedAt)))
@@ -73,3 +79,19 @@ export async function recentActivity(
     .limit(limit * 3)
   return rows.filter((r) => canSeeActivity(r, viewer)).slice(0, limit)
 }
+
+// --- Home dashboard: per-request loaders --------------------------------------------------
+// Each card is its own async component; these make the shared reads run once per request.
+// Arguments are primitives so React's cache can match them.
+
+export const dashTasks = cache((projectId: string) => homeTasks(projectId))
+export const dashReviews = cache((projectId: string) => reviewQueue(projectId))
+export const dashDeliverables = cache((projectId: string, viewerId: string, role: MemberRole) =>
+  listDeliverables(projectId, { id: viewerId, role }),
+)
+export const dashPhases = cache((projectId: string) => listPhases(projectId))
+/** Members (no `seeAll`) get only their own row and bar; `data` stays on the server. */
+export const dashInsights = cache(
+  (projectId: string, viewerId: string, seeAll: boolean, nowMs: number) =>
+    projectInsightsWithData(projectId, { id: viewerId, seeAll }, "30d", new Date(nowMs)),
+)
