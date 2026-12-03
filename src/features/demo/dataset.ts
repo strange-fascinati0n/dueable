@@ -182,6 +182,36 @@ export function buildDemoDataset(input: {
     // Co-pilot delay warning: Bea has four items due within two days of each other.
     t(16, "Summarize the RRL matrix", { status: "todo", assigneeId: u.bea, dueDate: day(1) }),
     t(17, "Draft the Chapter 2 outline", { status: "todo", assigneeId: u.bea, dueDate: day(2) }),
+    // Finished work spread over the last weeks (on time and late) so Home's weekly chart and
+    // on-time chips have something to compare.
+    t(18, "Collect sample thesis titles from the library", {
+      status: "done",
+      assigneeId: u.kristina,
+      dueDate: day(-16),
+      completedAt: ago(17),
+      createdAt: ago(25),
+    }),
+    t(19, "Revise the problem statement", {
+      status: "done",
+      assigneeId: u.jomar,
+      dueDate: day(-11),
+      completedAt: ago(9),
+      createdAt: ago(20),
+    }),
+    t(20, "Send the questionnaire draft to the adviser", {
+      status: "done",
+      assigneeId: u.bea,
+      dueDate: day(-3),
+      completedAt: ago(1),
+      createdAt: ago(12),
+    }),
+    t(21, "Set up the shared reference folder", {
+      status: "done",
+      assigneeId: u.leader,
+      dueDate: day(0),
+      completedAt: ago(0, 1),
+      createdAt: ago(6),
+    }),
   ]
   const byNo = (n: number) => tasks[n - 1]
 
