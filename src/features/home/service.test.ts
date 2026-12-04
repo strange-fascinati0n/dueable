@@ -204,3 +204,40 @@ describe("attention: rate your teammates", () => {
     expect(attentionItems({ ...base, role: "leader" })).toEqual([])
   })
 })
+
+describe("attention: pick your free times", () => {
+  const now = new Date("2026-12-04T02:00:00Z")
+  const base = {
+    viewerId: "u1",
+    projectId: "p1",
+    tasks: [],
+    reviews: [],
+    mine: [],
+    today: "2026-12-04",
+    now,
+  }
+  const options = [
+    { startsAt: new Date("2026-12-11T05:00:00Z") },
+    { startsAt: new Date("2026-12-10T07:00:00Z") },
+  ]
+  it("one Answer item per proposal, for every role", () => {
+    for (const role of ["leader", "member", "adviser"] as const) {
+      const items = attentionItems({
+        ...base,
+        role,
+        proposals: [{ id: "pr1", title: "Defense prep", options }],
+      })
+      expect(items).toEqual([
+        expect.objectContaining({
+          kind: "answer",
+          title: "Pick your free times: Defense prep",
+          context: "2 options · Dec 10–11",
+          action: "Answer",
+          href: "/p/p1/meetings/proposals/pr1",
+          overdue: false,
+          when: options[1].startsAt.getTime(),
+        }),
+      ])
+    }
+  })
+})

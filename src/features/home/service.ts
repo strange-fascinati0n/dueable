@@ -1,6 +1,7 @@
 // Pure rules for the Home dashboard.
 import { addDays, formatShortDate, manilaDay } from "@/lib/format"
 import type { ActivityType, MemberRole, TaskStatus } from "@/server/db/schema"
+import { attentionTitle, optionsRangeText } from "@/features/meetings/proposals"
 import { isOverdue } from "@/features/tasks/service"
 import type { PersonStatus } from "@/features/submissions/service"
 
@@ -33,10 +34,10 @@ export type MyDeliverable = {
 
 export type AttentionItem = {
   key: string
-  kind: "task" | "review_task" | "review_submission" | "submit" | "revise" | "rate"
+  kind: "task" | "review_task" | "review_submission" | "submit" | "revise" | "rate" | "answer"
   title: string
   context: string
-  action: "Open" | "Review" | "Submit" | "Revise" | "Rate"
+  action: "Open" | "Review" | "Submit" | "Revise" | "Rate" | "Answer"
   href: string
   overdue: boolean
   /** Sort time (ms): due date / deadline / submitted time. */
@@ -61,6 +62,8 @@ export function attentionItems(input: {
   now: Date
   /** Open peer-evaluation round the viewer hasn't finished rating (from peer-review rateAttention). */
   rate?: { title: string; context: string; when: number } | null
+  /** Open meeting proposals the viewer still has to answer (future options only). */
+  proposals?: { id: string; title: string; options: { startsAt: Date }[] }[]
 }): AttentionItem[] {
   const { role, viewerId, projectId, tasks, reviews, mine, today, now } = input
   const base = `/p/${projectId}`
@@ -159,6 +162,18 @@ export function attentionItems(input: {
       href: `${base}/insights/rate`,
       overdue: false,
       when: input.rate.when,
+    })
+  }
+  for (const p of input.proposals ?? []) {
+    items.push({
+      key: `answer-${p.id}`,
+      kind: "answer",
+      title: attentionTitle(p.title),
+      context: optionsRangeText(p.options, now),
+      action: "Answer",
+      href: `${base}/meetings/proposals/${p.id}`,
+      overdue: false,
+      when: Math.min(...p.options.map((o) => o.startsAt.getTime())),
     })
   }
   return items.sort((a, b) => (a.overdue === b.overdue ? a.when - b.when : a.overdue ? -1 : 1))

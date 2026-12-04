@@ -21,6 +21,7 @@ import {
   parseCalendarParams,
   shiftAnchor,
   meetingItems,
+  proposalItems,
   sortDay,
   splitCell,
   taskLockNote,
@@ -242,5 +243,26 @@ describe("params, navigation, labels", () => {
     expect(deadlineTone(new Date(now.getTime() + 47 * 3600_000), now)).toBe("soon")
     expect(deadlineTone(new Date(now.getTime() + 49 * 3600_000), now)).toBe("normal")
     expect(deadlineTone(new Date(now.getTime() - 1000), now)).toBe("past")
+  })
+})
+
+describe("proposed times", () => {
+  const today = "2026-12-04"
+  const at = (d: string, t: string) => new Date(`${d}T${t}:00+08:00`)
+  const [p] = proposalItems([
+    { id: "o1", proposalId: "pr1", title: "Defense prep", startsAt: at("2026-12-10", "15:00") },
+  ])
+  const [m] = meetingItems([
+    { id: "m1", title: "Weekly sync", startsAt: at("2026-12-10", "16:00"), meetingUrl: null },
+  ])
+  it("land on their Manila day", () => {
+    expect(p).toMatchObject({ kind: "proposal", day: "2026-12-10", proposalId: "pr1" })
+  })
+  it("come after meetings of the same day, even earlier ones", () => {
+    expect(sortDay([p, m], today).map((i) => i.kind)).toEqual(["meeting", "proposal"])
+  })
+  it("show under both Everyone and Me", () => {
+    expect(filterItems([p], { who: "me", showDone: false }, "ana")).toEqual([p])
+    expect(filterItems([p], { who: "everyone", showDone: false }, "ana")).toEqual([p])
   })
 })

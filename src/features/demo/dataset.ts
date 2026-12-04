@@ -7,8 +7,12 @@ import type {
   chatRead,
   deliverable,
   meeting,
+  meetingAbsenceNotice,
   meetingActionItem,
   meetingAttendance,
+  meetingProposal,
+  meetingProposalAnswer,
+  meetingProposalOption,
   milestone,
   notification,
   peerRating,
@@ -67,6 +71,10 @@ export type DemoDataset = {
   meetings: Insert<typeof meeting>[]
   attendance: Insert<typeof meetingAttendance>[]
   actionItems: Insert<typeof meetingActionItem>[]
+  proposals: Insert<typeof meetingProposal>[]
+  proposalOptions: Insert<typeof meetingProposalOption>[]
+  proposalAnswers: Insert<typeof meetingProposalAnswer>[]
+  absenceNotices: Insert<typeof meetingAbsenceNotice>[]
   activity: Insert<typeof activity>[]
   notifications: Insert<typeof notification>[]
   chat: Insert<typeof chatMessage>[]
@@ -437,6 +445,49 @@ export function buildDemoDataset(input: {
       createdAt: ago(1),
     },
   ]
+  // Proposal: "Chapter 3 review" with 2 times and mixed Free/Busy answers. The Leader answered
+  // only the first, so Home shows "Pick your free times". Jomar can't attend the consultation.
+  const proposalId = newId()
+  const optA = newId()
+  const optB = newId()
+  const proposals: DemoDataset["proposals"] = [
+    {
+      id: proposalId,
+      projectId: p,
+      title: "Chapter 3 review",
+      location: "Library discussion room",
+      agenda: "Walk through the methodology draft before sending it to the adviser.",
+      createdById: u.leader,
+      createdAt: ago(1),
+    },
+  ]
+  const proposalOptions: DemoDataset["proposalOptions"] = [
+    {
+      id: optA,
+      proposalId,
+      startsAt: manilaDateTime(day(6), "15:00"),
+      endsAt: manilaDateTime(day(6), "16:00"),
+      position: 0,
+    },
+    {
+      id: optB,
+      proposalId,
+      startsAt: manilaDateTime(day(7), "13:00"),
+      endsAt: manilaDateTime(day(7), "14:00"),
+      position: 1,
+    },
+  ]
+  const proposalAnswers: DemoDataset["proposalAnswers"] = [
+    { optionId: optA, userId: u.leader, answer: "free" },
+    { optionId: optA, userId: u.bea, answer: "free" },
+    { optionId: optB, userId: u.bea, answer: "busy" },
+    { optionId: optA, userId: u.kristina, answer: "free" },
+    { optionId: optB, userId: u.kristina, answer: "free" },
+    { optionId: optB, userId: u.liza, answer: "busy" },
+  ]
+  const absenceNotices: DemoDataset["absenceNotices"] = [
+    { meetingId: meetings[2].id!, userId: u.jomar, reason: "Family emergency" },
+  ]
   const startPast = manilaDateTime(day(-3), "16:00")
   const attendance: DemoDataset["attendance"] = [
     { meetingId: pastMeeting, userId: u.leader, status: "present", checkedInAt: startPast },
@@ -653,6 +704,10 @@ export function buildDemoDataset(input: {
     meetings,
     attendance,
     actionItems,
+    proposals,
+    proposalOptions,
+    proposalAnswers,
+    absenceNotices,
     activity: activityRows,
     notifications,
     chat,

@@ -3,6 +3,7 @@
 import {
   Bell,
   CalendarPlus,
+  CircleDashed,
   FilePlus,
   Flag,
   FolderOpen,
@@ -191,8 +192,19 @@ export function CommandBar() {
               </CommandItem>
             ) : null}
             {base && writable && role === "leader" ? (
-              <CommandItem onSelect={() => go(`${base}/meetings/new`)}>
-                <CalendarPlus aria-hidden /> Schedule meeting
+              <CommandItem
+                keywords={["schedule", "meeting", "poll", "free", "busy"]}
+                onSelect={() => go(`${base}/meetings/propose`)}
+              >
+                <CircleDashed aria-hidden /> Propose meeting times
+              </CommandItem>
+            ) : null}
+            {base && writable && role === "leader" ? (
+              <CommandItem
+                keywords={["schedule", "meeting"]}
+                onSelect={() => go(`${base}/meetings/new`)}
+              >
+                <CalendarPlus aria-hidden /> Set official meeting
               </CommandItem>
             ) : null}
             {base && writable && role === "leader" ? (

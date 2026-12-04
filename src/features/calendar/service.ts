@@ -58,7 +58,31 @@ export type CalMeeting = {
   online: boolean
 }
 
-export type CalItem = CalTask | CalDeliverable | CalMeeting
+/** A future time option of an open meeting proposal (never draggable). `id` = the option id. */
+export type CalProposal = {
+  kind: "proposal"
+  id: string
+  proposalId: string
+  title: string
+  startsAt: Date
+  day: string
+}
+
+export type CalItem = CalTask | CalDeliverable | CalMeeting | CalProposal
+
+/** Open proposals' future options → calendar items on their Manila start day. */
+export function proposalItems(
+  rows: { id: string; proposalId: string; title: string; startsAt: Date }[],
+): CalProposal[] {
+  return rows.map((o) => ({
+    kind: "proposal",
+    id: o.id,
+    proposalId: o.proposalId,
+    title: o.title,
+    startsAt: o.startsAt,
+    day: manilaDay(o.startsAt),
+  }))
+}
 
 /** Meeting rows → calendar items on their Manila start day. */
 export function meetingItems(
@@ -167,21 +191,26 @@ export function filterItems(items: CalItem[], f: Filters, viewerId: string): Cal
       if (f.who === "me" && it.assigneeId !== viewerId) return false
       return true
     }
-    if (it.kind === "meeting") return true
+    if (it.kind === "meeting" || it.kind === "proposal") return true
     return f.who === "me" ? it.assignedToMe : true
   })
 }
 
-const KIND_ORDER: Record<CalItem["kind"], number> = { deliverable: 0, meeting: 1, task: 2 }
+const KIND_ORDER: Record<CalItem["kind"], number> = {
+  deliverable: 0,
+  meeting: 1,
+  proposal: 2,
+  task: 3,
+}
 
-/** Deliverables first (by time), then meetings (by time), then tasks in board order. */
+/** Deliverables first (by time), then meetings, then proposed times (by time), then tasks. */
 export function sortDay(items: CalItem[], today: string): CalItem[] {
   const cmp = compareTasks(today)
   return [...items].sort((a, b) => {
     if (a.kind !== b.kind) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
     if (a.kind === "deliverable" && b.kind === "deliverable")
       return a.dueAt.getTime() - b.dueAt.getTime()
-    if (a.kind === "meeting" && b.kind === "meeting")
+    if ((a.kind === "meeting" || a.kind === "proposal") && a.kind === b.kind)
       return a.startsAt.getTime() - b.startsAt.getTime()
     const ta = a as CalTask
     const tb = b as CalTask

@@ -26,6 +26,7 @@ import { BriefLoader } from "@/features/copilot/components/brief-loader"
 import { toRiskInputs } from "@/features/copilot/queries"
 import { homeRiskLine, memberLoadLine } from "@/features/copilot/risk"
 import { riskPanel } from "@/features/copilot/view"
+import { proposalsToAnswer } from "@/features/meetings/proposals"
 import { nextMeeting } from "@/features/meetings/queries"
 import { rateAttention } from "@/features/peer-review/service"
 import { WorkloadChart } from "@/features/insights/components/workload-chart"
@@ -55,6 +56,7 @@ import {
   dashDeliverables,
   dashInsights,
   dashPhases,
+  dashProposals,
   dashRatePrompt,
   dashReviews,
   dashTasks,
@@ -180,11 +182,12 @@ export async function AttentionCard(props: CardProps) {
   const v = view(props)
   const ctx = props.ctx
   const data = await guarded("attention", v.id, async () => {
-    const [tasks, reviews, deliverables, prompt] = await Promise.all([
+    const [tasks, reviews, deliverables, prompt, proposals] = await Promise.all([
       dashTasks(v.id),
       v.member ? Promise.resolve([]) : dashReviews(v.id),
       dashDeliverables(v.id, v.me, v.role),
       v.role === "adviser" || v.readOnly ? Promise.resolve(null) : dashRatePrompt(v.id, v.me),
+      v.readOnly || !can(v.role, "meeting.respond") ? Promise.resolve([]) : dashProposals(v.id),
     ])
     const mine = deliverables
       .filter((d) => d.assignedToMe && d.myStatus)
@@ -204,6 +207,12 @@ export async function AttentionCard(props: CardProps) {
         round: prompt?.round ?? null,
         mine: prompt?.mine ?? null,
       }),
+      proposals: proposalsToAnswer(
+        proposals,
+        proposals.flatMap((p) => p.answers),
+        v.me,
+        v.now,
+      ),
     })
     // Delay risks: Leaders/Advisers only (whole-project rows); the Member's own load line instead.
     const risks = can(v.role, "copilot.risks.view")

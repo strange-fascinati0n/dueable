@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  CircleDashed,
   ClipboardCheck,
   ListTodo,
   RotateCcw,
@@ -23,6 +24,7 @@ const KIND_ICON = {
   submit: Send,
   revise: RotateCcw,
   rate: Star,
+  answer: CircleDashed,
 }
 
 function Row({ a, readOnly }: { a: AttentionItem; readOnly: boolean }) {

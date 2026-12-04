@@ -8,6 +8,7 @@ import { projectInsightsWithData } from "@/features/insights/queries"
 import { homeRatePrompt } from "@/features/peer-review/queries"
 import { listDeliverables } from "@/features/submissions/queries"
 import { listPhases } from "@/features/timeline/queries"
+import { listProposals } from "@/features/meetings/proposal-queries"
 import { type ActivityEntry, canSeeActivity, type HomeTask, type ReviewItem } from "./service"
 
 export async function homeTasks(projectId: string): Promise<HomeTask[]> {
@@ -96,6 +97,8 @@ export const dashInsights = cache(
   (projectId: string, viewerId: string, seeAll: boolean, nowMs: number) =>
     projectInsightsWithData(projectId, { id: viewerId, seeAll }, "30d", new Date(nowMs)),
 )
+/** Proposals for the "Pick your free times" attention items (open/expired; filtered in service). */
+export const dashProposals = cache((projectId: string) => listProposals(projectId))
 /** Open peer-evaluation round + the viewer's rating progress (banner and attention share it). */
 export const dashRatePrompt = cache((projectId: string, viewerId: string) =>
   homeRatePrompt(projectId, viewerId),

@@ -64,6 +64,25 @@ async function clearDemoProject(tx: Tx, projectId: string, userIds: string[]) {
     .select({ id: s.meeting.id })
     .from(s.meeting)
     .where(eq(s.meeting.projectId, projectId))
+  // Proposals (answers → options → proposals) and "I can't attend" notices go before meetings.
+  const proposalIds = tx
+    .select({ id: s.meetingProposal.id })
+    .from(s.meetingProposal)
+    .where(eq(s.meetingProposal.projectId, projectId))
+  const optionIds = tx
+    .select({ id: s.meetingProposalOption.id })
+    .from(s.meetingProposalOption)
+    .where(inArray(s.meetingProposalOption.proposalId, proposalIds))
+  await tx
+    .delete(s.meetingProposalAnswer)
+    .where(inArray(s.meetingProposalAnswer.optionId, optionIds))
+  await tx
+    .delete(s.meetingProposalOption)
+    .where(inArray(s.meetingProposalOption.proposalId, proposalIds))
+  await tx.delete(s.meetingProposal).where(eq(s.meetingProposal.projectId, projectId))
+  await tx
+    .delete(s.meetingAbsenceNotice)
+    .where(inArray(s.meetingAbsenceNotice.meetingId, meetingIds))
   await tx.delete(s.meetingActionItem).where(inArray(s.meetingActionItem.meetingId, meetingIds))
   await tx.delete(s.meetingAttendance).where(inArray(s.meetingAttendance.meetingId, meetingIds))
   await tx.delete(s.meeting).where(eq(s.meeting.projectId, projectId))
@@ -175,6 +194,10 @@ export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?:
     await tx.insert(s.meeting).values(data.meetings)
     await tx.insert(s.meetingAttendance).values(data.attendance)
     await tx.insert(s.meetingActionItem).values(data.actionItems)
+    await tx.insert(s.meetingProposal).values(data.proposals)
+    await tx.insert(s.meetingProposalOption).values(data.proposalOptions)
+    await tx.insert(s.meetingProposalAnswer).values(data.proposalAnswers)
+    await tx.insert(s.meetingAbsenceNotice).values(data.absenceNotices)
     await tx.insert(s.activity).values(data.activity)
     await tx.insert(s.notification).values(data.notifications)
     await tx.insert(s.chatMessage).values(data.chat)

@@ -125,4 +125,19 @@ describe("demo dataset", () => {
     )
     expect(sorted).toEqual(d.chat)
   })
+
+  it("one open proposal with 2 future times and mixed answers; one notice on the upcoming meeting", () => {
+    const d = build()
+    const NOW = new Date("2026-11-22T04:00:00Z")
+    expect(d.proposals).toHaveLength(1)
+    expect(d.proposalOptions).toHaveLength(2)
+    expect(d.proposalOptions.every((o) => (o.startsAt as Date) > NOW)).toBe(true)
+    const answers = new Set(d.proposalAnswers.map((a) => a.answer))
+    expect(answers).toEqual(new Set(["free", "busy"]))
+    const upcoming = d.meetings[2]
+    expect(d.absenceNotices).toEqual([
+      expect.objectContaining({ meetingId: upcoming.id, reason: "Family emergency" }),
+    ])
+    expect((upcoming.startsAt as Date) > NOW).toBe(true)
+  })
 })

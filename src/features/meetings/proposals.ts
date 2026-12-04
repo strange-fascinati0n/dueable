@@ -314,6 +314,32 @@ export function busyWarning(names: string[]): string | null {
   return names.length ? `${names.length} busy at this time: ${names.join(", ")}` : null
 }
 
+/**
+ * Home attention: open proposals where the viewer still has an unanswered future option.
+ * One entry per proposal with its future options (for the "2 options · Dec 10–11" line).
+ */
+export function proposalsToAnswer<
+  P extends ProposalFlags & { id: string; title: string; options: ProposalOption[] },
+>(
+  proposals: P[],
+  answers: AnswerRow[],
+  viewerId: string,
+  now: Date,
+): { id: string; title: string; options: ProposalOption[] }[] {
+  return proposals
+    .filter((p) => proposalState(p, p.options, now) === "open")
+    .map((p) => ({ p, future: futureOptions(p.options, now) }))
+    .filter(
+      ({ future }) =>
+        !hasAnsweredAll(
+          viewerId,
+          future.map((o) => o.id),
+          answers,
+        ),
+    )
+    .map(({ p, future }) => ({ id: p.id, title: p.title, options: future }))
+}
+
 // --- Text --------------------------------------------------------------------------------------
 
 /** "3 options · Dec 10–12" / "1 option · Dec 10" / "2 options · Dec 30–Jan 2". */

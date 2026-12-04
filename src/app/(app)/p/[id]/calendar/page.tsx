@@ -1,7 +1,13 @@
 import type { Metadata } from "next"
 import { CalendarView } from "@/features/calendar/components/calendar-view"
 import { calendarDeliverables, calendarTasks } from "@/features/calendar/queries"
-import { loadRange, meetingItems, parseCalendarParams } from "@/features/calendar/service"
+import {
+  loadRange,
+  meetingItems,
+  parseCalendarParams,
+  proposalItems,
+} from "@/features/calendar/service"
+import { calendarProposalOptions } from "@/features/meetings/proposal-queries"
 import { calendarMeetings } from "@/features/meetings/queries"
 import { TimelineView } from "@/features/timeline/components/timeline-view"
 import { listMilestones, listPhases } from "@/features/timeline/queries"
@@ -24,12 +30,20 @@ export default async function CalendarPage({
   const viewer = { id: ctx.user.id, role: ctx.role }
   const readOnly = Boolean(ctx.project.archivedAt)
   const range = loadRange(date)
-  const [tasks, deliverables, meetings] = await Promise.all([
+  const [tasks, deliverables, meetings, proposed] = await Promise.all([
     view === "timeline" ? Promise.resolve([]) : calendarTasks(id, range.from, range.to),
     calendarDeliverables(id, viewer),
     view === "timeline"
       ? Promise.resolve([])
       : calendarMeetings(id, manilaMidnight(range.from), manilaMidnight(addDays(range.to, 1))),
+    view === "timeline"
+      ? Promise.resolve([])
+      : calendarProposalOptions(
+          id,
+          manilaMidnight(range.from),
+          manilaMidnight(addDays(range.to, 1)),
+          now,
+        ),
   ])
   const isTimeline = view === "timeline"
   const [phases, milestones] = isTimeline
@@ -39,6 +53,7 @@ export default async function CalendarPage({
   const items = [
     ...tasks,
     ...meetingItems(meetings),
+    ...proposalItems(proposed),
     ...(view === "timeline"
       ? []
       : deliverables.filter((d) => d.day >= range.from && d.day <= range.to)),

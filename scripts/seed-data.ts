@@ -63,7 +63,39 @@ async function wipe(db: Db, userIds: string[]) {
       .from(s.meeting)
       .where(inArray(s.meeting.projectId, pids))
     const mids = meetings.map((m) => m.id)
+    // Proposals (answers → options → proposals) and "I can't attend" notices go first.
+    const props = await db
+      .select({ id: s.meetingProposal.id })
+      .from(s.meetingProposal)
+      .where(inArray(s.meetingProposal.projectId, pids))
+    if (props.length) {
+      const opts = await db
+        .select({ id: s.meetingProposalOption.id })
+        .from(s.meetingProposalOption)
+        .where(
+          inArray(
+            s.meetingProposalOption.proposalId,
+            props.map((x) => x.id),
+          ),
+        )
+      if (opts.length) {
+        await db.delete(s.meetingProposalAnswer).where(
+          inArray(
+            s.meetingProposalAnswer.optionId,
+            opts.map((x) => x.id),
+          ),
+        )
+        await db.delete(s.meetingProposalOption).where(
+          inArray(
+            s.meetingProposalOption.id,
+            opts.map((x) => x.id),
+          ),
+        )
+      }
+      await db.delete(s.meetingProposal).where(inArray(s.meetingProposal.projectId, pids))
+    }
     if (mids.length) {
+      await db.delete(s.meetingAbsenceNotice).where(inArray(s.meetingAbsenceNotice.meetingId, mids))
       await db.delete(s.meetingActionItem).where(inArray(s.meetingActionItem.meetingId, mids))
       await db.delete(s.meetingAttendance).where(inArray(s.meetingAttendance.meetingId, mids))
       await db.delete(s.meeting).where(inArray(s.meeting.id, mids))
@@ -886,6 +918,85 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
   const standUp = meetingRow("Weekly stand-up")
   const wrapUp = meetingRow("Chapter 2 wrap-up")
   const ch1 = meetingRow("Chapter 1 review")
+
+  // Proposals (Thesis Group 3): 1 option; 3 options with mixed answers; every option passed
+  // (Not scheduled); made official (Defense dry run); withdrawn. Notices: Ana can't attend
+  // Chapter 3 planning; Survey results review has none.
+  const dryRun = meetingRow("Defense dry run")
+  const prop = (
+    title: string,
+    extra: Partial<typeof s.meetingProposal.$inferInsert> = {},
+  ): typeof s.meetingProposal.$inferInsert => ({
+    projectId: thesis.id,
+    title,
+    createdById: ids.ADMIN,
+    createdAt: daysAgo(1),
+    ...extra,
+  })
+  const props = await db
+    .insert(s.meetingProposal)
+    .values([
+      prop("Budget check-in", { location: "Room 304" }),
+      prop("Defense prep", {
+        meetingUrl: "https://meet.google.com/seed-prop-osal",
+        agenda: "Mock panel questions and who answers which.",
+      }),
+      prop("Survey printing run", { createdAt: daysAgo(6) }),
+      prop("Defense dry run", { location: "AVR, 2nd floor", meetingId: dryRun.id }),
+      prop("Field trip planning", { withdrawnAt: daysAgo(1) }),
+    ])
+    .returning({ id: s.meetingProposal.id, title: s.meetingProposal.title })
+  const propId = (t: string) => props.find((x) => x.title === t)!.id
+  const opt = (proposal: string, n: number, start: string, end: string, position = 0) => ({
+    proposalId: propId(proposal),
+    startsAt: at(n, start),
+    endsAt: at(n, end),
+    position,
+  })
+  const opts = await db
+    .insert(s.meetingProposalOption)
+    .values([
+      opt("Budget check-in", 4, "17:00", "18:00"),
+      opt("Defense prep", 6, "15:00", "16:00", 0),
+      opt("Defense prep", 7, "13:00", "14:00", 1),
+      opt("Defense prep", 8, "10:00", "11:00", 2),
+      opt("Survey printing run", -2, "09:00", "10:00", 0),
+      opt("Survey printing run", -1, "14:00", "15:00", 1),
+      opt("Defense dry run", 9, "13:00", "17:00", 0),
+      opt("Defense dry run", 10, "13:00", "17:00", 1),
+      opt("Field trip planning", 12, "08:00", "12:00"),
+    ])
+    .returning({
+      id: s.meetingProposalOption.id,
+      proposalId: s.meetingProposalOption.proposalId,
+      startsAt: s.meetingProposalOption.startsAt,
+    })
+  const optsOf = (t: string) =>
+    opts
+      .filter((o) => o.proposalId === propId(t))
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+  const [prepA, prepB, prepC] = optsOf("Defense prep")
+  const [dryA] = optsOf("Defense dry run")
+  await db
+    .update(s.meetingProposal)
+    .set({ officialOptionId: dryA.id })
+    .where(eq(s.meetingProposal.id, propId("Defense dry run")))
+  await db.insert(s.meetingProposalAnswer).values([
+    { optionId: prepA.id, userId: ids.ADMIN, answer: "free" },
+    { optionId: prepB.id, userId: ids.ADMIN, answer: "free" },
+    { optionId: prepC.id, userId: ids.ADMIN, answer: "busy" },
+    { optionId: prepA.id, userId: ids.STAFF, answer: "free" },
+    { optionId: prepB.id, userId: ids.STAFF, answer: "busy" },
+    { optionId: prepB.id, userId: ids.MEMBER2, answer: "busy" },
+    { optionId: prepA.id, userId: ids.ADVISER, answer: "busy" },
+    { optionId: prepC.id, userId: ids.ADVISER, answer: "free" },
+    { optionId: dryA.id, userId: ids.STAFF, answer: "free" },
+  ])
+  await db.insert(s.meetingAbsenceNotice).values({
+    meetingId: meetingRow("Chapter 3 planning").id,
+    userId: ids.STAFF,
+    reason: "Family emergency",
+  })
   await db.insert(s.meetingAttendance).values([
     // Past: Ana present, Ben late, the deleted user present, Prof. Cruz present; Carlo absent.
     {

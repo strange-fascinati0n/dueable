@@ -1,8 +1,18 @@
 "use client"
 
 import { useDraggable } from "@dnd-kit/core"
-import { AlarmClock, AlertTriangle, CircleCheck, Flag, Lock, MapPin, Video } from "lucide-react"
+import {
+  AlarmClock,
+  AlertTriangle,
+  CircleCheck,
+  CircleDashed,
+  Flag,
+  Lock,
+  MapPin,
+  Video,
+} from "lucide-react"
 import Link from "next/link"
+import { proposalChipLabel } from "@/features/meetings/proposals"
 import { AssigneeAvatar, PriorityDot } from "@/features/tasks/components/task-meta"
 import { cn } from "@/lib/utils"
 import {
@@ -18,6 +28,7 @@ export type ChipVariant = "compact" | "full" | "stacked"
 
 function itemHref(projectId: string, item: CalItem) {
   if (item.kind === "meeting") return `/p/${projectId}/meetings/${item.id}`
+  if (item.kind === "proposal") return `/p/${projectId}/meetings/proposals/${item.proposalId}`
   return item.kind === "task"
     ? `/p/${projectId}/tasks?task=${item.number}`
     : `/p/${projectId}/submissions/${item.id}`
@@ -63,6 +74,11 @@ export function ChipFace({
     Icon = item.online ? Video : MapPin
     tone = "border border-dashed border-primary/40 bg-card text-foreground"
     status = "Meeting"
+  } else if (item.kind === "proposal") {
+    // Not yet a meeting: muted dashed outline, no fill, dashed circle.
+    Icon = CircleDashed
+    tone = "border border-dashed border-muted-foreground/50 bg-transparent text-muted-foreground"
+    status = "proposed"
   } else {
     const t = deadlineTone(item.dueAt, now)
     Icon = t === "soon" ? AlarmClock : t === "past" ? Lock : Flag
@@ -91,7 +107,7 @@ export function ChipFace({
   const number =
     item.kind === "task" ? (
       <span className="tabular shrink-0 opacity-75">#{item.number}</span>
-    ) : item.kind === "meeting" ? (
+    ) : item.kind === "meeting" || item.kind === "proposal" ? (
       <span className="tabular shrink-0 opacity-80">{deadlineTime(item.startsAt)}</span>
     ) : full || stacked ? (
       <span className="tabular shrink-0 opacity-80">{deadlineTime(item.dueAt)}</span>
@@ -112,7 +128,7 @@ export function ChipFace({
   ) : (
     <>
       {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} aria-hidden /> : null}
-      {item.kind === "task" || item.kind === "meeting" ? number : null}
+      {item.kind === "task" || item.kind === "meeting" || item.kind === "proposal" ? number : null}
       {title}
       {srText}
       {item.kind === "deliverable" ? number : null}
@@ -151,6 +167,9 @@ export function ChipFace({
         <Link
           href={itemHref(projectId, item)}
           title={item.title}
+          aria-label={
+            item.kind === "proposal" ? proposalChipLabel(item.title, item.startsAt, now) : undefined
+          }
           className="flex min-w-0 flex-1 items-center gap-1.5 after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
           {body}

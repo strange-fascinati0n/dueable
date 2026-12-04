@@ -30,6 +30,7 @@ import {
   proposalChipLabel,
   proposalRowChip,
   proposalState,
+  proposalsToAnswer,
   proposedByText,
   type ProposalPerson,
   REASON_INVALID,
@@ -315,5 +316,21 @@ describe("I can't attend", () => {
     expect(checkReason("x".repeat(MAX_REASON)).ok).toBe(true)
     expect(checkReason("x".repeat(MAX_REASON + 1))).toEqual({ ok: false, error: REASON_TOO_LONG })
     expect(checkReason("bad\u0007bell")).toEqual({ ok: false, error: REASON_INVALID })
+  })
+})
+
+describe("home: proposals to answer", () => {
+  const list = [
+    { id: "p1", title: "Defense prep", meetingId: null, withdrawnAt: null, options: [A, B, PAST] },
+    { id: "p2", title: "Old", meetingId: null, withdrawnAt: null, options: [PAST] },
+    { id: "p3", title: "Done", meetingId: "m", withdrawnAt: null, options: [A] },
+  ]
+  it("open proposals with an unanswered future option, one per proposal", () => {
+    expect(proposalsToAnswer(list, answers, "ben", now)).toEqual([
+      { id: "p1", title: "Defense prep", options: [A, B] },
+    ])
+  })
+  it("nothing once every future option is answered (past ones don't count)", () => {
+    expect(proposalsToAnswer(list, answers, "carlo", now)).toEqual([])
   })
 })
