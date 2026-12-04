@@ -78,6 +78,9 @@ export default function PrivacyPage() {
             Files you submit and the reviews on them are seen only by you and the project&apos;s
             Leaders and Advisers.
           </li>
+          <li>
+            Reasons you give for missing a meeting are shown only to the project&apos;s Leaders.
+          </li>
           <li>The Dueable team can see accounts to keep the service working.</li>
         </ul>
       </section>

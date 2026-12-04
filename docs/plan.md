@@ -330,3 +330,9 @@ Submission review, desktop:
   actions; "Mark all as read"; command bar "Notifications") · 2026-11-22 · migration 0006 (additive:
   `notification`, `notification_check`) · to-dos: run the bell checklist with two Google accounts on production,
   incl. iPhone Safari + Android Chrome sheet and dark mode (the localhost look check couldn't open a browser).
+- Meeting proposals (Leaders propose 1–3 times, everyone marks Free/Busy, "Make official" opens the meeting
+  form prefilled; "Set official" replaces "Schedule meeting"; "I can't attend" with a reason only Leaders see;
+  dashed "Proposed" calendar chips, Home "Pick your free times", 3 bell kinds) · 2026-12-04 · migration 0014
+  (additive: `meeting_proposal`, `meeting_proposal_option`, `meeting_proposal_answer`,
+  `meeting_absence_notice`) · to-dos: run the proposal checklist on production with a second Google account
+  (Member answers, Leader makes official, Member sends and withdraws "I can't attend"); phone + dark mode.
