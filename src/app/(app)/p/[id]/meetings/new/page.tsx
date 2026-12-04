@@ -1,15 +1,27 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 import { googleFormOption } from "@/features/google-calendar/queries"
 import { MeetingForm } from "@/features/meetings/components/meeting-form"
 import { duplicateSource } from "@/features/meetings/queries"
-import { defaultTimes, duplicateTimes } from "@/features/meetings/service"
+import { getProposal, proposalPeople } from "@/features/meetings/proposal-queries"
+import {
+  busyNames,
+  busyWarning,
+  makeOfficialError,
+  proposalState,
+} from "@/features/meetings/proposals"
+import { defaultTimes, duplicateTimes, manilaFormTimes } from "@/features/meetings/service"
 import { requirePermission } from "@/server/project-access"
 
-export const metadata: Metadata = { title: "Schedule meeting" }
+export const metadata: Metadata = { title: "Set official meeting" }
 
-/** New meeting (Leaders, writable projects). `?from=<id>` = Duplicate (same times, next week). */
+const uuid = (v: unknown) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : null)
+
+/**
+ * New meeting (Leaders, writable projects). `?from=<id>` = Duplicate (same times, next week);
+ * `?proposal=<id>&option=<id>` = Make official (form prefilled from the proposal and that time).
+ */
 export default async function NewMeetingPage({
   params,
   searchParams,
@@ -18,10 +30,45 @@ export default async function NewMeetingPage({
   const ctx = await requirePermission(id, "meeting.manage")
   if (ctx.project.archivedAt) notFound()
   const sp = await searchParams
-  const from = typeof sp.from === "string" && z.uuid().safeParse(sp.from).success ? sp.from : null
+  const google = await googleFormOption(ctx.user, null)
+
+  const proposalId = uuid(sp.proposal)
+  const optionId = uuid(sp.option)
+  if (proposalId) {
+    const p = await getProposal(id, proposalId)
+    if (!p) notFound()
+    const now = new Date()
+    const option = p.options.find((o) => o.id === optionId) ?? null
+    const proposalHref = `/p/${id}/meetings/proposals/${p.id}`
+    // Refused (passed, withdrawn, already official): back to the proposal page, which says why.
+    if (!option || makeOfficialError({ state: proposalState(p, p.options, now), option, now })) {
+      redirect(proposalHref)
+    }
+    const people = await proposalPeople(id)
+    return (
+      <MeetingForm
+        projectId={id}
+        cancelHref={proposalHref}
+        google={google}
+        proposal={{
+          id: p.id,
+          optionId: option.id,
+          busyWarning: busyWarning(busyNames(option.id, people, p.answers)),
+        }}
+        initial={{
+          title: p.title,
+          ...manilaFormTimes(option),
+          location: p.location ?? "",
+          meetingUrl: p.meetingUrl ?? "",
+          agenda: p.agenda,
+        }}
+      />
+    )
+  }
+
+  const from = uuid(sp.from)
   const source = from ? await duplicateSource(id, from) : null
   const times = source ? duplicateTimes(source) : defaultTimes(new Date())
-  const google = await googleFormOption(ctx.user, null)
   return (
     <MeetingForm
       projectId={id}

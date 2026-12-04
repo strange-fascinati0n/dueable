@@ -1,6 +1,6 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
+import { Loader2, TriangleAlert } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState } from "react"
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { createMeeting, updateMeeting } from "../actions"
+import { MEETING_OFFICIAL } from "../proposals"
 import {
   AGENDA_TOO_LONG,
   checkMeetingLink,
@@ -46,12 +47,15 @@ export function MeetingForm({
   initial,
   google,
   cancelHref,
+  proposal,
 }: {
   projectId: string
   meetingId?: string
   initial: MeetingFormInitial
   google: GoogleOption
   cancelHref: string
+  /** Make official: the proposal and option picked, and who marked that time Busy. */
+  proposal?: { id: string; optionId: string; busyWarning: string | null }
 }) {
   const id = useId()
   const router = useRouter()
@@ -107,13 +111,14 @@ export function MeetingForm({
           : createMeeting({
               ...payload,
               createGoogleMeet: google.kind === "checkbox" && useGoogle && !linkPasted,
+              ...(proposal ? { proposalId: proposal.id, optionId: proposal.optionId } : {}),
             }),
       {
         refresh: false,
         onSuccess: (d) => {
           setDirty(false)
           if (d.googleFailed) toast.warning(GOOGLE_FAILED_TOAST, { duration: 8000 })
-          else toast.success(meetingId ? "Changes saved" : "Meeting scheduled")
+          else toast.success(meetingId ? "Changes saved" : MEETING_OFFICIAL)
           router.push(`/p/${projectId}/meetings/${d.id}`)
           router.refresh()
         },
@@ -131,7 +136,9 @@ export function MeetingForm({
 
   return (
     <form onSubmit={submit} className="flex max-w-2xl min-w-0 flex-col gap-6" noValidate>
-      <h1 className="text-display">{meetingId ? "Edit meeting" : "Schedule meeting"}</h1>
+      <h1 className="text-display">
+        {meetingId ? "Edit meeting" : proposal ? "Make official" : "Set official meeting"}
+      </h1>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-title`}>Title</Label>
@@ -251,10 +258,17 @@ export function MeetingForm({
         {err("agenda")}
       </div>
 
+      {proposal?.busyWarning ? (
+        <p className="flex items-start gap-2 text-sm text-warning" role="note">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="break-words">{proposal.busyWarning}</span>
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {meetingId ? "Save changes" : "Schedule"}
+          {meetingId ? "Save changes" : proposal ? "Make official" : "Set official"}
         </Button>
         <Button asChild variant="outline">
           <Link href={cancelHref}>Cancel</Link>
