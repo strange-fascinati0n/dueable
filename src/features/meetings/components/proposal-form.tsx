@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { addDays } from "@/lib/format"
 import { createProposal, updateProposal } from "../proposal-actions"
 import {
   checkOptions,
@@ -106,7 +107,8 @@ export function ProposalForm({
     const next: OptionRow = {
       key: `new-${keyRef.current}`,
       id: null,
-      day: nextDefault.day,
+      // The day after the last row (a fresh form: the day after the first default).
+      day: last?.day ? addDays(last.day, 1) : nextDefault.day,
       start: last?.start ?? nextDefault.start,
       end: last?.end ?? nextDefault.end,
     }
