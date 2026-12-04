@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { GoogleMeetingActions } from "@/features/google-calendar/components/google-meeting-actions"
 import { googleFormOption, isConnected } from "@/features/google-calendar/queries"
+import { CantAttend } from "@/features/meetings/components/cant-attend"
 import { MeetingDetail } from "@/features/meetings/components/meeting-detail"
 import { MeetingForm } from "@/features/meetings/components/meeting-form"
 import {
@@ -11,6 +12,8 @@ import {
   listActionItems,
   projectMemberships,
 } from "@/features/meetings/queries"
+import { activeNotices, myNotice, proposalForMeeting } from "@/features/meetings/proposal-queries"
+import { noticeError } from "@/features/meetings/proposals"
 import {
   attendancePeople,
   canCorrectAttendance,
@@ -59,11 +62,19 @@ export default async function MeetingPage({
     )
   }
 
-  const [memberships, rows, items] = await Promise.all([
+  const isLeader = can(ctx.role, "meeting.manage")
+  const mayNotify = can(ctx.role, "meeting.cantAttend") && phase !== "cancelled"
+  const [memberships, rows, items, notes, mine0, source] = await Promise.all([
     projectMemberships(id),
     attendanceRows(m.id),
     listActionItems(m.id),
+    // Reasons: Leaders see everyone's; others only their own (below).
+    isLeader ? activeNotices(m.id) : Promise.resolve([]),
+    mayNotify ? myNotice(m.id, ctx.user.id) : Promise.resolve(null),
+    isLeader ? proposalForMeeting(id, m.id) : Promise.resolve(null),
   ])
+  const myReason = mine0 && !mine0.withdrawnAt ? mine0.reason : null
+  const noticeEditable = writable && !noticeError({ role: ctx.role, meeting: m, now }) && mayNotify
   const people = attendancePeople(m, memberships, rows, now)
   const names = new Map<string, { name: string; image: string | null }>()
   for (const r of memberships) names.set(r.userId, { name: r.name, image: r.image })
@@ -99,6 +110,13 @@ export default async function MeetingPage({
       items={items}
       assignable={assignable}
       googleNote={googleNote}
+      leaderNotes={isLeader ? new Map(notes.map((n) => [n.userId, n.reason])) : undefined}
+      proposalHref={source ? `/p/${id}/meetings/proposals/${source.id}` : null}
+      notice={
+        mayNotify && (noticeEditable || myReason) ? (
+          <CantAttend projectId={id} meetingId={m.id} reason={myReason} editable={noticeEditable} />
+        ) : null
+      }
       googleSlot={
         isOwner && canManage && phase !== "cancelled" ? (
           <GoogleMeetingActions

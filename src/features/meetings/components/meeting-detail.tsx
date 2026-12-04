@@ -1,4 +1,5 @@
 import { ExternalLink, Info, Video } from "lucide-react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
@@ -15,6 +16,7 @@ import {
   NO_MINUTES,
   shownStatus,
 } from "../service"
+import { leaderNoteText } from "../proposals"
 import { ExtractButton } from "@/features/copilot/components/extract-dialog"
 import { CheckInButton } from "./check-in-button"
 import { AttendancePill, PhasePill, PlaceLine } from "./meeting-bits"
@@ -67,6 +69,9 @@ export function MeetingDetail({
   googleSlot,
   googleNote,
   canExtract = false,
+  notice,
+  leaderNotes,
+  proposalHref,
 }: {
   projectId: string
   m: DetailMeeting
@@ -86,6 +91,12 @@ export function MeetingDetail({
   googleNote?: string | null
   /** Leader on an active project: "Find action items" (co-pilot). */
   canExtract?: boolean
+  /** "I can't attend" button or card (Leaders/Members). */
+  notice?: React.ReactNode
+  /** Leaders only: active "I can't attend" reasons by person. */
+  leaderNotes?: Map<string, string>
+  /** Leaders only: the proposal this meeting was picked from. */
+  proposalHref?: string | null
 }) {
   const cancelled = phase === "cancelled"
   const started = now >= m.startsAt
@@ -98,11 +109,19 @@ export function MeetingDetail({
     const status = shownStatus(row, m, now)
     const { name, image } = nameOf(p.userId)
     const value: Correction = row?.status ?? "absent"
+    const note = leaderNotes?.get(p.userId)
     return (
       <li key={p.userId} className="flex min-h-12 items-center gap-3 py-1.5">
         <UserAvatar name={name} image={image} />
-        <span className="min-w-0 flex-1 truncate text-sm" title={name}>
-          {name}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm" title={name}>
+            {name}
+          </span>
+          {note ? (
+            <span className="text-xs break-words text-muted-foreground">
+              {leaderNoteText(note)}
+            </span>
+          ) : null}
         </span>
         {canCorrect ? (
           <AttendanceSelect
@@ -166,10 +185,22 @@ export function MeetingDetail({
       ) : null}
 
       {googleNote ? <p className="text-sm text-muted-foreground">{googleNote}</p> : null}
+      {proposalHref ? (
+        <p className="text-sm text-muted-foreground">
+          Picked from a proposal ·{" "}
+          <Link
+            href={proposalHref}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            See answers
+          </Link>
+        </p>
+      ) : null}
 
-      {!cancelled && (checkIn.kind !== "none" || m.meetingUrl || googleSlot) ? (
+      {!cancelled && (checkIn.kind !== "none" || m.meetingUrl || googleSlot || notice) ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <CheckInSpot projectId={projectId} meetingId={m.id} line={checkIn} />
+          {notice}
           {m.meetingUrl ? (
             <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
               <a href={m.meetingUrl} target="_blank" rel="noopener noreferrer">
