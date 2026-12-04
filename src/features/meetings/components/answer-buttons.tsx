@@ -54,10 +54,11 @@ export function AnswerButtons({
         onClick={() => pick(a)}
         className={cn(
           "min-h-11 flex-1 sm:flex-none",
+          // Pressed: tinted fill + coloured border in both themes (dark: overrides the outline's own fill).
           on &&
             (a === "free"
-              ? "border-success/50 bg-success/12 text-success hover:bg-success/16 hover:text-success"
-              : "border-danger/50 bg-danger/12 text-danger hover:bg-danger/16 hover:text-danger"),
+              ? "border-success bg-success/15 text-success hover:bg-success/20 hover:text-success dark:border-success dark:bg-success/20 dark:hover:bg-success/25"
+              : "border-danger bg-danger/15 text-danger hover:bg-danger/20 hover:text-danger dark:border-danger dark:bg-danger/20 dark:hover:bg-danger/25"),
         )}
       >
         <Icon aria-hidden /> {text}
