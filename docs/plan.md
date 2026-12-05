@@ -348,3 +348,10 @@ Submission review, desktop:
   session or sign-up date, `notification.project_id` nullable) · to-dos: on the preview, sign in on a phone
   after a computer and see the bell; wait 10+ minutes, then archive a test project and check Google shows the
   account picker; Sign out another device; phone + dark mode.
+- Make the AI visible (AI pill on every AI control, "Basic version" when resting; Home "Early warnings" first
+  card, top 5, Members see their own tasks; High/Medium risk tags on board and list, "Risk: …" in the task
+  panel; `risk_high` bell for Leaders and the assignee; meeting Decisions with Undo + Calendar › Decisions log;
+  "Generate minutes with AI" replaces "Find action items" and saves minutes, decisions and tasks in one go;
+  one-click "Generate progress report" with "not reviewed yet" banner, print line and Mark as reviewed) ·
+  2026-12-05 · migration 0016 (additive: `meeting_decision`) · to-dos: on production open Home and a task on a
+  phone in dark mode, try Generate minutes on an ended meeting and Generate progress report twice the same week.

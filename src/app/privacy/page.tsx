@@ -166,9 +166,9 @@ export default function PrivacyPage() {
             possible helpers the app computed.
           </li>
           <li>
-            Meeting action items: the meeting notes, the project members&apos; names and
-            today&apos;s date. Meeting minutes go to the AI only when a Leader clicks &ldquo;Find
-            action items&rdquo;.
+            Meeting minutes: the rough notes a Leader pastes, the project members&apos; names and
+            the meeting date, only when the Leader taps &ldquo;Generate&rdquo;. Nothing is stored
+            except the minutes, decisions and tasks the Leader saves.
           </li>
           <li>
             Report summaries: the numbers and titles the report already shows (tasks done, on-time
@@ -179,9 +179,10 @@ export default function PrivacyPage() {
         <p>
           The helpers never send email addresses, files or file names, comments, chat messages,
           reviews, peer ratings or meeting places and links. AI output is always a suggestion:
-          nothing is created, reassigned or saved until a Leader confirms it, and AI never grades,
+          nothing is created, reassigned or saved until a Leader asks for it, and AI never grades,
           scores or ranks anyone. We don&apos;t keep prompts or replies, except today&apos;s delay
-          warnings and report summaries a Leader saves.
+          warnings, report summaries (a one-click report keeps its summary marked &ldquo;not
+          reviewed yet&rdquo; until a Leader reviews it) and the minutes a Leader saves.
         </p>
       </section>
 

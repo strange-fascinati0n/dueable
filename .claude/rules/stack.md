@@ -34,3 +34,4 @@ Docs first: check the installed version's docs (`node_modules/next/dist/docs/`, 
 - The desktop built-in browser pane refuses `localhost`; `127.0.0.1` loads but needs `allowedDevOrigins: ["127.0.0.1"]` (hydration) and `http://127.0.0.1:3000` in Better Auth `trustedOrigins` (sign-in/out). Add both only for a look check, then revert.
 - Stopping a background `pnpm dev` on Windows can leave the `next dev` child alive ("Another next dev server is already running"); end it with `taskkill /PID <pid> /F /T` (the PID is in that message).
 - The demo is off locally; for a look check start `DEMO_ENABLED=true pnpm dev` (process env wins over `.env.local`, no file edit).
+- Python heredocs through Git Bash write `\n` inside string literals as real newlines (broke TS strings and regexes twice). Write escapes with the Edit tool, or build them with `chr(10)`/`String.fromCharCode(10)`.
