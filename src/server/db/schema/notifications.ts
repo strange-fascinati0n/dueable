@@ -38,6 +38,7 @@ export type NotificationKind =
   | "meeting_proposal_changed"
   | "meeting_cant_attend"
   | "chat_mention"
+  | "new_sign_in"
 
 /** Titles/numbers/version/deadline as of creation. Never emails, file names or comments. */
 export type NotificationPayload = {
@@ -56,6 +57,8 @@ export type NotificationPayload = {
   messageId?: string
   /** meeting_proposed / meeting_proposal_changed: the proposal to open. */
   proposalId?: string
+  /** new_sign_in: device label ("Safari on iPhone"). Never the user agent or IP. */
+  device?: string
 }
 
 /** One in-app notification for one recipient. Kept forever; the bell shows the last 30 days. */
@@ -66,9 +69,8 @@ export const notification = pgTable(
     userId: uuid()
       .notNull()
       .references(() => user.id),
-    projectId: uuid()
-      .notNull()
-      .references(() => project.id),
+    /** Null for account-level items (new_sign_in); shown with "Account" in place of a project. */
+    projectId: uuid().references(() => project.id),
     kind: text().$type<NotificationKind>().notNull(),
     actorId: uuid().references(() => user.id),
     taskId: uuid(),

@@ -1,4 +1,5 @@
 // Pure rules for projects & members. No database or network here.
+import { daysBetween, formatDate, manilaDay } from "@/lib/format"
 import type { MemberRole, ProjectTemplate } from "@/server/db/schema"
 
 export const INVITE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -150,4 +151,41 @@ export function rootDestination(
   return lastProject && lastProject.isMember && !lastProject.archived
     ? `/p/${lastProject.id}`
     : "/projects"
+}
+
+// --- Inactive members (Leaders only) ------------------------------------------------------------
+
+export const INACTIVE_DAYS = 60
+export const INACTIVE_LABEL = "Inactive 60+ days"
+
+/**
+ * Inactive = no signed-in page view or action for 60+ Manila calendar days. Unknown (null) never
+ * counts as inactive.
+ */
+export function inactiveInfo(
+  lastSeenAt: Date | null | undefined,
+  now: Date,
+): { inactive: false } | { inactive: true; lastActiveDay: string } {
+  if (!lastSeenAt) return { inactive: false }
+  const lastActiveDay = manilaDay(lastSeenAt)
+  if (daysBetween(lastActiveDay, manilaDay(now)) < INACTIVE_DAYS) return { inactive: false }
+  return { inactive: true, lastActiveDay }
+}
+
+/** Second line under an inactive member's name: date, then open tasks (Members/Leaders only). */
+export function inactiveLine(input: {
+  lastActiveDay: string
+  role: MemberRole
+  openTasks: number
+}): { text: string; showTasksLink: boolean } {
+  const date = `Last active ${formatDate(input.lastActiveDay)}`
+  if (input.role === "adviser") return { text: date, showTasksLink: false }
+  if (input.openTasks === 0) return { text: `${date} · No open tasks`, showTasksLink: false }
+  const tasks = `${input.openTasks} open ${input.openTasks === 1 ? "task" : "tasks"}`
+  return { text: `${date} · ${tasks}`, showTasksLink: true }
+}
+
+/** Shown to Leaders only, never on the viewer's own row. */
+export function showInactive(viewerRole: MemberRole, isSelf: boolean): boolean {
+  return viewerRole === "leader" && !isSelf
 }

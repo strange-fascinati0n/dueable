@@ -6,6 +6,7 @@ import {
   Bell,
   CircleCheck,
   Inbox,
+  KeyRound,
   RotateCcw,
   TriangleAlert,
   UserPlus,
@@ -41,6 +42,7 @@ const ICON: Record<KindTone, LucideIcon> = {
   revise: RotateCcw,
   meeting: Video,
   mention: AtSign,
+  signIn: KeyRound,
 }
 
 /** null = loading. */

@@ -8,6 +8,7 @@ import {
   integer,
   uuid,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
@@ -39,6 +40,8 @@ export const user = pgTable("user", {
   avatarKey: text("avatar_key"),
   /** Which photo shows: the Google one (`image`), the upload (`avatarKey`) or none (initials). */
   avatarSource: text("avatar_source").$type<AvatarSource>().default("google").notNull(),
+  /** Last signed-in page view or action, written at most once per Manila day. Leaders see 60+ days. */
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
 })
 
 export type AvatarSource = "google" | "upload" | "none"
@@ -63,6 +66,31 @@ export const session = pgTable(
     impersonatedBy: text("impersonated_by"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
+)
+
+/** Device types a person has signed in on (browser + OS + phone/tablet/computer), for new-sign-in alerts. */
+export const knownDevice = pgTable(
+  "known_device",
+  {
+    id: uuid("id")
+      .default(sql`pg_catalog.gen_random_uuid()`)
+      .primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "chrome|windows|computer": never the raw user agent or IP. */
+    deviceKey: text("device_key").notNull(),
+    /** "Chrome on Windows". */
+    label: text("label").notNull(),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [uniqueIndex("known_device_user_key_uq").on(table.userId, table.deviceKey)],
 )
 
 export const account = pgTable(

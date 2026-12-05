@@ -84,6 +84,13 @@ describe("project role × action table", () => {
     expect(WRITE_ACTIONS.has("timeline.edit")).toBe(true)
   })
 
+  it("activity log: Leaders only, readable on archived projects", () => {
+    expect(can("leader", "project.activityLog")).toBe(true)
+    expect(can("member", "project.activityLog")).toBe(false)
+    expect(can("adviser", "project.activityLog")).toBe(false)
+    expect(WRITE_ACTIONS.has("project.activityLog")).toBe(false)
+  })
+
   it("insights and peer evaluation: who sees all, manages, rates, reads results", () => {
     expect(["leader", "adviser"].every((r) => can(r as "leader", "insights.viewAll"))).toBe(true)
     expect(can("member", "insights.viewAll")).toBe(false)

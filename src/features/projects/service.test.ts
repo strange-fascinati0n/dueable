@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  inactiveInfo,
+  inactiveLine,
+  showInactive,
   breaksLastLeader,
   canActOnMember,
   formatInviteCode,
@@ -124,5 +127,45 @@ describe("root destination", () => {
     expect(rootDestination({ id: "p1", isMember: false, archived: false })).toBe("/projects")
     expect(rootDestination({ id: "p1", isMember: true, archived: true })).toBe("/projects")
     expect(rootDestination(null)).toBe("/projects")
+  })
+})
+
+describe("inactive members", () => {
+  // Manila midnight Dec 5, 2026 = 2026-12-04T16:00Z
+  const now = new Date("2026-12-05T02:00:00Z") // Dec 5, 10:00 AM Manila
+  it("59 days → not inactive; 60 → inactive", () => {
+    expect(inactiveInfo(new Date("2026-10-07T02:00:00Z"), now).inactive).toBe(false) // Oct 7 = 59
+    expect(inactiveInfo(new Date("2026-10-06T02:00:00Z"), now)).toEqual({
+      inactive: true,
+      lastActiveDay: "2026-10-06",
+    })
+  })
+  it("counts Manila calendar days across a Manila midnight", () => {
+    // Oct 6, 11:59 PM Manila (15:59Z) is still Oct 6 → 60 days; Oct 7, 12:00 AM (16:00Z) → 59.
+    expect(inactiveInfo(new Date("2026-10-06T15:59:00Z"), now).inactive).toBe(true)
+    expect(inactiveInfo(new Date("2026-10-06T16:00:00Z"), now).inactive).toBe(false)
+  })
+  it("unknown last-seen never counts", () => {
+    expect(inactiveInfo(null, now).inactive).toBe(false)
+  })
+  it("second line per case", () => {
+    const base = { lastActiveDay: "2026-09-30" }
+    expect(inactiveLine({ ...base, role: "member", openTasks: 3 })).toEqual({
+      text: "Last active Sep 30, 2026 · 3 open tasks",
+      showTasksLink: true,
+    })
+    expect(inactiveLine({ ...base, role: "member", openTasks: 0 }).text).toBe(
+      "Last active Sep 30, 2026 · No open tasks",
+    )
+    expect(inactiveLine({ ...base, role: "adviser", openTasks: 2 })).toEqual({
+      text: "Last active Sep 30, 2026",
+      showTasksLink: false,
+    })
+  })
+  it("Leaders only, never own row", () => {
+    expect(showInactive("leader", false)).toBe(true)
+    expect(showInactive("leader", true)).toBe(false)
+    expect(showInactive("member", false)).toBe(false)
+    expect(showInactive("adviser", false)).toBe(false)
   })
 })

@@ -409,3 +409,22 @@ describe("chat mentions", () => {
     expect(notificationHref(view({ title: "T" }))).toBe("/p/p1/chat")
   })
 })
+
+describe("new_sign_in bell item", () => {
+  const view = {
+    kind: "new_sign_in" as const,
+    projectId: null,
+    taskId: null,
+    deliverableId: null,
+    actorId: null,
+    actorName: null,
+    payload: { device: "Safari on iPhone" },
+    createdAt: new Date("2026-12-05T07:42:00Z"),
+  }
+  it("text and link", () => {
+    expect(notificationText(view)).toBe(
+      "New sign-in: Safari on iPhone · Dec 5, 2026, 3:42 PM. Not you? Review where you're signed in.",
+    )
+    expect(notificationHref(view)).toBe("/account#signed-in")
+  })
+})

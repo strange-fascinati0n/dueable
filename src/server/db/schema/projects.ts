@@ -90,6 +90,11 @@ export type ActivityType =
   | "submission_submitted"
   | "submission_reviewed"
   | "deadline_moved"
+  | "project_archived"
+  | "project_restored"
+  | "invite_reset"
+  | "invite_turned_on"
+  | "invite_turned_off"
 
 export const activity = pgTable(
   "activity",

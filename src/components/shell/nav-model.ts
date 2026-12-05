@@ -4,6 +4,7 @@ import { can, type ProjectRole } from "@/server/permissions"
 
 export type Area = "home" | "work" | "calendar" | "chat" | "insights" | "team"
 export type TabKey =
+  | "activityLog"
   | "tasks"
   | "deliverables"
   | "month"
@@ -111,6 +112,9 @@ export function areaTabs(
       if (can(role, "project.edit")) {
         tabs.push({ key: "settings", label: "Settings", href: `${base}/settings` })
       }
+      if (can(role, "project.activityLog")) {
+        tabs.push({ key: "activityLog", label: "Activity log", href: `${base}/activity-log` })
+      }
       break
     default:
       tabs = []
@@ -163,6 +167,8 @@ export function locate(pathname: string, search?: Search): { area: Area; tab: Ta
       return { area: "team", tab: "members" }
     case "settings":
       return { area: "team", tab: "settings" }
+    case "activity-log":
+      return { area: "team", tab: "activityLog" }
     default:
       return { area: "home", tab: null }
   }
@@ -202,6 +208,7 @@ const KEYWORDS: Partial<Record<Area | TabKey, string[]>> = {
   reports: ["Report"],
   team: ["Members", "People", "Invite"],
   settings: ["Settings", "Rename", "Archive"],
+  activityLog: ["Log", "Audit", "Security", "History"],
 }
 
 /**

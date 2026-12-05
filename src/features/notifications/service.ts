@@ -2,6 +2,7 @@
 import { meetingStartText } from "@/features/meetings/service"
 import {
   addDays,
+  formatDateTime,
   formatShortDate,
   formatShortDateTime,
   formatTime,
@@ -28,7 +29,8 @@ export const PANEL_LIMIT = 50
 
 export type NewNotification = {
   userId: string
-  projectId: string
+  /** null = account-level (new_sign_in). */
+  projectId: string | null
   kind: NotificationKind
   actorId?: string | null
   taskId?: string | null
@@ -212,7 +214,10 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 export type NotificationView = {
   kind: NotificationKind
-  projectId: string
+  /** null = account-level (new_sign_in). */
+  projectId: string | null
+  /** When it was created (new_sign_in shows it in its text). */
+  createdAt?: Date
   taskId: string | null
   deliverableId: string | null
   meetingId?: string | null
@@ -223,6 +228,17 @@ export type NotificationView = {
 
 function taskLabel(p: NotificationPayload) {
   return p.number ? `#${p.number} ${p.title ?? ""}`.trim() : (p.title ?? "A task")
+}
+
+/** The Account card listing where you're signed in. */
+export const SIGNED_IN_HREF = "/account#signed-in"
+/** Shown where the project name goes for account-level items. */
+export const ACCOUNT_LABEL = "Account"
+
+/** "New sign-in: Safari on iPhone · Dec 5, 2026, 3:42 PM. Not you? Review where you're signed in." */
+export function newSignInText(device: string, at?: Date): string {
+  const when = at ? ` · ${formatDateTime(at)}` : ""
+  return `New sign-in: ${device}${when}. Not you? Review where you're signed in.`
 }
 
 /** One line per kind (the bell's row text). */
@@ -282,13 +298,23 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
       return `${actor} can't attend ${meetingTitle}`
     case "chat_mention":
       return `${actor} mentioned you in ${p.title ?? "the project"} chat`
+    case "new_sign_in":
+      return newSignInText(p.device ?? "Unknown device", n.createdAt)
     default:
       return "Something changed"
   }
 }
 
 export type KindTone =
-  "soon" | "overdue" | "assigned" | "received" | "approved" | "revise" | "meeting" | "mention"
+  | "soon"
+  | "overdue"
+  | "assigned"
+  | "received"
+  | "approved"
+  | "revise"
+  | "meeting"
+  | "mention"
+  | "signIn"
 
 export function kindTone(kind: NotificationKind): KindTone {
   switch (kind) {
@@ -315,6 +341,8 @@ export function kindTone(kind: NotificationKind): KindTone {
       return "meeting"
     case "chat_mention":
       return "mention"
+    case "new_sign_in":
+      return "signIn"
     default:
       return "revise"
   }
@@ -322,6 +350,7 @@ export function kindTone(kind: NotificationKind): KindTone {
 
 /** Where a row opens. Leaders/Advisers land on the submitter's review for "submitted". */
 export function notificationHref(n: NotificationView): string {
+  if (n.kind === "new_sign_in" || !n.projectId) return SIGNED_IN_HREF
   const base = `/p/${n.projectId}`
   if (n.kind === "chat_mention") {
     return n.payload.messageId ? `${base}/chat?m=${n.payload.messageId}` : `${base}/chat`

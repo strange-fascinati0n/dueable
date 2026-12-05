@@ -65,8 +65,10 @@ describe("tabs per role", () => {
     ])
     expect(areaTabs(P, "insights", "member")[1].href).toBe("/p/p1/insights?tab=peer")
   })
-  it("Team: Members · Settings for Leaders; no tab bar for others", () => {
-    expect(keys(areaTabs(P, "team", "leader"))).toEqual(["members", "settings"])
+  it("Team: Members · Settings · Activity log for Leaders; no tab bar for others", () => {
+    expect(keys(areaTabs(P, "team", "leader"))).toEqual(["members", "settings", "activityLog"])
+    expect(areaTabs(P, "team", "leader")[2].href).toBe("/p/p1/activity-log")
+    expect(locate("/p/p1/activity-log")).toEqual({ area: "team", tab: "activityLog" })
     expect(areaTabs(P, "team", "member")).toEqual([])
     expect(areaTabs(P, "team", "adviser")).toEqual([])
   })
@@ -151,10 +153,15 @@ describe("command bar Go to", () => {
       "Insights › Reports",
       "Team",
       "Team › Settings",
+      "Team › Activity log",
     ])
+    const log = goToItems(P, "leader").find((i) => i.label === "Team › Activity log")
+    expect(log?.keywords).toEqual(expect.arrayContaining(["Log", "Audit", "Security"]))
     const member = goToItems(P, "member").map((i) => i.label)
     expect(member).not.toContain("Insights › Reports")
     expect(member).not.toContain("Team › Settings")
+    expect(member).not.toContain("Team › Activity log")
+    expect(goToItems(P, "adviser").map((i) => i.label)).not.toContain("Team › Activity log")
     const deliverables = goToItems(P, "member").find((i) => i.label === "Work › Deliverables")
     expect(deliverables?.keywords).toContain("Submissions")
     expect(deliverables?.href).toBe("/p/p1/submissions")

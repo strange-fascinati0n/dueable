@@ -39,6 +39,8 @@ export const ACTIONS = [
   "submission.submitOwn",
   // activity
   "activity.viewReviews",
+  /** Team › Activity log: role changes, removals, archiving, invite changes (Leaders only). */
+  "project.activityLog",
   // insights & peer evaluation
   "insights.viewAll",
   "peerReview.manage",
@@ -141,6 +143,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set(
       a !== "deliverable.viewAll" &&
       a !== "submission.viewAll" &&
       a !== "activity.viewReviews" &&
+      a !== "project.activityLog" &&
       a !== "insights.viewAll" &&
       a !== "peerReview.viewResults" &&
       a !== "assistant.ask",
