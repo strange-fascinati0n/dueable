@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest"
 import {
-  appendDecisions,
   extractMessages,
   type ExtractPerson,
   matchOwner,
   MAX_ITEMS,
+  MAX_MINUTES_WORDS,
   MAX_TITLE,
   parseExtract,
   resolveDue,
+  savedMinutesText,
 } from "./extract"
 
 const today = "2026-11-24" // Tuesday
@@ -79,48 +80,95 @@ describe("due resolution", () => {
   })
 })
 
+const NL = String.fromCharCode(10)
+const notes = `Napag-usapan ang survey. Ana gagawa ng Google Form by Friday.
+Decided: 30 respondents per section. Chapter 2 draft due Dec 12.`
+const ok = (over: Record<string, unknown> = {}) => ({
+  summary: "The team planned the survey.",
+  discussion: "- Survey plan\n- Chapter 2 draft",
+  decisions: [],
+  actionItems: [],
+  ...over,
+})
+
 describe("reply validation", () => {
-  it("malformed JSON → null", () => {
-    expect(parseExtract("not json", people, today)).toBeNull()
-    expect(parseExtract({ actionItems: "x" }, people, today)).toBeNull()
+  it("malformed JSON → null (manual fallback)", () => {
+    expect(parseExtract("not json", notes, people, today)).toBeNull()
+    expect(parseExtract({ actionItems: "x" }, notes, people, today)).toBeNull()
+    // Summary and discussion are required now.
+    expect(parseExtract({ decisions: [], actionItems: [] }, notes, people, today)).toBeNull()
+    expect(parseExtract(ok({ summary: "   " }), notes, people, today)).toBeNull()
   })
 
-  it("accepts a fenced JSON string", () => {
+  it("accepts a fenced JSON string and builds Summary / Discussion minutes", () => {
     const r = parseExtract(
-      '```json\n{"decisions":["Use Google Forms"],"actionItems":[{"title":"Draft survey","owner":"Ana","due":"Friday"}]}\n```',
+      '```json\n{"summary":"Planned the survey.","discussion":"- Use Google Forms","decisions":["Use Google Forms"],"actionItems":[{"title":"Draft survey","owner":"Ana","due":"Friday"}]}\n```',
+      notes,
       people,
       today,
     )
     expect(r).toEqual({
+      minutes: "Summary\nPlanned the survey.\n\nDiscussion\n- Use Google Forms",
       decisions: ["Use Google Forms"],
       items: [{ title: "Draft survey", assigneeId: "ana", hint: null, dueDate: "2026-11-27" }],
     })
   })
 
+  it("markdown and headings are stripped from the prose", () => {
+    const r = parseExtract(ok({ summary: "## **Planned** the survey." }), notes, people, today)!
+    expect(r.minutes.startsWith("Summary" + NL + "Planned the survey.")).toBe(true)
+  })
+
+  it("over 600 words → null", () => {
+    const long = Array.from({ length: MAX_MINUTES_WORDS + 1 }, () => "word").join(" ")
+    expect(parseExtract(ok({ discussion: long }), notes, people, today)).toBeNull()
+  })
+
+  it("a number not in the notes rejects the draft; numbers from the notes pass", () => {
+    expect(
+      parseExtract(ok({ decisions: ["30 respondents per section"] }), notes, people, today),
+    ).not.toBeNull()
+    expect(
+      parseExtract(ok({ decisions: ["Chapter 2 is due Dec 12"] }), notes, people, today),
+    ).not.toBeNull()
+    expect(
+      parseExtract(ok({ decisions: ["40 respondents per section"] }), notes, people, today),
+    ).toBeNull()
+    expect(parseExtract(ok({ summary: "Five people came." }), notes, people, today)).toBeNull()
+  })
+
   it("> 20 items cut to 20; long titles shortened; empty and duplicate dropped", () => {
-    const many = Array.from({ length: 25 }, (_, i) => ({ title: `Task ${i}`, owner: "", due: "" }))
+    // Letters, not digits: numbers that aren't in the notes would reject the draft.
+    const many = Array.from({ length: 25 }, (_, i) => ({
+      title: `Task ${String.fromCharCode(65 + i)}`,
+      owner: "",
+      due: "",
+    }))
     const r = parseExtract(
-      {
+      ok({
         decisions: ["A", "a", ""],
         actionItems: [
           { title: "", owner: "Ana", due: "" },
           { title: "x".repeat(300), owner: "", due: "" },
-          { title: "Task 0", owner: "", due: "" },
+          { title: "Task", owner: "", due: "" },
+          { title: "task", owner: "", due: "" },
           ...many,
         ],
-      },
+      }),
+      notes,
       people,
       today,
     )!
     expect(r.decisions).toEqual(["A"])
     expect(r.items).toHaveLength(MAX_ITEMS)
     expect(r.items[0].title.length).toBe(MAX_TITLE)
-    expect(r.items.filter((i) => i.title === "Task 0")).toHaveLength(1)
+    expect(r.items.filter((i) => i.title.toLowerCase() === "task")).toHaveLength(1)
   })
 
   it("unknown owner becomes Unassigned with a hint; bad due becomes empty", () => {
     const r = parseExtract(
-      { decisions: [], actionItems: [{ title: "Book the room", owner: "Jun", due: "last week" }] },
+      ok({ actionItems: [{ title: "Book the room", owner: "Jun", due: "last week" }] }),
+      notes,
       people,
       today,
     )!
@@ -133,19 +181,20 @@ describe("reply validation", () => {
   })
 })
 
-describe("prompt and minutes", () => {
-  it("prompt has today's date and members' names; notes capped at 10,000 chars", () => {
-    const m = extractMessages("x".repeat(12_000), people, today)
-    expect(m[0].content).toContain("Today is 2026-11-24")
+describe("prompt", () => {
+  it("has the meeting date, today and members' names; notes capped at 10,000 chars", () => {
+    const m = extractMessages("x".repeat(12_000), people, today, "2026-11-23")
+    expect(m[0].content).toContain("The meeting was on 2026-11-23. Today is 2026-11-24")
     expect(m[0].content).toContain("Benz (Benedicto Villanueva)")
     expect(m[1].content.length).toBeLessThan(10_030)
   })
+})
 
-  it("appends decisions under 'Decisions:'", () => {
-    expect(appendDecisions("Talked.", ["Use Forms", " "])).toBe(
-      "Talked.\n\nDecisions:\n- Use Forms",
-    )
-    expect(appendDecisions("", ["A"])).toBe("Decisions:\n- A")
-    expect(appendDecisions("Same", [])).toBe("Same")
+describe("Save all toast", () => {
+  it("names what was saved", () => {
+    expect(savedMinutesText(2, 3)).toBe("Saved minutes, 2 decisions and 3 tasks.")
+    expect(savedMinutesText(1, 0)).toBe("Saved minutes and 1 decision.")
+    expect(savedMinutesText(0, 1)).toBe("Saved minutes and 1 task.")
+    expect(savedMinutesText(0, 0)).toBe("Saved minutes.")
   })
 })

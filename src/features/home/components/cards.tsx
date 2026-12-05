@@ -22,10 +22,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { chatUnreadCount } from "@/features/chat/queries"
-import { BriefLoader } from "@/features/copilot/components/brief-loader"
-import { toRiskInputs } from "@/features/copilot/queries"
-import { homeRiskLine, memberLoadLine } from "@/features/copilot/risk"
-import { riskPanel } from "@/features/copilot/view"
+import { memberLoadLine } from "@/features/copilot/risk"
 import { proposalsToAnswer } from "@/features/meetings/proposals"
 import { nextMeeting } from "@/features/meetings/queries"
 import { rateAttention } from "@/features/peer-review/service"
@@ -180,7 +177,6 @@ export async function RateBanner(props: CardProps) {
 
 export async function AttentionCard(props: CardProps) {
   const v = view(props)
-  const ctx = props.ctx
   const data = await guarded("attention", v.id, async () => {
     const [tasks, reviews, deliverables, prompt, proposals] = await Promise.all([
       dashTasks(v.id),
@@ -214,54 +210,20 @@ export async function AttentionCard(props: CardProps) {
         v.now,
       ),
     })
-    // Delay risks: Leaders/Advisers only (whole-project rows); the Member's own load line instead.
-    const risks = can(v.role, "copilot.risks.view")
-      ? await (async () => {
-          const [phases, insights] = await Promise.all([
-            dashPhases(v.id),
-            dashInsights(v.id, v.me, true, props.nowMs),
-          ])
-          return riskPanel(
-            ctx,
-            toRiskInputs({ tasks, deliverables, phases, rows: insights.rows }),
-            v.now,
-          )
-        })()
-      : null
     const loadLine = v.member ? memberLoadLine(v.me, tasks, v.today) : null
-    return { split: splitAttention(items), risks, loadLine }
+    // Delay risks live in the Early warnings card; the Member's own load line stays here.
+    return { split: splitAttention(items), loadLine }
   })
-  const { split, risks, loadLine } = data
-  const riskRow = risks && risks.rows.length > 0 ? risks.rows[0] : null
-  const nothing = split.total === 0 && !riskRow
+  const { split, loadLine } = data
+  const nothing = split.total === 0
   return (
     <DashCard icon={Bell} title="Needs your attention" className={props.className}>
-      {risks?.needsBrief ? <BriefLoader projectId={v.id} /> : null}
       <div className="flex flex-col gap-1">
         {loadLine ? (
           <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 break-words">{loadLine}</span>
           </p>
-        ) : null}
-        {riskRow && risks ? (
-          <div className="flex items-center gap-3 border-b py-2.5">
-            <Gauge className="size-5 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span
-                className="truncate font-medium"
-                title={`Delay risks · ${homeRiskLine(risks.rows.length)}`}
-              >
-                Delay risks · {homeRiskLine(risks.rows.length)}
-              </span>
-              <span className="line-clamp-2 text-xs text-muted-foreground" title={riskRow.text}>
-                {riskRow.text}
-              </span>
-            </div>
-            <Button asChild variant="outline">
-              <Link href={`${v.base}/insights#delay-risks`}>Open</Link>
-            </Button>
-          </div>
         ) : null}
         {nothing ? (
           <p className="flex items-center gap-2 py-4 text-muted-foreground">

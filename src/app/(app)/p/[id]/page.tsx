@@ -20,7 +20,9 @@ import {
   RingSkeleton,
   StatSkeleton,
 } from "@/features/home/components/dash-card"
+import { EarlyWarningsCard } from "@/features/home/components/warnings-card"
 import { recentActivity } from "@/features/home/queries"
+import { GenerateReportButton } from "@/features/reports/components/generate-report-button"
 import { activityText } from "@/features/home/service"
 import { formatRelative } from "@/lib/format"
 import { appUrl } from "@/server/app-url"
@@ -64,6 +66,9 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
             </Link>
           </Button>
         ) : null}
+        {leader && can(ctx.role, "report.manage") && can(ctx.role, "copilot.reportDraft") ? (
+          <GenerateReportButton projectId={id} compact />
+        ) : null}
         {canInvite ? (
           <ShareLinkButton
             url={`${appUrl()}/join/${ctx.project.inviteCode}`}
@@ -78,6 +83,13 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
           <RateBanner {...card} />
         </CardBoundary>
       </Suspense>
+
+      {/* First card for every role (outside the grid so the grid's placement is unchanged). */}
+      <CardBoundary>
+        <Suspense fallback={<ListSkeleton rows={2} />}>
+          <EarlyWarningsCard {...card} className={undefined} />
+        </Suspense>
+      </CardBoundary>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Slot at={AT.stats} fallback={<StatsSkeleton />}>

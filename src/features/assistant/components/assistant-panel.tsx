@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useShell } from "@/components/shell/shell-context"
+import { AiBadge } from "@/components/ai-badge"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -159,6 +160,7 @@ export function AssistantPanel() {
     >
       <Sparkles className="size-5" strokeWidth={1.5} aria-hidden />
       <span className="hidden lg:inline">Ask Dueable</span>
+      <AiBadge className="hidden lg:inline-flex" />
     </Button>
   )
 

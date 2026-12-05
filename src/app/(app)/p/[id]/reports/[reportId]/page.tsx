@@ -4,8 +4,9 @@ import { z } from "zod"
 import { ReportForm } from "@/features/reports/components/report-form"
 import { ReportToolbar } from "@/features/reports/components/report-toolbar"
 import { ReportView } from "@/features/reports/components/report-view"
+import { ReviewActions } from "@/features/reports/components/review-actions"
 import { getReport, loadReport } from "@/features/reports/queries"
-import { matchQuickPick, reportControls } from "@/features/reports/service"
+import { matchQuickPick, reportControls, reviewState } from "@/features/reports/service"
 import { requirePermission } from "@/server/project-access"
 
 export const metadata: Metadata = { title: "Report" }
@@ -46,6 +47,7 @@ export default async function ReportPage({
     )
   }
 
+  const state = reviewState(r)
   const data = await loadReport({
     projectId: id,
     projectName: ctx.project.name,
@@ -61,8 +63,16 @@ export default async function ReportPage({
       data={{
         ...data,
         summaryText: r.summary,
-        summaryAiBy: r.summaryAiAssisted ? (r.summaryByName ?? "Deleted user") : null,
+        summaryAiBy:
+          r.summaryAiAssisted && r.summaryById ? (r.summaryByName ?? "Deleted user") : null,
+        summaryState: state,
+        summaryAiAssisted: r.summaryAiAssisted,
       }}
+      reviewActions={
+        controls.edit && state !== "reviewed" && state !== "none" ? (
+          <ReviewActions projectId={id} reportId={r.id} />
+        ) : null
+      }
       showEmptyNotes={controls.showEmptyNotes}
       actions={<ReportToolbar projectId={id} reportId={r.id} controls={controls} />}
     />

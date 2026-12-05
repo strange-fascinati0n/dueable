@@ -71,6 +71,7 @@ export async function getReport(projectId: string, reportId: string) {
       nextSteps: report.nextSteps,
       summary: report.summary,
       summaryAiAssisted: report.summaryAiAssisted,
+      summaryById: report.summaryById,
       createdByName: personName(user),
       summaryByName: personName(reviewer),
     })

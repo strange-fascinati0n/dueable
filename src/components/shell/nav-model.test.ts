@@ -34,11 +34,13 @@ describe("tabs per role", () => {
       "Week",
       "Timeline",
       "Meetings",
+      "Decisions",
     ])
     expect(labels(areaTabs(P, "calendar", "member", { phone: true }))).toEqual([
       "Agenda",
       "Timeline",
       "Meetings",
+      "Decisions",
     ])
     const tabs = areaTabs(P, "calendar", "leader", { keep: "date=2026-11-23&who=me" })
     expect(tabs.map((t) => t.href)).toEqual([
@@ -46,6 +48,7 @@ describe("tabs per role", () => {
       "/p/p1/calendar?view=week&date=2026-11-23&who=me",
       "/p/p1/calendar?view=timeline&date=2026-11-23&who=me",
       "/p/p1/meetings",
+      "/p/p1/meetings/decisions",
     ])
   })
   it("Insights: Reports for Leaders/Advisers; Members get 'Your contribution'", () => {
@@ -90,6 +93,7 @@ describe("route → area/tab", () => {
     ["/p/p1/meetings", "", { area: "calendar", tab: "meetings" }],
     ["/p/p1/meetings/new", "", { area: "calendar", tab: null }],
     ["/p/p1/meetings/m1", "", { area: "calendar", tab: null }],
+    ["/p/p1/meetings/decisions", "", { area: "calendar", tab: "decisions" }],
     ["/p/p1/chat", "?m=x", { area: "chat", tab: null }],
     ["/p/p1/insights", "?range=7d", { area: "insights", tab: "contribution" }],
     ["/p/p1/insights", "?tab=peer", { area: "insights", tab: "peer" }],
@@ -147,6 +151,7 @@ describe("command bar Go to", () => {
       "Calendar",
       "Calendar › Timeline",
       "Calendar › Meetings",
+      "Calendar › Decisions",
       "Chat",
       "Insights",
       "Insights › Peer evaluation",

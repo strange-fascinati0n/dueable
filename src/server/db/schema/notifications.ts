@@ -39,6 +39,7 @@ export type NotificationKind =
   | "meeting_cant_attend"
   | "chat_mention"
   | "new_sign_in"
+  | "risk_high"
 
 /** Titles/numbers/version/deadline as of creation. Never emails, file names or comments. */
 export type NotificationPayload = {
@@ -59,6 +60,10 @@ export type NotificationPayload = {
   proposalId?: string
   /** new_sign_in: device label ("Safari on iPhone"). Never the user agent or IP. */
   device?: string
+  /** risk_high: why, as computed when it first became High ("due in 2 days, still To do"). */
+  reason?: string
+  /** risk_high (Leaders' copy): the assignee's display name, shown as "(Ana)". */
+  assignee?: string
 }
 
 /** One in-app notification for one recipient. Kept forever; the bell shows the last 30 days. */

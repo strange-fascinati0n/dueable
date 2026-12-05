@@ -2,6 +2,7 @@
 
 import { CheckSquare, MessageSquare, MoreHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { RiskLevelPill } from "@/features/copilot/components/risk-pill"
 import { cn } from "@/lib/utils"
 import type { TaskCard as TaskCardData } from "../queries"
 import { checklistLabel } from "../service"
@@ -55,6 +56,7 @@ export function TaskCardFace({
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="tabular">#{task.number}</span>
+        {task.risk ? <RiskLevelPill level={task.risk} className="h-5 px-1.5" /> : null}
         <DueChip dueDate={task.dueDate} status={task.status} today={today} />
         <PriorityDot priority={task.priority} />
         {checklist ? (

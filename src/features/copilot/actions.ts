@@ -1,55 +1,49 @@
 "use server"
 
-import { and, eq, isNull, ne } from "drizzle-orm"
+import { and, eq, isNull, max, ne, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { AllocationExhausted, runModel } from "@/features/assistant/client"
 import { markAppFull } from "@/features/assistant/queries"
 import { neuronsFor, usageDays } from "@/features/assistant/service"
-import { MAX_MINUTES } from "@/features/meetings/service"
+import {
+  decisionText,
+  MAX_DECISIONS_PER_MEETING,
+  TOO_MANY_DECISIONS,
+} from "@/features/meetings/schema"
+import { MAX_MINUTES, meetingPhase } from "@/features/meetings/service"
 import { displayName } from "@/features/profile/service"
-import { loadReport } from "@/features/reports/queries"
 import { rangeInput } from "@/features/reports/schema"
-import { rangeBounds } from "@/features/reports/service"
+import { generatedRange, generatedTitle } from "@/features/reports/service"
 import { afterTaskCreated, assertAssignable, insertTask } from "@/features/tasks/create"
+import { manilaDay } from "@/lib/format"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { db } from "@/server/db"
-import { meeting, projectMember, user } from "@/server/db/schema"
+import {
+  meeting,
+  meetingActionItem,
+  meetingDecision,
+  projectMember,
+  report,
+  user,
+} from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
 import { refreshesLeft } from "./budget"
 import { generateBrief } from "./brief"
 import {
-  appendDecisions,
   EXTRACT_SCHEMA,
   extractMessages,
   type ExtractPerson,
   type ExtractResult,
   fromMeetingLine,
-  MAX_DECISION,
   MAX_ITEMS,
   MAX_NOTES,
   MAX_TITLE,
   mockExtractReply,
   parseExtract,
 } from "./extract"
-import {
-  addDismissal,
-  aiConfig,
-  blockFor,
-  loadBrief,
-  recordCopilotUse,
-  reportExtras,
-  usageFor,
-} from "./queries"
-import {
-  buildReportFacts,
-  checkDraft,
-  codeSummary,
-  DRAFT_SCHEMA,
-  draftMessages,
-  factsText,
-  mockDraftReply,
-} from "./report-draft"
+import { addDismissal, aiConfig, blockFor, loadBrief, recordCopilotUse, usageFor } from "./queries"
+import { type DraftResponse, draftSummary } from "./summary"
 
 const projectInput = z.object({ projectId: z.uuid() })
 const dismissInput = z.object({
@@ -103,20 +97,17 @@ export async function dismissRisk(input: {
   })
 }
 
-// --- Meeting notes → action items -------------------------------------------------------
+// --- Generate minutes with AI ----------------------------------------------------------------
 
 const extractInput = z.object({
   projectId: z.uuid(),
   meetingId: z.uuid(),
-  /** Pasted notes; omitted = use the saved minutes. */
-  notes: z.string().max(MAX_NOTES).optional(),
+  notes: z.string().max(MAX_NOTES),
 })
 
-export type ExtractResponse =
-  | { kind: "ok"; result: ExtractResult }
-  | { kind: "empty" }
-  | { kind: "resting" }
-  | { kind: "noNotes" }
+export type ExtractResponse = { kind: "ok"; result: ExtractResult } | { kind: "resting" }
+
+const ENDED_ONLY = "Minutes can be generated once the meeting has ended."
 
 async function meetingFor(projectId: string, meetingId: string) {
   const [m] = await db
@@ -124,6 +115,7 @@ async function meetingFor(projectId: string, meetingId: string) {
       id: meeting.id,
       title: meeting.title,
       startsAt: meeting.startsAt,
+      endsAt: meeting.endsAt,
       minutes: meeting.minutes,
       cancelledAt: meeting.cancelledAt,
     })
@@ -133,6 +125,11 @@ async function meetingFor(projectId: string, meetingId: string) {
     )
   if (!m) throw new ActionError("That meeting no longer exists.")
   return m
+}
+
+/** Ended, not cancelled. */
+function assertEnded(m: { startsAt: Date; endsAt: Date; cancelledAt: Date | null }, now: Date) {
+  if (meetingPhase(m, now) !== "past") throw new ActionError(ENDED_ONLY)
 }
 
 /** Active Leaders/Members with nickname + Google name (for matching owners). */
@@ -156,13 +153,14 @@ async function extractPeople(projectId: string): Promise<ExtractPerson[]> {
 }
 
 /**
- * "Find action items": the only place minutes go to the AI, and only on this click. Nothing is
- * saved here; the Leader reviews the list and confirms.
+ * "Generate": the only place notes go to the AI, and only on this click (the pasted notes,
+ * members' names, the meeting date). Nothing is saved here; the Leader reviews and saves.
+ * Resting, error, or a draft that fails the checks → the sheet shows the notes and manual rows.
  */
-export async function extractActionItems(input: {
+export async function generateMinutes(input: {
   projectId: string
   meetingId: string
-  notes?: string
+  notes: string
 }): Promise<ActionResult<ExtractResponse>> {
   return runAction(async () => {
     const parsed = extractInput.safeParse(input)
@@ -171,9 +169,10 @@ export async function extractActionItems(input: {
     await requireProjectAction(projectId, "meeting.manage")
     const ctx = await requireProjectAction(projectId, "copilot.extract")
     const m = await meetingFor(projectId, meetingId)
-    const notes = (parsed.data.notes ?? m.minutes).trim()
-    if (!notes) return { kind: "noNotes" }
     const now = new Date()
+    assertEnded(m, now)
+    const notes = parsed.data.notes.trim()
+    if (!notes) throw new ActionError("Paste or type your notes first.")
     const days = usageDays(now)
     const { block } = await blockFor(ctx, "extract", days)
     if (block) return { kind: "resting" }
@@ -182,33 +181,33 @@ export async function extractActionItems(input: {
     try {
       const result = await runModel(
         aiConfig(),
-        extractMessages(notes, people, days.manila),
+        extractMessages(notes, people, days.manila, manilaDay(m.startsAt)),
         fetch,
-        {
-          schema: EXTRACT_SCHEMA,
-          maxTokens: 1_200,
-          mock: mockExtractReply,
-        },
+        { schema: EXTRACT_SCHEMA, maxTokens: 1_800, mock: mockExtractReply },
       )
       await recordCopilotUse(projectId, "extract", days, neuronsFor(result.usage))
       raw = result.response
     } catch (e) {
       if (e instanceof AllocationExhausted) await markAppFull(days.utc)
-      console.error("[copilot] extract fell back to manual", meetingId)
+      console.error("[copilot] minutes fell back to manual", meetingId)
       return { kind: "resting" }
     }
-    const result = parseExtract(raw, people, days.manila)
-    if (!result) return { kind: "resting" }
-    if (!result.items.length && !result.decisions.length) return { kind: "empty" }
+    const result = parseExtract(raw, notes, people, days.manila)
+    if (!result) {
+      console.error("[copilot] minutes draft rejected", meetingId)
+      return { kind: "resting" }
+    }
     return { kind: "ok", result }
   })
 }
 
-const confirmInput = z.object({
+const saveInput = z.object({
   projectId: z.uuid(),
   meetingId: z.uuid(),
-  decisions: z.array(z.string().trim().max(MAX_DECISION)).max(MAX_ITEMS),
-  addDecisions: z.boolean(),
+  minutes: z.string().max(MAX_MINUTES, "Keep the minutes under 10,000 characters."),
+  /** True when this text came from the AI draft (kept for the decisions it saves). */
+  aiAssisted: z.boolean(),
+  decisions: z.array(decisionText).max(MAX_ITEMS),
   items: z
     .array(
       z.object({
@@ -223,26 +222,37 @@ const confirmInput = z.object({
     .max(MAX_ITEMS),
 })
 
-/** Confirm: create the checked tasks (To do, normal notifications) and append decisions. */
-export async function confirmExtract(input: unknown): Promise<ActionResult<{ count: number }>> {
+export type SaveMinutesResult = {
+  decisions: number
+  tasks: number
+  /** The minutes this save replaced (for Undo), or null when there were none / unchanged. */
+  previous: string | null
+}
+
+/**
+ * "Save all": replace the minutes, add the checked decisions, create the checked tasks (To do,
+ * normal notifications) with an action item linked to each, in one transaction.
+ */
+export async function saveGeneratedMinutes(
+  input: unknown,
+): Promise<ActionResult<SaveMinutesResult>> {
   return runAction(async () => {
-    const parsed = confirmInput.safeParse(input)
+    const parsed = saveInput.safeParse(input)
     if (!parsed.success) {
       throw new ActionError(parsed.error.issues[0]?.message ?? "Please check the list.")
     }
     const v = parsed.data
     await requireProjectAction(v.projectId, "meeting.manage")
     await requireProjectAction(v.projectId, "copilot.extract")
+    await requireProjectAction(v.projectId, "meeting.decisions")
     const ctx = await requireProjectAction(v.projectId, "task.create")
     const m = await meetingFor(v.projectId, v.meetingId)
-    for (const it of v.items) await assertAssignable(ctx, it.assigneeId)
     const now = new Date()
+    assertEnded(m, now)
+    for (const it of v.items) await assertAssignable(ctx, it.assigneeId)
+    const minutes = v.minutes.trim()
+    const previous = m.minutes.trim() && m.minutes.trim() !== minutes ? m.minutes : null
     const description = fromMeetingLine(m.title, m.startsAt, now)
-    const decisions = v.addDecisions ? v.decisions.filter(Boolean) : []
-    const minutes = appendDecisions(m.minutes, decisions)
-    if (minutes.length > MAX_MINUTES) {
-      throw new ActionError("The minutes would go over 10,000 characters. Shorten the decisions.")
-    }
     const data = v.items.map((it) => ({
       title: it.title,
       assigneeId: it.assigneeId,
@@ -253,27 +263,58 @@ export async function confirmExtract(input: unknown): Promise<ActionResult<{ cou
       sourceMeetingId: m.id,
     }))
     const created = await db.transaction(async (tx) => {
+      await tx.update(meeting).set({ minutes }).where(eq(meeting.id, m.id))
+      if (v.decisions.length) {
+        const [{ top, count }] = await tx
+          .select({ top: max(meetingDecision.position), count: sql<number>`count(*)::int` })
+          .from(meetingDecision)
+          .where(and(eq(meetingDecision.meetingId, m.id), isNull(meetingDecision.archivedAt)))
+        if (count + v.decisions.length > MAX_DECISIONS_PER_MEETING) {
+          throw new ActionError(TOO_MANY_DECISIONS)
+        }
+        await tx.insert(meetingDecision).values(
+          v.decisions.map((text, i) => ({
+            projectId: v.projectId,
+            meetingId: m.id,
+            text,
+            position: (top ?? -1) + 1 + i,
+            aiAssisted: v.aiAssisted,
+            createdById: ctx.user.id,
+          })),
+        )
+      }
       const rows = []
-      for (const d of data) rows.push(await insertTask(tx, ctx, d))
-      if (decisions.length) {
-        await tx.update(meeting).set({ minutes }).where(eq(meeting.id, m.id))
+      const [{ top: itemTop }] = await tx
+        .select({ top: max(meetingActionItem.position) })
+        .from(meetingActionItem)
+        .where(eq(meetingActionItem.meetingId, m.id))
+      for (let i = 0; i < data.length; i++) {
+        const row = await insertTask(tx, ctx, data[i])
+        // Shown under the meeting's Action items, already linked (locked) to its task.
+        await tx.insert(meetingActionItem).values({
+          meetingId: m.id,
+          text: data[i].title,
+          assigneeId: data[i].assigneeId,
+          dueDate: data[i].dueDate,
+          taskId: row.id,
+          position: (itemTop ?? -1) + 1 + i,
+        })
+        rows.push(row)
       }
       return rows
     })
     for (let i = 0; i < created.length; i++) await afterTaskCreated(ctx, created[i], data[i])
     revalidatePath(`/p/${v.projectId}`, "layout")
-    return { count: created.length }
+    return { decisions: v.decisions.length, tasks: created.length, previous }
   })
 }
 
 // --- Report draft ------------------------------------------------------------------------
 
-export type DraftResponse = { kind: "ai" | "basic"; text: string; resting: boolean }
+export type { DraftResponse }
 
 /**
- * "Draft summary with AI": facts from the report's own role-filtered data for this range and
- * template; the model writes prose; any number not in the facts rejects the draft (code-only).
- * Nothing is saved here.
+ * "Draft summary with AI" on the report form. Nothing is saved here.
  */
 export async function draftReportSummary(input: unknown): Promise<ActionResult<DraftResponse>> {
   return runAction(async () => {
@@ -284,45 +325,55 @@ export async function draftReportSummary(input: unknown): Promise<ActionResult<D
     const v = parsed.data
     await requireProjectAction(v.projectId, "report.manage")
     const ctx = await requireProjectAction(v.projectId, "copilot.reportDraft")
+    return draftSummary(ctx, { from: v.from, to: v.to }, v.template, new Date())
+  })
+}
+
+export type GeneratedReport = { id: string; existed: boolean; resting: boolean }
+
+/**
+ * "Generate progress report": this week (Mon → today, Manila; on a Monday, last full week),
+ * Adviser template, AI summary (code-only if resting), saved unreviewed. A second click in the same
+ * week opens the existing one (any live Adviser report starting that Monday).
+ */
+export async function generateProgressReport(input: {
+  projectId: string
+}): Promise<ActionResult<GeneratedReport>> {
+  return runAction(async () => {
+    const { projectId } = projectInput.parse(input)
+    await requireProjectAction(projectId, "report.manage")
+    const ctx = await requireProjectAction(projectId, "copilot.reportDraft")
     const now = new Date()
-    const days = usageDays(now)
-    const range = { from: v.from, to: v.to }
-    const [data, extras] = await Promise.all([
-      loadReport({
-        projectId: v.projectId,
-        projectName: ctx.project.name,
-        title: "",
-        range,
-        template: v.template,
-        preparedBy: displayName(ctx.user),
-        notes: { highlights: null, problems: null, nextSteps: null },
-        now,
-      }),
-      reportExtras(v.projectId, rangeBounds(range), days.manila),
-    ])
-    const facts = buildReportFacts(data, extras, now)
-    const basic = (resting: boolean): DraftResponse => ({
-      kind: "basic",
-      text: codeSummary(facts),
-      resting,
-    })
-    const { block } = await blockFor(ctx, "draft", days)
-    if (block) return basic(true)
-    const text = factsText(facts)
-    try {
-      const result = await runModel(aiConfig(), draftMessages(text), fetch, {
-        schema: DRAFT_SCHEMA,
-        maxTokens: 900,
-        mock: mockDraftReply,
+    const range = generatedRange(now)
+    const [existing] = await db
+      .select({ id: report.id })
+      .from(report)
+      .where(
+        and(
+          eq(report.projectId, projectId),
+          eq(report.template, "adviser"),
+          eq(report.startDate, range.from),
+          isNull(report.archivedAt),
+        ),
+      )
+      .limit(1)
+    if (existing) return { id: existing.id, existed: true, resting: false }
+    const draft = await draftSummary(ctx, range, "adviser", now)
+    const [row] = await db
+      .insert(report)
+      .values({
+        projectId,
+        title: generatedTitle(range),
+        startDate: range.from,
+        endDate: range.to,
+        template: "adviser",
+        summary: draft.text,
+        summaryAiAssisted: draft.kind === "ai",
+        summaryById: null,
+        createdById: ctx.user.id,
       })
-      await recordCopilotUse(v.projectId, "draft", days, neuronsFor(result.usage))
-      const draft = checkDraft(result.response, text)
-      // Rejected (invented number, malformed, too long) → the code-only summary.
-      return draft ? { kind: "ai", text: draft, resting: false } : basic(false)
-    } catch (e) {
-      if (e instanceof AllocationExhausted) await markAppFull(days.utc)
-      console.error("[copilot] report draft fell back to code-only", v.projectId)
-      return basic(true)
-    }
+      .returning({ id: report.id })
+    revalidatePath(`/p/${projectId}`, "layout")
+    return { id: row.id, existed: false, resting: draft.kind === "basic" }
   })
 }

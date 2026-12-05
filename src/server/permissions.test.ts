@@ -171,6 +171,13 @@ describe("project role × action table", () => {
     expect(WRITE_ACTIONS.has("copilot.risks.view")).toBe(false)
   })
 
+  it("decisions: only Leaders add, edit and remove; refused on archived projects", () => {
+    expect(can("leader", "meeting.decisions")).toBe(true)
+    expect(can("adviser", "meeting.decisions")).toBe(false)
+    expect(can("member", "meeting.decisions")).toBe(false)
+    expect(WRITE_ACTIONS.has("meeting.decisions")).toBe(true)
+  })
+
   it("only leaders mark tasks done", () => {
     expect(can("leader", "task.markDone")).toBe(true)
     expect(can("member", "task.markDone")).toBe(false)

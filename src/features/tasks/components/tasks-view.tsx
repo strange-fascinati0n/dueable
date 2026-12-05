@@ -43,6 +43,7 @@ import {
   STATUSES,
 } from "../service"
 import { NewTaskDialog } from "./new-task-dialog"
+import { RiskLevelPill } from "@/features/copilot/components/risk-pill"
 import { TaskCardFace } from "./task-card"
 import { AssigneeAvatar, DueChip, PriorityDot, TaskStatusPill } from "./task-meta"
 
@@ -687,6 +688,7 @@ function TaskList({
                   >
                     {t.title}
                   </button>
+                  {t.risk ? <RiskLevelPill level={t.risk} className="mt-1 h-5 px-1.5" /> : null}
                 </td>
                 <td className="px-4 py-2">
                   <TaskStatusPill status={t.status} />
@@ -726,6 +728,7 @@ function TaskList({
               onClick={() => onOpen(t.number)}
             >
               <span className="line-clamp-2 font-medium break-words">{t.title}</span>
+              {t.risk ? <RiskLevelPill level={t.risk} className="h-5 px-1.5" /> : null}
               <span className="truncate text-xs text-muted-foreground">
                 {STATUS_LABEL[t.status]} · {t.assigneeName?.split(" ")[0] ?? "Unassigned"}
                 {t.dueDate ? ` · ${dueText(t, today)}` : ""}

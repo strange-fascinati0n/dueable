@@ -494,6 +494,9 @@ export type ReportData = {
   summaryText?: string | null
   /** "Summary drafted with AI and reviewed by …": the reviewer's name, or null. */
   summaryAiBy?: string | null
+  /** Saved reports: whether a Leader reviewed the summary yet (one-click reports start unreviewed). */
+  summaryState?: ReviewState
+  summaryAiAssisted?: boolean
 }
 
 /** "Figures as of Nov 22, 2026, 3:40 PM" (Manila). */
@@ -557,4 +560,52 @@ export function listView(input: {
 export function cleanNote(v: string | null | undefined): string | null {
   const t = v?.trim()
   return t ? t : null
+}
+
+// --- One-click progress report -----------------------------------------------------------
+
+/** This week so far (Monday → today, Manila); on a Monday, last full week (Mon–Sun). */
+export function generatedRange(now: Date): DayRange {
+  const today = manilaToday(now)
+  const week = manilaWeekRange(now)
+  if (today === week.startDay) {
+    return { from: addDays(week.startDay, -7), to: addDays(week.startDay, -1) }
+  }
+  return { from: week.startDay, to: today }
+}
+
+/** "Progress report · Dec 1–6, 2026"; "Nov 30 – Dec 5, 2026"; "Dec 29, 2025 – Jan 4, 2026". */
+export function generatedTitle(r: DayRange): string {
+  let span: string
+  if (yearOf(r.from) !== yearOf(r.to)) span = `${formatDate(r.from)} – ${formatDate(r.to)}`
+  else if (r.from.slice(0, 7) === r.to.slice(0, 7)) {
+    span = `${shortNoYear(r.from)}–${Number(r.to.slice(8))}, ${yearOf(r.to)}`
+  } else span = `${shortNoYear(r.from)} – ${formatDate(r.to)}`
+  return `Progress report · ${span}`
+}
+
+export const REPORT_EXISTS = "This week's report already exists."
+
+export type ReviewState = "none" | "reviewed" | "ai_unreviewed" | "basic_unreviewed"
+
+/**
+ * A summary counts as reviewed once a Leader saved it or tapped "Mark as reviewed" (both set
+ * summary_by_id). A generated summary has no reviewer yet.
+ */
+export function reviewState(r: {
+  summary: string | null
+  summaryAiAssisted: boolean
+  summaryById: string | null
+}): ReviewState {
+  if (!r.summary?.trim()) return "none"
+  if (r.summaryById) return "reviewed"
+  return r.summaryAiAssisted ? "ai_unreviewed" : "basic_unreviewed"
+}
+
+/** Print/view line under the summary. */
+export function summaryNote(state: ReviewState): string | null {
+  if (state === "ai_unreviewed") return "Summary drafted with AI, not reviewed yet"
+  if (state === "basic_unreviewed")
+    return "Basic summary from the report's numbers, not reviewed yet"
+  return null
 }

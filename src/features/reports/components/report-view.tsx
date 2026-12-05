@@ -11,6 +11,7 @@ import {
   PieChart,
   Users,
 } from "lucide-react"
+import { AiBadge } from "@/components/ai-badge"
 import { StatusPill, type Tone } from "@/components/status-pill"
 import { LatePill, PersonStatusPill } from "@/features/submissions/components/pills"
 import type { PhaseStatus } from "@/features/timeline/service"
@@ -32,6 +33,7 @@ import {
   rangeText,
   type ReportData,
   type ReportDeliverable,
+  summaryNote,
   TEMPLATE_LABEL,
 } from "../service"
 
@@ -416,15 +418,47 @@ function Members({ data }: { data: ReportData }) {
   )
 }
 
-function NarrativeSummary({ data }: { data: ReportData }) {
+function NarrativeSummary({
+  data,
+  reviewActions,
+}: {
+  data: ReportData
+  reviewActions?: React.ReactNode
+}) {
   if (!data.summaryText) return null
+  const state = data.summaryState ?? "reviewed"
+  const unreviewed = state === "ai_unreviewed" || state === "basic_unreviewed"
+  const note = summaryNote(state)
   return (
     <section className="flex flex-col gap-2" aria-labelledby="r-narrative" data-print="avoid-break">
       <SectionHeading>
-        <span id="r-narrative">Summary</span>
+        <span id="r-narrative" className="inline-flex items-center gap-2">
+          Summary
+          {data.summaryAiAssisted ? (
+            <AiBadge />
+          ) : state === "basic_unreviewed" ? (
+            <AiBadge basic />
+          ) : null}
+        </span>
       </SectionHeading>
+      {unreviewed ? (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/8 p-3 text-sm"
+          data-print="hide"
+        >
+          <span className="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
+            <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
+            {state === "ai_unreviewed"
+              ? "Summary drafted with AI · not reviewed yet"
+              : "Basic summary · not reviewed yet"}
+          </span>
+          {reviewActions}
+        </div>
+      ) : null}
       <p className="text-sm break-words whitespace-pre-wrap">{data.summaryText}</p>
-      {data.summaryAiBy ? (
+      {unreviewed && note ? (
+        <p className="hidden text-xs text-muted-foreground print:block">{note}</p>
+      ) : data.summaryAiBy ? (
         <p className="text-xs text-muted-foreground">
           Summary drafted with AI and reviewed by {data.summaryAiBy}
         </p>
@@ -469,10 +503,13 @@ export function ReportView({
   showEmptyNotes,
   title,
   actions,
+  reviewActions,
   preview = false,
 }: {
   data: ReportData
   showEmptyNotes: boolean
+  /** Leaders on an unreviewed summary: Mark as reviewed + Edit (hidden in print). */
+  reviewActions?: React.ReactNode
   /** Toolbar beside the title (hidden in print). */
   actions?: React.ReactNode
   /** Inside the form's live preview (no h1). */
@@ -521,7 +558,7 @@ export function ReportView({
                 </p>
                 <p className="text-xs text-muted-foreground">{figuresAsOf(data.asOf)}</p>
               </header>
-              <NarrativeSummary data={data} />
+              <NarrativeSummary data={data} reviewActions={reviewActions} />
               <Summary data={data} />
               <Deliverables data={data} />
               {data.template === "adviser" ? <Members data={data} /> : null}

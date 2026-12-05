@@ -4,6 +4,7 @@ import Link from "next/link"
 import { AreaHeader } from "@/components/shell/area-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
+import { GenerateReportButton } from "@/features/reports/components/generate-report-button"
 import { TemplatePill } from "@/features/reports/components/template-pill"
 import { listReports, projectHasWork } from "@/features/reports/queries"
 import {
@@ -15,12 +16,14 @@ import {
   viewHref,
 } from "@/features/reports/service"
 import { formatShortDate } from "@/lib/format"
+import { can } from "@/server/permissions"
 import { requirePermission } from "@/server/project-access"
 
 export const metadata: Metadata = { title: "Reports" }
 
-export default async function ReportsPage({ params }: PageProps<"/p/[id]/reports">) {
+export default async function ReportsPage({ params, searchParams }: PageProps<"/p/[id]/reports">) {
   const { id } = await params
+  const sp = await searchParams
   const ctx = await requirePermission(id, "report.view")
   const now = new Date()
   const [reports, hasWork] = await Promise.all([listReports(id), projectHasWork(id)])
@@ -41,11 +44,16 @@ export default async function ReportsPage({ params }: PageProps<"/p/[id]/reports
         active="reports"
         actions={
           view.newButton ? (
-            <Button asChild>
-              <Link href={newHref}>
-                <Plus aria-hidden /> New report
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {can(ctx.role, "copilot.reportDraft") ? (
+                <GenerateReportButton projectId={id} autoStart={sp.generate === "1"} />
+              ) : null}
+              <Button asChild>
+                <Link href={newHref}>
+                  <Plus aria-hidden /> New report
+                </Link>
+              </Button>
+            </div>
           ) : null
         }
       />

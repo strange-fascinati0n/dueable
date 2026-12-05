@@ -27,6 +27,8 @@ export type TaskCard = {
   checklistDone: number
   checklistTotal: number
   commentCount: number
+  /** Risk tag for this viewer (set by the page from copilot/warnings taskTag; High/Medium only). */
+  risk?: "high" | "medium" | null
 }
 
 export type TaskFilters = {

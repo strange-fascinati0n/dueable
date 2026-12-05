@@ -212,6 +212,14 @@ export function CommandBar() {
                 <FilePlus aria-hidden /> New report
               </CommandItem>
             ) : null}
+            {base && writable && role === "leader" ? (
+              <CommandItem
+                keywords={["report", "weekly", "AI", "summary"]}
+                onSelect={() => go(`${base}/reports?generate=1`)}
+              >
+                <Sparkles aria-hidden /> Generate progress report
+              </CommandItem>
+            ) : null}
             {user.isDemo ? null : (
               <CommandItem
                 onSelect={() => {

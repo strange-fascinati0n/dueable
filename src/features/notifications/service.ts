@@ -230,6 +230,17 @@ function taskLabel(p: NotificationPayload) {
   return p.number ? `#${p.number} ${p.title ?? ""}`.trim() : (p.title ?? "A task")
 }
 
+/**
+ * "#12 Write Chapter 2 is at high risk: due in 2 days, still To do." (assignee) or
+ * "#12 Write Chapter 2 (Ana) is at high risk: …" (Leaders).
+ */
+export function riskHighText(p: NotificationPayload): string {
+  const label = p.number ? taskLabel(p) : (p.title ?? "A deliverable")
+  const who = p.assignee ? ` (${p.assignee})` : ""
+  const why = p.reason ? `: ${p.reason.charAt(0).toLowerCase()}${p.reason.slice(1)}` : ""
+  return `${label}${who} is at high risk${why}.`
+}
+
 /** The Account card listing where you're signed in. */
 export const SIGNED_IN_HREF = "/account#signed-in"
 /** Shown where the project name goes for account-level items. */
@@ -300,6 +311,8 @@ export function notificationText(n: NotificationView, now: Date = new Date()): s
       return `${actor} mentioned you in ${p.title ?? "the project"} chat`
     case "new_sign_in":
       return newSignInText(p.device ?? "Unknown device", n.createdAt)
+    case "risk_high":
+      return riskHighText(p)
     default:
       return "Something changed"
   }
@@ -315,6 +328,7 @@ export type KindTone =
   | "meeting"
   | "mention"
   | "signIn"
+  | "risk"
 
 export function kindTone(kind: NotificationKind): KindTone {
   switch (kind) {
@@ -343,6 +357,8 @@ export function kindTone(kind: NotificationKind): KindTone {
       return "mention"
     case "new_sign_in":
       return "signIn"
+    case "risk_high":
+      return "risk"
     default:
       return "revise"
   }
@@ -363,12 +379,75 @@ export function notificationHref(n: NotificationView): string {
   if (n.kind.startsWith("meeting_")) {
     return n.meetingId ? `${base}/meetings/${n.meetingId}` : `${base}/meetings`
   }
-  if (n.kind === "task_due_soon" || n.kind === "task_overdue" || n.kind === "task_assigned") {
+  if (n.kind === "risk_high" && !n.taskId) {
+    return n.deliverableId ? `${base}/submissions/${n.deliverableId}` : `${base}/insights`
+  }
+  if (
+    n.kind === "task_due_soon" ||
+    n.kind === "task_overdue" ||
+    n.kind === "task_assigned" ||
+    n.kind === "risk_high"
+  ) {
     return n.payload.number ? `${base}/tasks?task=${n.payload.number}` : `${base}/tasks`
   }
   if (!n.deliverableId) return `${base}/submissions`
   const page = `${base}/submissions/${n.deliverableId}`
   return n.kind === "submission_received" && n.actorId ? `${page}?person=${n.actorId}` : page
+}
+
+// --- Risk bell ------------------------------------------------------------------------------
+
+/** What the bell needs from a computed risk (copilot/risk.ts RiskItem). */
+export type BellRisk = {
+  kind: "task" | "deliverable"
+  id: string
+  key: string
+  number: number | null
+  title: string
+  dueDate: string
+  level: "high" | "medium"
+  assigneeId: string | null
+  assigneeName: string | null
+  /** Already worded by copilot/warnings.ts reasonLine. */
+  reason: string
+}
+
+/**
+ * risk_high bells for one person in one project: the first time an item is High for this due date
+ * (the key carries the due date, so a moved date can ring again). Active Leaders get every High
+ * item; Members only their own tasks; Advisers none. Items this person dismissed today are skipped.
+ */
+export function riskHighRows(input: {
+  userId: string
+  role: MemberRole
+  projectId: string
+  risks: BellRisk[]
+  dismissed: ReadonlySet<string>
+}): NewNotification[] {
+  const { userId, role, projectId } = input
+  if (role === "adviser") return []
+  const out: NewNotification[] = []
+  for (const r of input.risks) {
+    if (r.level !== "high" || input.dismissed.has(r.key)) continue
+    const own = r.kind === "task" && r.assigneeId === userId
+    if (role === "member" && !own) continue
+    out.push({
+      userId,
+      projectId,
+      kind: "risk_high",
+      taskId: r.kind === "task" ? r.id : null,
+      deliverableId: r.kind === "deliverable" ? r.id : null,
+      payload: {
+        title: r.title,
+        ...(r.number ? { number: r.number } : {}),
+        dueDate: r.dueDate,
+        reason: r.reason,
+        ...(!own && r.assigneeName ? { assignee: r.assigneeName } : {}),
+      },
+      dedupeKey: `risk_high:${r.id}:${r.dueDate}`,
+    })
+  }
+  return out
 }
 
 // --- Panel ----------------------------------------------------------------------------------

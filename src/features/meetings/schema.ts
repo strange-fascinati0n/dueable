@@ -106,3 +106,26 @@ export const noticeInput = meetingRef.extend({ reason: z.string().max(1000) })
 export const noticeWithdrawInput = meetingRef.extend({ withdrawn: z.boolean() })
 
 export type ProposalFormInput = z.input<typeof createProposalInput>
+
+// --- Decisions ---------------------------------------------------------------------------------
+
+export const MAX_DECISION = 300
+export const MAX_DECISIONS_PER_MEETING = 50
+export const DECISION_REQUIRED = "Write the decision first."
+export const DECISION_TOO_LONG = "Keep a decision under 300 characters."
+export const TOO_MANY_DECISIONS = "A meeting can have up to 50 decisions."
+
+/** One line: trimmed, inner whitespace and line breaks collapsed, 1–300 characters. */
+export const decisionText = z
+  .string()
+  .max(2_000, DECISION_TOO_LONG)
+  .transform((s) => s.replace(/\s+/g, " ").trim())
+  .pipe(z.string().min(1, DECISION_REQUIRED).max(MAX_DECISION, DECISION_TOO_LONG))
+
+export const decisionInput = meetingRef.extend({ text: decisionText })
+
+export const decisionRef = meetingRef.extend({ decisionId: z.uuid() })
+
+export const decisionEditInput = decisionRef.extend({ text: decisionText })
+
+export const decisionArchiveInput = decisionRef.extend({ archived: z.boolean() })

@@ -57,6 +57,8 @@ export const ACTIONS = [
   "meeting.respond",
   /** "I can't attend" on an official meeting (Leaders/Members: Advisers don't count). */
   "meeting.cantAttend",
+  /** Add, edit and remove a meeting's decisions (Leaders). */
+  "meeting.decisions",
   // Ask Dueable (read-only: answers from data the role already sees)
   "assistant.ask",
   // AI co-pilot (suggestions only; a Leader confirms every change)

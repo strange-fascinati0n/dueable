@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   date,
   index,
@@ -110,6 +111,34 @@ export const meetingActionItem = pgTable(
   (t) => [
     index("meeting_action_item_meeting_idx").on(t.meetingId),
     check("meeting_action_item_text_len_ck", sql`char_length(${t.text}) between 1 and 120`),
+  ],
+)
+
+/** A decision recorded in a meeting (one line). Remove = archive (Undo un-archives). */
+export const meetingDecision = pgTable(
+  "meeting_decision",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => project.id),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id),
+    text: text().notNull(),
+    position: integer().default(0).notNull(),
+    /** Saved from "Generate minutes with AI" (a Leader checked it before saving). */
+    aiAssisted: boolean().default(false).notNull(),
+    createdById: uuid()
+      .notNull()
+      .references(() => user.id),
+    archivedAt: timestamp(tz),
+    ...timestamps,
+  },
+  (t) => [
+    index("meeting_decision_meeting_idx").on(t.meetingId, t.position),
+    index("meeting_decision_project_idx").on(t.projectId),
+    check("meeting_decision_text_len_ck", sql`char_length(${t.text}) between 1 and 300`),
   ],
 )
 

@@ -20,10 +20,13 @@ function parse<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
   return r.data
 }
 
-/** AI-assisted only while there is a summary; the saving Leader is its reviewer. */
+/**
+ * AI-assisted only while there is a summary; the saving Leader is its reviewer (any summary, so a
+ * generated one that hasn't been reviewed yet is the only kind without one).
+ */
 function summaryFields(v: { summary: string | null; summaryAiAssisted: boolean }, userId: string) {
   const ai = Boolean(v.summary) && v.summaryAiAssisted
-  return { summary: v.summary, summaryAiAssisted: ai, summaryById: ai ? userId : null }
+  return { summary: v.summary, summaryAiAssisted: ai, summaryById: v.summary ? userId : null }
 }
 
 function refresh(projectId: string) {
@@ -99,6 +102,28 @@ export async function archiveReport(input: unknown): Promise<ActionResult> {
 
 export async function restoreReport(input: unknown): Promise<ActionResult> {
   return setArchived(input, false)
+}
+
+/** "Mark as reviewed" on a generated summary: the Leader becomes its reviewer. */
+export async function markSummaryReviewed(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const v = parse(reportRef, input)
+    const ctx = await requireProjectAction(v.projectId, "report.manage")
+    const rows = await db
+      .update(report)
+      .set({ summaryById: ctx.user.id })
+      .where(
+        and(
+          eq(report.id, v.reportId),
+          eq(report.projectId, v.projectId),
+          sql`${report.archivedAt} is null`,
+          sql`coalesce(${report.summary}, '') <> ''`,
+        ),
+      )
+      .returning({ id: report.id })
+    if (!rows.length) throw new ActionError(REPORT_GONE)
+    refresh(v.projectId)
+  })
 }
 
 /** Live preview for the form (read-only; Leaders and Advisers). Notes come from the form itself. */

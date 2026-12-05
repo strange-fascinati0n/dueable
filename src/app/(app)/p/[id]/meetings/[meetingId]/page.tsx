@@ -10,6 +10,7 @@ import {
   attendanceRows,
   getMeeting,
   listActionItems,
+  listDecisions,
   projectMemberships,
 } from "@/features/meetings/queries"
 import { activeNotices, myNotice, proposalForMeeting } from "@/features/meetings/proposal-queries"
@@ -64,7 +65,7 @@ export default async function MeetingPage({
 
   const isLeader = can(ctx.role, "meeting.manage")
   const mayNotify = can(ctx.role, "meeting.cantAttend") && phase !== "cancelled"
-  const [memberships, rows, items, notes, mine0, source] = await Promise.all([
+  const [memberships, rows, items, notes, mine0, source, decisions] = await Promise.all([
     projectMemberships(id),
     attendanceRows(m.id),
     listActionItems(m.id),
@@ -72,6 +73,7 @@ export default async function MeetingPage({
     isLeader ? activeNotices(m.id) : Promise.resolve([]),
     mayNotify ? myNotice(m.id, ctx.user.id) : Promise.resolve(null),
     isLeader ? proposalForMeeting(id, m.id) : Promise.resolve(null),
+    listDecisions(m.id),
   ])
   const myReason = mine0 && !mine0.withdrawnAt ? mine0.reason : null
   const noticeEditable = writable && !noticeError({ role: ctx.role, meeting: m, now }) && mayNotify
@@ -101,7 +103,11 @@ export default async function MeetingPage({
       phase={phase}
       now={now}
       canManage={canManage}
-      canExtract={canManage && can(ctx.role, "copilot.extract")}
+      canExtract={
+        canManage && can(ctx.role, "copilot.extract") && can(ctx.role, "meeting.decisions")
+      }
+      decisions={decisions}
+      canDecide={writable && can(ctx.role, "meeting.decisions")}
       canCorrect={canManage && canCorrectAttendance(m, now)}
       checkIn={checkInLine(m, mine, now, canCheckIn)}
       people={people}

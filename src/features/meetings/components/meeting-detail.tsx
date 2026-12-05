@@ -17,7 +17,8 @@ import {
   shownStatus,
 } from "../service"
 import { leaderNoteText } from "../proposals"
-import { ExtractButton } from "@/features/copilot/components/extract-dialog"
+import { GenerateMinutesButton } from "@/features/copilot/components/minutes-sheet"
+import { DecisionList } from "./decisions-section"
 import { CheckInButton } from "./check-in-button"
 import { AttendancePill, PhasePill, PlaceLine } from "./meeting-bits"
 import {
@@ -69,6 +70,8 @@ export function MeetingDetail({
   googleSlot,
   googleNote,
   canExtract = false,
+  decisions,
+  canDecide = false,
   notice,
   leaderNotes,
   proposalHref,
@@ -89,8 +92,11 @@ export function MeetingDetail({
   googleSlot?: React.ReactNode
   /** Note for other Leaders on a Google meeting. */
   googleNote?: string | null
-  /** Leader on an active project: "Find action items" (co-pilot). */
+  /** Leader on an active project: "Generate minutes with AI" (co-pilot; ended meetings only). */
   canExtract?: boolean
+  decisions: { id: string; text: string }[]
+  /** Leader on an active project: add, edit and remove decisions. */
+  canDecide?: boolean
   /** "I can't attend" button or card (Leaders/Members). */
   notice?: React.ReactNode
   /** Leaders only: active "I can't attend" reasons by person. */
@@ -235,7 +241,7 @@ export function MeetingDetail({
             )
           }
           defaultOpen={false}
-          className="md:col-start-2 md:row-span-3 md:row-start-1"
+          className="md:col-start-2 md:row-span-4 md:row-start-1"
         >
           {people.main.length ? (
             <ul className="flex flex-col">{people.main.map(person)}</ul>
@@ -255,8 +261,22 @@ export function MeetingDetail({
           defaultOpen={phase === "past" || Boolean(m.minutes)}
           className="md:col-start-1"
         >
+          {canExtract && phase === "past" ? (
+            <div className="mb-3 flex flex-col gap-1 border-b pb-3">
+              <GenerateMinutesButton
+                projectId={projectId}
+                meetingId={m.id}
+                minutes={m.minutes}
+                people={assignable}
+              />
+              <p className="text-xs text-muted-foreground">
+                Paste rough notes; you check the minutes, decisions and tasks before anything is
+                saved.
+              </p>
+            </div>
+          ) : null}
           {canManage && !cancelled ? (
-            // Remount when the saved minutes change (e.g. "Find action items" added decisions), so
+            // Remount when the saved minutes change (e.g. "Generate minutes" saved new ones), so
             // the box shows them and a later "Save minutes" can't overwrite them with old text.
             <MinutesEditor
               key={m.minutes}
@@ -269,19 +289,19 @@ export function MeetingDetail({
           ) : (
             <p className="text-sm text-muted-foreground">{NO_MINUTES}</p>
           )}
-          {canExtract && !cancelled ? (
-            <div className="mt-3 flex flex-col gap-1 border-t pt-3">
-              <ExtractButton
-                projectId={projectId}
-                meetingId={m.id}
-                minutes={m.minutes}
-                people={assignable}
-              />
-              <p className="text-xs text-muted-foreground">
-                Turns notes into tasks and decisions. You review everything before it&apos;s added.
-              </p>
-            </div>
-          ) : null}
+        </MeetingSection>
+
+        <MeetingSection
+          title="Decisions"
+          defaultOpen={decisions.length > 0}
+          className="md:col-start-1"
+        >
+          <DecisionList
+            projectId={projectId}
+            meetingId={m.id}
+            decisions={decisions}
+            editable={canDecide && !cancelled}
+          />
         </MeetingSection>
 
         <MeetingSection

@@ -13,6 +13,9 @@ import {
   sql,
 } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import { dismissedKeys, loadRiskInputsLite } from "@/features/copilot/queries"
+import { computeRisks } from "@/features/copilot/risk"
+import { reasonLine } from "@/features/copilot/warnings"
 import { addDays, manilaMidnight, manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
@@ -31,9 +34,11 @@ import {
 import {
   DELIVERABLE_SOON_MS,
   dueReminders,
+  type NewNotification,
   OVERDUE_BACKLOG_DAYS,
   PANEL_DAYS,
   PANEL_LIMIT,
+  riskHighRows,
   shouldRunDueCheck,
 } from "./service"
 
@@ -93,6 +98,41 @@ export async function unreadCount(userId: string, now: Date = new Date()): Promi
       ),
     )
   return Number(row?.n ?? 0)
+}
+
+/**
+ * risk_high bells (decision 84): computed with the same rules as Early warnings, in each active
+ * project where the user is a Leader or Member. A failure here only skips the risk bells.
+ */
+async function riskBells(userId: string, today: string): Promise<NewNotification[]> {
+  try {
+    const memberships = await db
+      .select({ projectId: projectMember.projectId, role: projectMember.role })
+      .from(projectMember)
+      .innerJoin(project, eq(project.id, projectMember.projectId))
+      .where(
+        and(
+          eq(projectMember.userId, userId),
+          isNull(projectMember.removedAt),
+          isNull(project.archivedAt),
+          ne(projectMember.role, "adviser"),
+        ),
+      )
+    const out: NewNotification[] = []
+    for (const m of memberships) {
+      const viewer = { id: userId, role: m.role }
+      const [inputs, dismissed] = await Promise.all([
+        loadRiskInputsLite(m.projectId, viewer),
+        dismissedKeys(m.projectId, userId, today),
+      ])
+      const risks = computeRisks({ ...inputs, today }).map((r) => ({ ...r, reason: reasonLine(r) }))
+      out.push(...riskHighRows({ userId, role: m.role, projectId: m.projectId, risks, dismissed }))
+    }
+    return out
+  } catch (e) {
+    console.error("[notifications] risk check failed", e instanceof Error ? e.name : "unknown")
+    return []
+  }
 }
 
 /**
@@ -216,7 +256,10 @@ export async function ensureDueReminders(userId: string, now: Date = new Date())
         ),
       )
 
-    const rows = dueReminders({ userId, tasks, deliverables, meetings, now })
+    const rows = [
+      ...dueReminders({ userId, tasks, deliverables, meetings, now }),
+      ...(await riskBells(userId, today)),
+    ]
     if (rows.length === 0) return
     await db
       .insert(notification)

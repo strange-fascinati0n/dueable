@@ -10,6 +10,7 @@ export function DashCard({
   icon: Icon,
   title,
   subtitle,
+  badge,
   action,
   footer,
   className,
@@ -18,6 +19,8 @@ export function DashCard({
   icon: LucideIcon
   title: string
   subtitle?: string
+  /** After the title (e.g. the AI badge). */
+  badge?: React.ReactNode
   action?: React.ReactNode
   footer?: { label: string; href: string }
   className?: string
@@ -29,6 +32,7 @@ export function DashCard({
         <h2 className="flex min-w-0 flex-[1_1_13rem] items-center gap-2 text-lead font-semibold">
           <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           <span className="truncate">{title}</span>
+          {badge}
           {subtitle ? (
             <span className="truncate text-sm font-normal text-muted-foreground">· {subtitle}</span>
           ) : null}

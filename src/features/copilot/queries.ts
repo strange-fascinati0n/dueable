@@ -7,13 +7,17 @@ import { listDeliverables } from "@/features/submissions/queries"
 import { listPhases } from "@/features/timeline/queries"
 import { manilaDay } from "@/lib/format"
 import { db } from "@/server/db"
+import { personName } from "@/server/db/person"
 import {
   assistantDaily,
   copilotUsage,
   type CopilotFeature,
+  type MemberRole,
+  projectMember,
   riskBrief,
   riskDismissal,
   task,
+  user,
 } from "@/server/db/schema"
 import type { ProjectContext } from "@/server/project-access"
 import { type CopilotBlock, copilotBlocked } from "./budget"
@@ -239,6 +243,38 @@ export async function loadRiskInputs(ctx: ProjectContext, now: Date): Promise<Ri
     projectInsights(id, { id: ctx.user.id, seeAll: true }, "30d", now),
   ])
   return toRiskInputs({ tasks, deliverables, phases, rows: insights.rows })
+}
+
+/**
+ * Lighter inputs (no Insights query) for task tags, Members' Early warnings and the risk bell.
+ * Levels match loadRiskInputs (on-time counts only break ties between candidates).
+ */
+export async function loadRiskInputsLite(
+  projectId: string,
+  viewer: { id: string; role: MemberRole },
+): Promise<RiskInputs> {
+  const [tasks, deliverables, phases, people] = await Promise.all([
+    homeTasks(projectId),
+    listDeliverables(projectId, viewer),
+    listPhases(projectId),
+    db
+      .select({ userId: projectMember.userId, name: personName(user), role: projectMember.role })
+      .from(projectMember)
+      .innerJoin(user, eq(user.id, projectMember.userId))
+      .where(
+        and(
+          eq(projectMember.projectId, projectId),
+          isNull(projectMember.removedAt),
+          ne(projectMember.role, "adviser"),
+        ),
+      ),
+  ])
+  return toRiskInputs({
+    tasks,
+    deliverables,
+    phases,
+    rows: people.map((p) => ({ ...p, c: { onTime: 0 } })),
+  })
 }
 
 /** Report draft extras: titles of tasks done in the range, and the next open deadlines. */

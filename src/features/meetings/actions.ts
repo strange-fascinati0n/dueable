@@ -18,6 +18,7 @@ import {
   meeting,
   meetingActionItem,
   meetingAttendance,
+  meetingDecision,
   meetingProposal,
   projectMember,
 } from "@/server/db/schema"
@@ -37,8 +38,13 @@ import {
   attendanceInput,
   cancelInput,
   createMeetingInput,
+  decisionArchiveInput,
+  decisionEditInput,
+  decisionInput,
+  MAX_DECISIONS_PER_MEETING,
   meetingRef,
   minutesInput,
+  TOO_MANY_DECISIONS,
   updateMeetingInput,
 } from "./schema"
 import {
@@ -375,7 +381,12 @@ export async function createTaskFromActionItem(
     const mapped = actionItemToTask(item, m, new Set(active.map((a) => a.userId)), new Date())
     if (!mapped.ok) throw new ActionError(mapped.error)
     await assertAssignable(ctx, mapped.input.assigneeId, PICK_ACTIVE_MEMBER)
-    const data = { ...mapped.input, priority: "medium" as const, status: "todo" as const }
+    const data = {
+      ...mapped.input,
+      priority: "medium" as const,
+      status: "todo" as const,
+      sourceMeetingId: m.id,
+    }
     const created = await db.transaction(async (tx) => {
       const row = await insertTask(tx, ctx, data)
       const locked = await tx
@@ -389,5 +400,80 @@ export async function createTaskFromActionItem(
     await afterTaskCreated(ctx, created, data)
     refresh(v.projectId)
     return { number: created.number }
+  })
+}
+
+// --- Decisions (Leaders) -------------------------------------------------------------------------
+
+const DECISION_GONE = "That decision no longer exists."
+
+/** Decisions can be recorded before, during or after a meeting, but not on a cancelled one. */
+async function writableMeeting(projectId: string, meetingId: string) {
+  const m = await loadMeeting(projectId, meetingId)
+  if (m.cancelledAt) throw new ActionError(CANCELLED_ERROR)
+  return m
+}
+
+export async function addDecision(input: unknown): Promise<ActionResult<{ id: string }>> {
+  return runAction(async () => {
+    const v = parse(decisionInput, input)
+    const ctx = await requireProjectAction(v.projectId, "meeting.decisions")
+    const m = await writableMeeting(v.projectId, v.meetingId)
+    const [{ top, count }] = await db
+      .select({ top: max(meetingDecision.position), count: sql<number>`count(*)::int` })
+      .from(meetingDecision)
+      .where(and(eq(meetingDecision.meetingId, m.id), isNull(meetingDecision.archivedAt)))
+    if (count >= MAX_DECISIONS_PER_MEETING) {
+      throw new ActionError(TOO_MANY_DECISIONS)
+    }
+    const [row] = await db
+      .insert(meetingDecision)
+      .values({
+        projectId: m.projectId,
+        meetingId: m.id,
+        text: v.text,
+        position: (top ?? -1) + 1,
+        createdById: ctx.user.id,
+      })
+      .returning({ id: meetingDecision.id })
+    refresh(v.projectId)
+    return { id: row.id }
+  })
+}
+
+export async function editDecision(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const v = parse(decisionEditInput, input)
+    await requireProjectAction(v.projectId, "meeting.decisions")
+    const m = await writableMeeting(v.projectId, v.meetingId)
+    const rows = await db
+      .update(meetingDecision)
+      .set({ text: v.text })
+      .where(
+        and(
+          eq(meetingDecision.id, v.decisionId),
+          eq(meetingDecision.meetingId, m.id),
+          isNull(meetingDecision.archivedAt),
+        ),
+      )
+      .returning({ id: meetingDecision.id })
+    if (!rows.length) throw new ActionError(DECISION_GONE)
+    refresh(v.projectId)
+  })
+}
+
+/** Remove (archive) or Undo. */
+export async function setDecisionArchived(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const v = parse(decisionArchiveInput, input)
+    await requireProjectAction(v.projectId, "meeting.decisions")
+    const m = await writableMeeting(v.projectId, v.meetingId)
+    const rows = await db
+      .update(meetingDecision)
+      .set({ archivedAt: v.archived ? new Date() : null })
+      .where(and(eq(meetingDecision.id, v.decisionId), eq(meetingDecision.meetingId, m.id)))
+      .returning({ id: meetingDecision.id })
+    if (!rows.length) throw new ActionError(DECISION_GONE)
+    refresh(v.projectId)
   })
 }

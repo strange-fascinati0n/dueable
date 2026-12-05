@@ -1,10 +1,10 @@
 "use client"
 
-import { AlertTriangle, Clock, RefreshCw, Sparkles, X } from "lucide-react"
+import { RefreshCw, Sparkles, X } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { ConfirmDialog } from "@/components/confirm-dialog"
-import { StatusPill } from "@/components/status-pill"
+import { AiBadge } from "@/components/ai-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useAction } from "@/components/use-action"
@@ -12,18 +12,7 @@ import { updateTask } from "@/features/tasks/actions"
 import { dismissRisk, refreshRiskBrief } from "../actions"
 import { AI_LABEL, RESTING } from "../budget"
 import type { RiskPanel, RiskRow } from "../view"
-
-export function RiskLevelPill({ level }: { level: RiskRow["level"] }) {
-  return level === "high" ? (
-    <StatusPill tone="danger" icon={AlertTriangle}>
-      High risk
-    </StatusPill>
-  ) : (
-    <StatusPill tone="warning" icon={Clock}>
-      Medium risk
-    </StatusPill>
-  )
-}
+import { RiskLevelPill } from "./risk-pill"
 
 function groups(rows: RiskRow[]) {
   const map = new Map<string | null, RiskRow[]>()
@@ -44,7 +33,10 @@ export function RiskSection({ projectId, panel }: { projectId: string; panel: Ri
   return (
     <section id="delay-risks" className="flex scroll-mt-20 flex-col gap-3" aria-label="Delay risks">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-lead font-semibold">Delay risks</h3>
+        <h3 className="inline-flex items-center gap-2 text-lead font-semibold">
+          Delay risks
+          <AiBadge basic={panel.basic} />
+        </h3>
         {panel.updated ? (
           <span className="text-xs text-muted-foreground">Updated {panel.updated}</span>
         ) : null}

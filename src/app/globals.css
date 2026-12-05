@@ -47,6 +47,8 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--primary);
+  /* AI badge (pill: 12% tint + this text colour; ≥ 4.5:1 on the card in both themes) */
+  --color-ai: var(--ai);
 
   /* Radius: 4 chips, 8 buttons/inputs, 12 cards */
   --radius-xs: 4px;
@@ -93,6 +95,7 @@
   --success: #16a34a;
   --warning: #d97706;
   --danger: #dc2626;
+  --ai: #a21caf;
   --chart-1: #4f46e5;
   --chart-2: #16a34a;
   --chart-3: #d97706;
@@ -130,6 +133,7 @@
   --success: #22c55e;
   --warning: #f59e0b;
   --danger: #ef4444;
+  --ai: #e879f9;
   --chart-1: #7c74ff;
   --chart-2: #22c55e;
   --chart-3: #f59e0b;
@@ -208,6 +212,7 @@
     --success: #16a34a;
     --warning: #d97706;
     --danger: #dc2626;
+    --ai: #a21caf;
     color-scheme: light;
   }
   html,

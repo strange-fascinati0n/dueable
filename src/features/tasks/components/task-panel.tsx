@@ -31,6 +31,8 @@ import {
   toggleChecklistItem,
   updateTask,
 } from "../actions"
+import { RiskLevelPill } from "@/features/copilot/components/risk-pill"
+import { panelTagText, type Tag } from "@/features/copilot/warnings"
 import type { TaskDetail } from "../queries"
 import {
   allowedStatuses,
@@ -56,12 +58,15 @@ export function TaskPanel({
   members,
   readOnly,
   today,
+  risk = null,
 }: {
   detail: TaskDetail | null
   viewer: Viewer
   members: Assignable[]
   readOnly: boolean
   today: string
+  /** From copilot/warnings taskTag (null: Done, or a Member looking at someone else's task). */
+  risk?: Tag | null
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -260,6 +265,22 @@ export function TaskPanel({
                     <span className="text-muted-foreground">No due date</span>
                   )}
                 </dd>
+                {risk ? (
+                  <>
+                    <dt className="text-muted-foreground">Risk</dt>
+                    <dd
+                      className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1"
+                      aria-label={panelTagText(risk)}
+                    >
+                      <RiskLevelPill level={risk.level} short />
+                      {risk.reason ? (
+                        <span className="min-w-0 break-words text-muted-foreground">
+                          · {risk.reason}
+                        </span>
+                      ) : null}
+                    </dd>
+                  </>
+                ) : null}
                 <dt className="text-muted-foreground">Priority</dt>
                 <dd>
                   {editable ? (

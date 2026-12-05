@@ -5,6 +5,7 @@ import {
   AtSign,
   Bell,
   CircleCheck,
+  Gauge,
   Inbox,
   KeyRound,
   RotateCcw,
@@ -43,6 +44,7 @@ const ICON: Record<KindTone, LucideIcon> = {
   meeting: Video,
   mention: AtSign,
   signIn: KeyRound,
+  risk: Gauge,
 }
 
 /** null = loading. */
@@ -269,7 +271,7 @@ function Row({ item, now, onOpen }: { item: NotificationItem; now: Date; onOpen:
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          item.tone === "overdue" ? "text-danger" : "text-muted-foreground",
+          item.tone === "overdue" || item.tone === "risk" ? "text-danger" : "text-muted-foreground",
         )}
         aria-hidden
       />
@@ -277,7 +279,9 @@ function Row({ item, now, onOpen }: { item: NotificationItem; now: Date; onOpen:
         <span
           className={cn(
             "text-sm break-words",
-            item.kind === "new_sign_in" ? "line-clamp-3" : "line-clamp-2",
+            item.kind === "new_sign_in" || item.kind === "risk_high"
+              ? "line-clamp-3"
+              : "line-clamp-2",
             item.read ? "text-muted-foreground" : "font-medium text-foreground",
           )}
         >

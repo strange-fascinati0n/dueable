@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState } from "react"
 import { useAction } from "@/components/use-action"
+import { AiBadge } from "@/components/ai-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -234,6 +235,7 @@ export function ReportForm({
                 <Sparkles aria-hidden />
               )}
               {drafter.pending ? "Drafting…" : "Draft summary with AI"}
+              {drafter.pending ? null : <AiBadge />}
             </Button>
           </div>
           {draft ? (

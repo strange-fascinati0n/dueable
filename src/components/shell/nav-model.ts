@@ -12,6 +12,7 @@ export type TabKey =
   | "agenda"
   | "timeline"
   | "meetings"
+  | "decisions"
   | "contribution"
   | "peer"
   | "reports"
@@ -86,12 +87,14 @@ export function areaTabs(
             { key: "agenda", label: "Agenda", href: cal(null) },
             { key: "timeline", label: "Timeline", href: cal("timeline") },
             { key: "meetings", label: "Meetings", href: `${base}/meetings` },
+            { key: "decisions", label: "Decisions", href: `${base}/meetings/decisions` },
           ]
         : [
             { key: "month", label: "Month", href: cal(null) },
             { key: "week", label: "Week", href: cal("week") },
             { key: "timeline", label: "Timeline", href: cal("timeline") },
             { key: "meetings", label: "Meetings", href: `${base}/meetings` },
+            { key: "decisions", label: "Decisions", href: `${base}/meetings/decisions` },
           ]
       break
     case "insights":
@@ -153,6 +156,7 @@ export function locate(pathname: string, search?: Search): { area: Area; tab: Ta
       }
     }
     case "meetings":
+      if (m?.[2] === "/decisions") return { area: "calendar", tab: "decisions" }
       return { area: "calendar", tab: deeper ? null : "meetings" }
     case "chat":
       return { area: "chat", tab: null }
@@ -203,6 +207,7 @@ const KEYWORDS: Partial<Record<Area | TabKey, string[]>> = {
   calendar: ["Month", "Agenda", "Schedule"],
   timeline: ["Phases", "Milestones"],
   meetings: ["Meetings"],
+  decisions: ["Decisions", "Decided", "Agreed", "Minutes"],
   insights: ["Contribution", "Progress"],
   peer: ["Rate", "Peer review"],
   reports: ["Report"],

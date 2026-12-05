@@ -16,6 +16,8 @@ import {
   notificationText,
   type NotificationView,
   reviewRecipient,
+  type BellRisk,
+  riskHighRows,
   shouldRunDueCheck,
   submissionReceivedRecipients,
   taskAssignRecipient,
@@ -426,5 +428,103 @@ describe("new_sign_in bell item", () => {
       "New sign-in: Safari on iPhone · Dec 5, 2026, 3:42 PM. Not you? Review where you're signed in.",
     )
     expect(notificationHref(view)).toBe("/account#signed-in")
+  })
+})
+
+describe("risk bell (risk_high)", () => {
+  const high: BellRisk = {
+    kind: "task",
+    id: "t12",
+    key: "task:t12",
+    number: 12,
+    title: "Write Chapter 2",
+    dueDate: "2026-12-07",
+    level: "high",
+    assigneeId: "ana",
+    assigneeName: "Ana",
+    reason: "Due in 2 days, still To do",
+  }
+  const medium: BellRisk = { ...high, id: "t13", key: "task:t13", number: 13, level: "medium" }
+  const rows = (o: Partial<Parameters<typeof riskHighRows>[0]> = {}) =>
+    riskHighRows({
+      userId: "carlo",
+      role: "leader",
+      projectId: "p1",
+      risks: [high, medium],
+      dismissed: new Set(),
+      ...o,
+    })
+
+  it("first High → one bell with a key per item and due date; Medium never rings", () => {
+    const r = rows()
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({
+      userId: "carlo",
+      kind: "risk_high",
+      taskId: "t12",
+      dedupeKey: "risk_high:t12:2026-12-07",
+    })
+  })
+
+  it("same item and due date → same key (the unique index keeps one); moved due → new key", () => {
+    expect(rows()[0].dedupeKey).toBe(rows()[0].dedupeKey)
+    const moved = rows({ risks: [{ ...high, dueDate: "2026-12-09" }] })
+    expect(moved[0].dedupeKey).toBe("risk_high:t12:2026-12-09")
+  })
+
+  it("dismissed today → none; Adviser → none", () => {
+    expect(rows({ dismissed: new Set(["task:t12"]) })).toEqual([])
+    expect(rows({ role: "adviser", userId: "cruz" })).toEqual([])
+  })
+
+  it("Members only for their own tasks", () => {
+    expect(rows({ role: "member", userId: "benz" })).toEqual([])
+    expect(rows({ role: "member", userId: "ana" })).toHaveLength(1)
+  })
+
+  it("text: assignee's copy vs Leaders' copy with the name; opens the task", () => {
+    const [mine] = rows({ role: "member", userId: "ana" })
+    const [lead] = rows()
+    const view = (r: typeof lead) => ({
+      ...r,
+      id: "n1",
+      actorId: null,
+      actorName: null,
+      projectId: "p1",
+      readAt: null,
+      createdAt: new Date(),
+      taskId: r.taskId ?? null,
+      deliverableId: r.deliverableId ?? null,
+      submissionId: null,
+      meetingId: null,
+    })
+    expect(notificationText(view(mine) as never)).toBe(
+      "#12 Write Chapter 2 is at high risk: due in 2 days, still To do.",
+    )
+    expect(notificationText(view(lead) as never)).toBe(
+      "#12 Write Chapter 2 (Ana) is at high risk: due in 2 days, still To do.",
+    )
+    expect(notificationHref(view(lead) as never)).toBe("/p/p1/tasks?task=12")
+    expect(kindTone("risk_high")).toBe("risk")
+  })
+
+  it("deliverables: Leaders only, open the deliverable", () => {
+    const d: BellRisk = {
+      ...high,
+      kind: "deliverable",
+      id: "d1",
+      key: "deliverable:d1",
+      number: null,
+      title: "Chapter 2 draft",
+      assigneeId: null,
+      assigneeName: null,
+      reason: "Due in 2 days, 1 of 4 submitted",
+    }
+    expect(rows({ risks: [d], role: "member", userId: "ana" })).toEqual([])
+    const [r] = rows({ risks: [d] })
+    expect(r.deliverableId).toBe("d1")
+    expect(
+      notificationHref({ ...r, projectId: "p1", taskId: null, payload: r.payload } as never),
+    ).toBe("/p/p1/submissions/d1")
   })
 })

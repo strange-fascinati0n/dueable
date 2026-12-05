@@ -9,6 +9,8 @@ import {
   deliverableCounts,
   END_BEFORE_START,
   figuresAsOf,
+  generatedRange,
+  generatedTitle,
   listView,
   matchQuickPick,
   memberRows,
@@ -20,7 +22,9 @@ import {
   rangeText,
   reportControls,
   reportDeliverables,
+  reviewState,
   summarize,
+  summaryNote,
   type DeliverableInput,
   type ReportPerson,
 } from "./service"
@@ -444,5 +448,60 @@ describe("which controls show", () => {
       quick: false,
       emptyText: "Reports need tasks or deliverables first.",
     })
+  })
+})
+
+describe("one-click progress report", () => {
+  it("this week so far: Monday → today (Manila)", () => {
+    // Saturday Dec 5, 2026
+    expect(generatedRange(manilaDateTime("2026-12-05", "09:00"))).toEqual({
+      from: "2026-11-30",
+      to: "2026-12-05",
+    })
+    // Sunday 11:59 PM is still this week
+    expect(generatedRange(manilaDateTime("2026-12-06", "23:59"))).toEqual({
+      from: "2026-11-30",
+      to: "2026-12-06",
+    })
+  })
+
+  it("on a Monday: last full week, from Manila midnight", () => {
+    expect(generatedRange(manilaDateTime("2026-12-07", "00:00"))).toEqual({
+      from: "2026-11-30",
+      to: "2026-12-06",
+    })
+    // Monday 7:30 AM Manila is still Sunday in UTC; Manila wins.
+    expect(generatedRange(new Date("2026-12-06T23:30:00Z"))).toEqual({
+      from: "2026-11-30",
+      to: "2026-12-06",
+    })
+    // Tuesday: Mon–Tue of this week
+    expect(generatedRange(manilaDateTime("2026-12-08", "10:00"))).toEqual({
+      from: "2026-12-07",
+      to: "2026-12-08",
+    })
+  })
+
+  it("titles", () => {
+    expect(generatedTitle({ from: "2026-12-01", to: "2026-12-06" })).toBe(
+      "Progress report · Dec 1–6, 2026",
+    )
+    expect(generatedTitle({ from: "2026-11-30", to: "2026-12-05" })).toBe(
+      "Progress report · Nov 30 – Dec 5, 2026",
+    )
+    expect(generatedTitle({ from: "2026-12-28", to: "2027-01-03" })).toBe(
+      "Progress report · Dec 28, 2026 – Jan 3, 2027",
+    )
+  })
+
+  it("review state: saved or marked by a Leader = reviewed", () => {
+    const base = { summary: "Overview", summaryAiAssisted: true, summaryById: null }
+    expect(reviewState(base)).toBe("ai_unreviewed")
+    expect(reviewState({ ...base, summaryAiAssisted: false })).toBe("basic_unreviewed")
+    expect(reviewState({ ...base, summaryById: "carlo" })).toBe("reviewed")
+    expect(reviewState({ ...base, summary: " " })).toBe("none")
+    expect(reviewState({ ...base, summary: null })).toBe("none")
+    expect(summaryNote("ai_unreviewed")).toBe("Summary drafted with AI, not reviewed yet")
+    expect(summaryNote("reviewed")).toBeNull()
   })
 })

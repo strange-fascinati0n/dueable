@@ -7,6 +7,9 @@ import {
   listTasks,
   type TaskFilters,
 } from "@/features/tasks/queries"
+import { loadRiskInputsLite } from "@/features/copilot/queries"
+import { computeRisks } from "@/features/copilot/risk"
+import { taskRiskMap, taskTag } from "@/features/copilot/warnings"
 import { manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import { task } from "@/server/db/schema"
@@ -37,7 +40,8 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/p/
     filters.assignee = undefined
   }
   const taskNumber = Number(str(sp.task))
-  const [tasks, members, detail, [{ n }]] = await Promise.all([
+  const viewer = { id: ctx.user.id, role: ctx.role }
+  const [rows, members, detail, [{ n }], risks] = await Promise.all([
     listTasks(id, ctx.user.id, filters),
     listAssignable(id),
     Number.isInteger(taskNumber) && taskNumber > 0
@@ -47,8 +51,17 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/p/
       .select({ n: count() })
       .from(task)
       .where(and(eq(task.projectId, id), isNull(task.archivedAt))),
+    // Risk tags (decision 84): same rules as Early warnings; Members get only their own tasks.
+    loadRiskInputsLite(id, viewer).then((inputs) =>
+      taskRiskMap(computeRisks({ ...inputs, today: manilaToday() }), viewer),
+    ),
   ])
-  const viewer = { id: ctx.user.id, role: ctx.role }
+  // Cards and rows: High/Medium only (taskTag never returns Low for "card").
+  const tasks = rows.map((t) => {
+    const level = taskTag(risks[t.id], t, viewer, "card")?.level
+    return { ...t, risk: level === "high" || level === "medium" ? level : null }
+  })
+  const riskTag = detail ? taskTag(risks[detail.task.id], detail.task, viewer, "panel") : null
   const readOnly = Boolean(ctx.project.archivedAt)
   const today = manilaToday()
 
@@ -69,6 +82,7 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/p/
         members={members}
         readOnly={readOnly}
         today={today}
+        risk={riskTag}
       />
     </>
   )
