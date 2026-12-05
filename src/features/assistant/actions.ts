@@ -84,12 +84,11 @@ export async function getAssistantStatus(input: {
 export async function askAssistant(input: {
   projectId: string
   question: string
-  history: { role: "user" | "assistant"; text: string }[]
 }): Promise<ActionResult<AskResult>> {
   return runAction(async () => {
     const parsed = askInput.safeParse(input)
     if (!parsed.success) throw new ActionError("Ask a question of up to 500 characters.")
-    const { projectId, question, history } = parsed.data
+    const { projectId, question } = parsed.data
     const { ctx, isDemo, who } = await begin(projectId)
     const now = new Date()
     const days = usageDays(now)
@@ -104,7 +103,7 @@ export async function askAssistant(input: {
     try {
       result = await runModel(
         { accountId: env.CLOUDFLARE_ACCOUNT_ID!.trim(), token: env.CLOUDFLARE_AI_TOKEN!.trim() },
-        buildMessages(text, history, question),
+        buildMessages(text, [], question),
       )
     } catch (e) {
       if (e instanceof AllocationExhausted) {

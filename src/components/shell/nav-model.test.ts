@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
+  areaHref,
   areaTabs,
   goToItems,
+  moreAreas,
+  sidebarAreas,
   locate,
   MORE_AREAS,
   nextToSubmit,
@@ -170,5 +173,35 @@ describe("command bar Go to", () => {
     const deliverables = goToItems(P, "member").find((i) => i.label === "Work › Deliverables")
     expect(deliverables?.keywords).toContain("Submissions")
     expect(deliverables?.href).toBe("/p/p1/submissions")
+  })
+})
+
+describe("Ask AI area", () => {
+  it("sidebar and More get Ask AI after Team only when the assistant is configured", () => {
+    expect(sidebarAreas(true)).toEqual([
+      "home",
+      "work",
+      "calendar",
+      "chat",
+      "insights",
+      "team",
+      "ask",
+    ])
+    expect(sidebarAreas(false)).not.toContain("ask")
+    expect(moreAreas(true)).toEqual(["calendar", "insights", "team", "ask"])
+    expect(moreAreas(false)).toEqual(["calendar", "insights", "team"])
+  })
+  it("/ask is its own area with no tabs", () => {
+    expect(locate("/p/p1/ask")).toEqual({ area: "ask", tab: null })
+    expect(areaHref("p1", "ask")).toBe("/p/p1/ask")
+    expect(areaTabs("p1", "ask", "member")).toEqual([])
+  })
+  it("command bar: Ask AI go-to item only with the assistant on", () => {
+    const on = goToItems(P, "member", { assistant: true })
+    const ask = on.find((i) => i.label === "Ask AI")
+    expect(ask?.href).toBe("/p/p1/ask")
+    expect(ask?.keywords).toEqual(expect.arrayContaining(["Ask Dueable", "AI"]))
+    expect(on.at(-1)?.label).toBe("Ask AI")
+    expect(goToItems(P, "member").map((i) => i.label)).not.toContain("Ask AI")
   })
 })

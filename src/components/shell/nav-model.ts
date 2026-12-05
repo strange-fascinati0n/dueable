@@ -2,7 +2,7 @@
 // URL belongs to. Routes never change; areas are a grouping on top of them.
 import { can, type ProjectRole } from "@/server/permissions"
 
-export type Area = "home" | "work" | "calendar" | "chat" | "insights" | "team"
+export type Area = "home" | "work" | "calendar" | "chat" | "insights" | "team" | "ask"
 export type TabKey =
   | "activityLog"
   | "tasks"
@@ -28,6 +28,7 @@ export const AREA_LABEL: Record<Area, string> = {
   chat: "Chat",
   insights: "Insights",
   team: "Team",
+  ask: "Ask AI",
 }
 
 /** Desktop sidebar: the same six for every role (each area shows what the role may see). */
@@ -44,6 +45,16 @@ export const PHONE_BAR_AREAS: readonly Area[] = ["home", "work", "chat"]
 /** Top rows of the phone "More" sheet. */
 export const MORE_AREAS: readonly Area[] = ["calendar", "insights", "team"]
 
+/** Sidebar areas: the six, plus "Ask AI" after Team when the assistant is configured. */
+export function sidebarAreas(assistant: boolean): readonly Area[] {
+  return assistant ? [...SIDEBAR_AREAS, "ask"] : SIDEBAR_AREAS
+}
+
+/** "More" sheet rows: plus "Ask AI" after Team when the assistant is configured. */
+export function moreAreas(assistant: boolean): readonly Area[] {
+  return assistant ? [...MORE_AREAS, "ask"] : MORE_AREAS
+}
+
 const AREA_PATH: Record<Area, string> = {
   home: "",
   work: "/tasks",
@@ -51,6 +62,7 @@ const AREA_PATH: Record<Area, string> = {
   chat: "/chat",
   insights: "/insights",
   team: "/members",
+  ask: "/ask",
 }
 
 export function areaHref(projectId: string, area: Area): string {
@@ -173,6 +185,8 @@ export function locate(pathname: string, search?: Search): { area: Area; tab: Ta
       return { area: "team", tab: "settings" }
     case "activity-log":
       return { area: "team", tab: "activityLog" }
+    case "ask":
+      return { area: "ask", tab: null }
     default:
       return { area: "home", tab: null }
   }
@@ -214,6 +228,7 @@ const KEYWORDS: Partial<Record<Area | TabKey, string[]>> = {
   team: ["Members", "People", "Invite"],
   settings: ["Settings", "Rename", "Archive"],
   activityLog: ["Log", "Audit", "Security", "History"],
+  ask: ["Ask Dueable", "AI", "Assistant", "Chatbot"],
 }
 
 /**
@@ -223,9 +238,10 @@ const KEYWORDS: Partial<Record<Area | TabKey, string[]>> = {
 export function goToItems(
   projectId: string,
   role: ProjectRole,
+  opts: { assistant?: boolean } = {},
 ): { area: Area; label: string; href: string; keywords: string[] }[] {
   const out: { area: Area; label: string; href: string; keywords: string[] }[] = []
-  for (const area of SIDEBAR_AREAS) {
+  for (const area of sidebarAreas(Boolean(opts.assistant))) {
     out.push({
       area,
       label: AREA_LABEL[area],

@@ -19,9 +19,8 @@ import {
   type Blocked,
   blockedText,
   MAX_QUESTION,
-  MAX_TURNS,
   remainingText,
-  SUGGESTED,
+  suggestedQuestions,
   type Suggestion,
   TEXT,
 } from "../service"
@@ -86,16 +85,13 @@ export function AssistantPanel() {
       if (!question || pending || blocked) return
       // A failed question has no answer: drop its bubble before asking again (retry or a new question).
       if (failed && base.at(-1)?.role === "user") base = base.slice(0, -1)
-      const history = base
-        .slice(-MAX_TURNS)
-        .map((m) => ({ role: m.role, text: m.text.slice(0, 2000) }))
       const userMsg: Message = { id: nextId++, role: "user", text: question }
       setMessages([...base, userMsg])
       setText("")
       setFailed(null)
       setPending(true)
       try {
-        const r = await askAssistant({ projectId, question, history })
+        const r = await askAssistant({ projectId, question })
         if (!r.ok) {
           if (r.redirectTo) {
             router.push(r.redirectTo)
@@ -209,7 +205,7 @@ export function AssistantPanel() {
             ) : null}
             <h3 className="text-xs font-medium text-muted-foreground">Suggested</h3>
             <div className="flex flex-wrap gap-2">
-              {SUGGESTED[role].map((q) => (
+              {suggestedQuestions(role).map((q) => (
                 <Button
                   key={q}
                   variant="outline"

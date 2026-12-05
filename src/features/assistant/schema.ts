@@ -1,18 +1,17 @@
 import { z } from "zod"
-import { MAX_QUESTION, MAX_TURN_TEXT, MAX_TURNS } from "./service"
+import { MAX_QUESTION } from "./service"
 
 export const statusInput = z.object({ projectId: z.uuid() })
 
+/** Earlier turns are read from the database on the server, never taken from the browser. */
 export const askInput = z.object({
   projectId: z.uuid(),
   question: z.string().trim().min(1).max(MAX_QUESTION),
-  history: z
-    .array(
-      z.object({
-        role: z.enum(["user", "assistant"]),
-        text: z.string().max(MAX_TURN_TEXT),
-      }),
-    )
-    .max(MAX_TURNS),
 })
 export type AskInput = z.input<typeof askInput>
+
+/** `before`: the oldest message id the panel already shows ("Load earlier"). */
+export const historyInput = z.object({
+  projectId: z.uuid(),
+  before: z.uuid().optional(),
+})
