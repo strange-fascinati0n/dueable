@@ -133,6 +133,9 @@ someone act. A member should know what to do next within five seconds.
 - Submission files and review comments: visible only to the submitter and the project's Leaders and Advisers. Files in a private bucket; downloads via presigned GET valid 5 minutes, issued only after a permission check.
 - Activity entries about reviews are shown only to the submitter, Leaders and Advisers.
 - No personal data (names, emails, file names, comments) in logs or error messages; log IDs only.
+- Sign-in safety (decisions 80–83): only the browser and device type from the browser's user agent are shown
+  (never IP addresses), and only to the person themself. "Inactive 60+ days" and the last active day are
+  shown only to the project's Leaders; the Activity log is Leaders only.
 - First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
@@ -336,3 +339,12 @@ Submission review, desktop:
   (additive: `meeting_proposal`, `meeting_proposal_option`, `meeting_proposal_answer`,
   `meeting_absence_notice`) · to-dos: run the proposal checklist on production with a second Google account
   (Member answers, Leader makes official, Member sends and withdraws "I can't attend"); phone + dark mode.
+- Sign-in safety (Account "Where you're signed in" with Sign out per device and "Sign out everywhere else";
+  "New sign-in" bell once per new device type, never on a first sign-in or in the demo; "Confirm it's you"
+  (pick the Google account again) before Delete my account, Archive project and Change role when the sign-in is
+  10+ minutes old, checked on the server; "Inactive 60+ days" + last active day + open tasks for Leaders on
+  Members; Team › Activity log for Leaders: roles, joins/leaves/removals, archive/restore, invite link
+  changes) · 2026-12-05 · migration 0015 (adds `known_device`, `user.last_seen_at` filled from the latest
+  session or sign-up date, `notification.project_id` nullable) · to-dos: on the preview, sign in on a phone
+  after a computer and see the bell; wait 10+ minutes, then archive a test project and check Google shows the
+  account picker; Sign out another device; phone + dark mode.

@@ -48,6 +48,12 @@ export default function PrivacyPage() {
             Basic sign-in records (when you signed in, from which browser) to keep your account
             safe.
           </li>
+          <li>
+            Your browser and type of device (for example &ldquo;Chrome on Android&rdquo;), so you
+            can see where you&apos;re signed in and get a bell when a new kind of device signs in.
+            We don&apos;t keep your IP address for this.
+          </li>
+          <li>The day you last used Dueable.</li>
         </ul>
         <p>We never ask for your birthday, phone number, school ID or address.</p>
       </section>
@@ -80,6 +86,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             Reasons you give for missing a meeting are shown only to the project&apos;s Leaders.
+          </li>
+          <li>
+            Only you see where you&apos;re signed in. A project&apos;s Leaders see if you
+            haven&apos;t used Dueable for 60 days or more, and the project&apos;s Activity log (role
+            changes, who joined or left, archive and invite link changes).
           </li>
           <li>The Dueable team can see accounts to keep the service working.</li>
         </ul>

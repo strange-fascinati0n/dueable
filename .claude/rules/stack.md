@@ -32,3 +32,5 @@ Docs first: check the installed version's docs (`node_modules/next/dist/docs/`, 
 - Don't use dynamic `await import()` of server modules inside `"use server"` files: in Turbopack dev it caused an endless Fast Refresh rebuild + full-reload loop. Use static imports.
 - Next 16 `cookies.set(name, "", { maxAge: 0 })` serializes without `Max-Age`, and Better Auth's `signOut({ asResponse: true })` Set-Cookie headers also lack it, so the cookie survives as an empty value. Delete cookies with `expires: new Date(0)`.
 - The desktop built-in browser pane refuses `localhost`; `127.0.0.1` loads but needs `allowedDevOrigins: ["127.0.0.1"]` (hydration) and `http://127.0.0.1:3000` in Better Auth `trustedOrigins` (sign-in/out). Add both only for a look check, then revert.
+- Stopping a background `pnpm dev` on Windows can leave the `next dev` child alive ("Another next dev server is already running"); end it with `taskkill /PID <pid> /F /T` (the PID is in that message).
+- The demo is off locally; for a look check start `DEMO_ENABLED=true pnpm dev` (process env wins over `.env.local`, no file edit).
