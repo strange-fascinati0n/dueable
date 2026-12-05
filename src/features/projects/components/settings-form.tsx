@@ -11,6 +11,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { useShell } from "@/components/shell/shell-context"
 import { useAction } from "@/components/use-action"
 import { DEMO_HELPER } from "@/features/demo/service"
+import {
+  ConfirmItsYouDialog,
+  reconfirmReturnPath,
+  useReconfirmReturn,
+} from "@/features/account/components/confirm-its-you"
+import { reconfirmText } from "@/features/account/service"
 import { archiveProject, updateProject } from "../actions"
 
 export function SettingsForm({
@@ -18,14 +24,19 @@ export function SettingsForm({
   name,
   description,
   archived,
+  devLogin = false,
 }: {
   projectId: string
   name: string
   description: string | null
   archived: boolean
+  devLogin?: boolean
 }) {
   const { run, pending } = useAction()
   const [confirm, setConfirm] = useState(false)
+  const [reconfirm, setReconfirm] = useState(false)
+  // Back from Confirm it's you: reopen the Archive confirmation (one more click).
+  useReconfirmReturn("archive", () => setConfirm(true))
   // Shared demo: rename/archive would change the demo for everyone until the daily reset.
   const demo = useShell().user.isDemo
   const locked = archived || demo
@@ -107,8 +118,18 @@ export function SettingsForm({
         confirmLabel="Archive"
         destructive
         onConfirm={() =>
-          void run(() => archiveProject({ projectId }), { success: "Project archived" })
+          void run(() => archiveProject({ projectId }), {
+            success: "Project archived",
+            onReconfirm: () => setReconfirm(true),
+          })
         }
+      />
+      <ConfirmItsYouDialog
+        open={reconfirm}
+        onOpenChange={setReconfirm}
+        text={reconfirmText("archive", name)}
+        returnTo={reconfirmReturnPath(`/p/${projectId}/settings`, "archive")}
+        devLogin={devLogin}
       />
     </div>
   )

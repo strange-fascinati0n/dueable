@@ -5,23 +5,44 @@ import Link from "next/link"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { DeleteAccountButton } from "@/features/account/components/delete-account"
-import { getSoleLeaderBlocks } from "@/features/account/queries"
+import { SignedInDevices } from "@/features/account/components/signed-in-devices"
+import { getSoleLeaderBlocks, listMySessions } from "@/features/account/queries"
+import {
+  DEMO_DEVICES_TEXT,
+  DEVICES_FOOTER,
+  deviceSubline,
+  parseDevice,
+} from "@/features/account/service"
+import { env } from "@/env"
+import { formatDate } from "@/lib/format"
 import { ProfileForm } from "@/features/profile/components/profile-form"
 import { avatarUrl, displayName, profileView } from "@/features/profile/service"
 import { DEMO_HELPER } from "@/features/demo/service"
 import { GoogleCalendarSection } from "@/features/google-calendar/components/google-calendar-section"
 import { isConnected, leadsActiveProject } from "@/features/google-calendar/queries"
-import { requireUser } from "@/server/authz"
+import { currentSession, requireUser } from "@/server/authz"
 
 export const metadata: Metadata = { title: "Account" }
 
 export default async function AccountPage() {
   const me = await requireUser()
-  const [blocks, connected, leads] = await Promise.all([
+  const current = await currentSession()
+  const [blocks, connected, leads, sessions] = await Promise.all([
     me.isDemo ? [] : getSoleLeaderBlocks(me.id),
     me.isDemo ? false : isConnected(me.id),
     leadsActiveProject(me.id),
+    me.isDemo || !current ? [] : listMySessions(me.id, current.id),
   ])
+  const devices = sessions.map((s) => {
+    const d = parseDevice(s.userAgent)
+    return {
+      id: s.id,
+      label: d.label,
+      kind: d.kind,
+      current: s.current,
+      subline: deviceSubline(s, formatDate),
+    }
+  })
   const googleState = me.isDemo ? "demo" : connected ? "connected" : "notConnected"
 
   return (
@@ -46,6 +67,18 @@ export default async function AccountPage() {
           <GoogleCalendarSection state={googleState} email={me.email} />
         </Suspense>
       ) : null}
+
+      <Card id="signed-in" className="flex scroll-mt-20 flex-col gap-3 p-4 shadow-card">
+        <h2 className="text-lead font-semibold">Where you&apos;re signed in</h2>
+        {me.isDemo ? (
+          <p className="text-sm text-muted-foreground">{DEMO_DEVICES_TEXT}</p>
+        ) : (
+          <>
+            <SignedInDevices rows={devices} />
+            <p className="text-xs text-muted-foreground">{DEVICES_FOOTER}</p>
+          </>
+        )}
+      </Card>
 
       <Card className="flex flex-col gap-3 p-4 shadow-card">
         <h2 className="text-lead font-semibold">Delete my account</h2>
@@ -100,7 +133,7 @@ export default async function AccountPage() {
               submissions stay in your groups as “Deleted user”. You can sign in with Google again
               later as a new account.
             </p>
-            <DeleteAccountButton />
+            <DeleteAccountButton devLogin={env.DEV_PASSWORD_LOGIN} />
           </>
         )}
       </Card>

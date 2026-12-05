@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { AreaHeader } from "@/components/shell/area-header"
 import { Card } from "@/components/ui/card"
+import { env } from "@/env"
 import { DEMO_INVITES_OFF } from "@/features/demo/service"
 import { InviteCard } from "@/features/projects/components/invite-card"
 import { MemberList } from "@/features/projects/components/member-list"
@@ -44,6 +45,7 @@ export default async function MembersPage({ params }: PageProps<"/p/[id]/members
         viewerRole={ctx.role}
         readOnly={readOnly}
         demo={demo}
+        devLogin={env.DEV_PASSWORD_LOGIN}
       />
     </div>
   )

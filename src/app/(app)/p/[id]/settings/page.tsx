@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { AreaHeader } from "@/components/shell/area-header"
+import { env } from "@/env"
 import { SettingsForm } from "@/features/projects/components/settings-form"
 import { requirePermission } from "@/server/project-access"
 
@@ -17,6 +18,7 @@ export default async function SettingsPage({ params }: PageProps<"/p/[id]/settin
           name={ctx.project.name}
           description={ctx.project.description}
           archived={Boolean(ctx.project.archivedAt)}
+          devLogin={env.DEV_PASSWORD_LOGIN}
         />
       </div>
     </div>

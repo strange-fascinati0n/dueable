@@ -1,10 +1,12 @@
 "use client"
 
-import { LogOut, MoreHorizontal, UserMinus } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { Clock, LogOut, MoreHorizontal, UserMinus } from "lucide-react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { RolePill } from "@/components/role-pill"
+import { StatusPill } from "@/components/status-pill"
 import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,12 +17,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAction } from "@/components/use-action"
+import {
+  ConfirmItsYouDialog,
+  reconfirmReturnPath,
+  useReconfirmReturn,
+} from "@/features/account/components/confirm-its-you"
+import { reconfirmText } from "@/features/account/service"
 import { DEMO_HELPER } from "@/features/demo/service"
 import { formatDate } from "@/lib/format"
 import type { MemberRole } from "@/server/db/schema"
 import { changeMemberRole, leaveProject, removeMember } from "../actions"
 import type { MemberRow } from "../queries"
-import { ROLE_LABEL } from "../service"
+import { INACTIVE_LABEL, inactiveLine, ROLE_LABEL, showInactive } from "../service"
 
 type Props = {
   projectId: string
@@ -31,6 +39,38 @@ type Props = {
   readOnly: boolean
   /** Shared demo: remove/leave are shown but turned off. */
   demo?: boolean
+  devLogin?: boolean
+}
+
+/** Leaders see "Inactive 60+ days" + last active date (+ open tasks) under other people's names. */
+function InactiveNote({ m, projectId, show }: { m: MemberRow; projectId: string; show: boolean }) {
+  if (!show || !m.inactiveSince) return null
+  const line = inactiveLine({
+    lastActiveDay: m.inactiveSince,
+    role: m.role,
+    openTasks: m.openTasks,
+  })
+  return (
+    <span className="flex flex-col items-start gap-1 pt-1">
+      <StatusPill tone="warning" icon={Clock}>
+        {INACTIVE_LABEL}
+      </StatusPill>
+      <span className="text-xs text-muted-foreground">
+        {line.text}
+        {line.showTasksLink ? (
+          <>
+            {" · "}
+            <Link
+              href={`/p/${projectId}/tasks?assignee=${m.userId}`}
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              See tasks
+            </Link>
+          </>
+        ) : null}
+      </span>
+    </span>
+  )
 }
 
 type Pending = { kind: "remove"; m: MemberRow } | { kind: "leave" } | null
@@ -114,16 +154,33 @@ export function MemberList({
   viewerRole,
   readOnly,
   demo,
+  devLogin = false,
 }: Props) {
   const { run } = useAction()
   const router = useRouter()
+  const pathname = usePathname()
   const [ask, setAsk] = useState<Pending>(null)
+  /** A role change waiting on Confirm it's you (before) or one more click (after). */
+  const [roleAsk, setRoleAsk] = useState<{
+    m: MemberRow
+    role: MemberRole
+    stage: "reconfirm" | "confirm"
+  } | null>(null)
   const showEmail = viewerRole !== "member"
 
   const setRole = (m: MemberRow, role: MemberRole) =>
     run(() => changeMemberRole({ projectId, userId: m.userId, role }), {
       success: `${m.name} is now ${ROLE_LABEL[role]}`,
+      onReconfirm: () => setRoleAsk({ m, role, stage: "reconfirm" }),
     })
+
+  useReconfirmReturn("role", (params) => {
+    const m = members.find((x) => x.userId === params.get("user"))
+    const role = params.get("role")
+    if (m && (role === "leader" || role === "member" || role === "adviser") && role !== m.role) {
+      setRoleAsk({ m, role, stage: "confirm" })
+    }
+  })
 
   return (
     <>
@@ -158,6 +215,11 @@ export function MemberList({
                           {m.fullName}
                         </span>
                       ) : null}
+                      <InactiveNote
+                        m={m}
+                        projectId={projectId}
+                        show={showInactive(viewerRole, m.userId === viewerId)}
+                      />
                     </span>
                   </span>
                 </td>
@@ -215,6 +277,11 @@ export function MemberList({
                 <span>Joined {formatDate(m.joinedAt)}</span>
                 <span className="tabular">· {m.openTasks} open</span>
               </span>
+              <InactiveNote
+                m={m}
+                projectId={projectId}
+                show={showInactive(viewerRole, m.userId === viewerId)}
+              />
             </div>
             <RowMenu
               m={m}
@@ -243,6 +310,27 @@ export function MemberList({
               success: `${m.name} was removed`,
             })
           }
+        }}
+      />
+      <ConfirmItsYouDialog
+        open={roleAsk?.stage === "reconfirm"}
+        onOpenChange={(o) => !o && setRoleAsk(null)}
+        text={reconfirmText("role", roleAsk?.m.name)}
+        returnTo={
+          roleAsk
+            ? reconfirmReturnPath(pathname, "role", { user: roleAsk.m.userId, role: roleAsk.role })
+            : pathname
+        }
+        devLogin={devLogin}
+      />
+      <ConfirmDialog
+        open={roleAsk?.stage === "confirm"}
+        onOpenChange={(o) => !o && setRoleAsk(null)}
+        title={roleAsk ? `Make ${roleAsk.m.name} ${ROLE_LABEL[roleAsk.role]}?` : ""}
+        confirmLabel="Change role"
+        onConfirm={() => {
+          if (roleAsk) void setRole(roleAsk.m, roleAsk.role)
+          setRoleAsk(null)
         }}
       />
       <ConfirmDialog

@@ -6,7 +6,7 @@ import { fullNameLine } from "@/features/profile/service"
 import { personName, personImage } from "@/server/db/person"
 import { project, projectMember, task, user, type MemberRole } from "@/server/db/schema"
 import { canSeeEmails } from "@/server/permissions"
-import { progressPercent } from "./service"
+import { inactiveInfo, progressPercent } from "./service"
 
 export type ProjectCard = {
   id: string
@@ -121,8 +121,8 @@ export type MemberRow = {
   role: MemberRole
   joinedAt: Date
   openTasks: number
-  /** Last signed-in page view or action: Leaders only (null for everyone else). */
-  lastSeenAt: Date | null
+  /** Manila day last active when inactive 60+ days; Leaders only (null for everyone else). */
+  inactiveSince: string | null
 }
 
 /**
@@ -135,6 +135,7 @@ export async function listMembers(
   opts: { hideEmails?: boolean } = {},
 ): Promise<MemberRow[]> {
   const showEmail = canSeeEmails(viewerRole)
+  const now = new Date()
   const rows = await db
     .select({
       userId: user.id,
@@ -158,11 +159,11 @@ export async function listMembers(
       sql`case ${projectMember.role} when 'leader' then 0 when 'adviser' then 1 else 2 end`,
       asc(personName(user)),
     )
-  return rows.map(({ googleName, nickname, ...r }) => ({
+  return rows.map(({ googleName, nickname, lastSeenAt, ...r }) => ({
     ...r,
     fullName: fullNameLine({ name: googleName, nickname }, viewerRole),
     email: showEmail ? (opts.hideEmails ? DEMO_EMAIL_HIDDEN : r.email) : null,
-    lastSeenAt: viewerRole === "leader" ? r.lastSeenAt : null,
+    inactiveSince: inactiveDay(viewerRole, lastSeenAt, now),
   }))
 }
 
@@ -218,4 +219,11 @@ export async function isActiveMember(projectId: string, userId: string) {
       ),
     )
   return Boolean(r)
+}
+
+/** Leaders see when someone has been inactive 60+ days; nobody else gets the date. */
+function inactiveDay(viewerRole: MemberRole, lastSeenAt: Date | null, now: Date) {
+  if (viewerRole !== "leader") return null
+  const info = inactiveInfo(lastSeenAt, now)
+  return info.inactive ? info.lastActiveDay : null
 }
