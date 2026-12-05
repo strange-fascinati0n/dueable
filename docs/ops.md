@@ -120,7 +120,12 @@ keeps working on the newer schema because migrations are additive only. Then fix
 ## Ask Dueable (Cloudflare Workers AI)
 
 - Turn off: remove `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_AI_TOKEN` in Vercel (Production/Preview) and redeploy;
-  the button and command item disappear. Turn on: add both and redeploy.
+  the bubble, the "Ask AI" nav item, `/p/[id]/ask` and the command items disappear. Turn on: add both and redeploy.
+- Estimate per question (decision 88): ≈3,850 input tokens (40 tasks, 20 decisions, 2 × 800-char minutes, 6
+  saved turns) + 200 output ≈ 106 neurons for a full project; seeded projects ≈ 70. ≈ 80 questions/day app-wide
+  under the 8,500 stop.
+- History: `assistant_message` (per person per project). Old rows (90+ days) are deleted lazily: the person's own
+  on opening, app-wide after the UTC day's first question. Nothing to do by hand.
 - Token: Cloudflare dashboard → My Profile → API Tokens → Create Token → "Workers AI" template (Workers AI Read +
   Edit), scoped to the one account. Account ID: dashboard → Workers & Pages → right column.
 - Rotate: create a new token, `vercel env rm CLOUDFLARE_AI_TOKEN production` then `vercel env add CLOUDFLARE_AI_TOKEN
@@ -141,7 +146,7 @@ production` (paste when asked; same for preview), redeploy, then delete the old 
 Self-service at `/account` → Delete my account. One transaction: name → "Deleted user", email →
 `deleted-<id>@deleted.invalid`, photo removed, sessions and Google link deleted, memberships ended, open tasks
 unassigned; comments, submissions, files (R2 untouched) and reviews stay. Logs only `[account] deleted <id>`.
-Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) are deleted too.
+Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) and saved history (`assistant_message`) are deleted too.
 
 ## Profile photos
 

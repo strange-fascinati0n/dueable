@@ -141,15 +141,18 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lead">AI assistant (Ask Dueable)</h2>
         <p>
-          When you use Ask Dueable inside a project, we send your question, the last few messages of
-          that conversation, and the project data your role can already see (task and deliverable
-          titles, dates, statuses, people&apos;s names and progress numbers) to Cloudflare Workers
-          AI, only to write the answer. We never send email addresses, files or file names,
-          comments, chat messages, reviews, peer ratings or meeting minutes. Cloudflare doesn&apos;t
-          keep the question or answer after replying and doesn&apos;t use them to train AI. Dueable
-          doesn&apos;t store your questions or answers either, only how many questions you asked
-          each day (to keep within the free daily limit). The conversation disappears when you close
-          the page. Answers can be wrong, so check before acting.
+          When you use Ask Dueable inside a project, we send your question, your last few saved
+          messages in that project, and the project data your role can already see (task and
+          deliverable titles, dates, statuses, people&apos;s names and progress numbers, the
+          decisions recorded in meetings and the minutes of the two latest meetings, with links and
+          email addresses removed) to Cloudflare Workers AI, only to write the answer. We never send
+          email addresses, files or file names, comments, chat messages, reviews, peer ratings,
+          meeting places or links, or reasons for missing a meeting. Cloudflare doesn&apos;t keep
+          the question or answer after replying and doesn&apos;t use them to train AI. Dueable keeps
+          your questions and answers for 90 days so you can come back to them; only you can see
+          them, and &ldquo;Clear my history&rdquo; deletes them at any time. They are also deleted
+          when you leave or are removed from the project, or delete your account. The shared demo
+          saves nothing. Answers can be wrong, so check before acting.
         </p>
       </section>
 

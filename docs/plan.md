@@ -139,7 +139,7 @@ someone act. A member should know what to do next within five seconds.
 - First sign-in shows a consent screen (see Projects & members) and stores `consentedAt`; nothing else is reachable until accepted.
 - `/privacy` page: plain-language Privacy Notice draft covering what is collected, why, who sees it, where it is stored (Vercel, Neon, Cloudflare R2; Singapore region), how long (until the project is archived and the prototype ends), and contact (`ADMIN_EMAILS` first address). Marked at the top with an HTML comment: **"Draft — owner must check against the Philippine Data Privacy Act of 2012 (RA 10173) before real use."**
 - Google Calendar is optional and per Leader (decision 54): only the meeting title, time and a link back go to Google; no agenda, minutes, attendance, names, emails or invites. Disconnect revokes the grant.
-- Ask Dueable (decisions 57–60) sends Cloudflare Workers AI only the question, the open conversation and the role-filtered project data (titles, dates, statuses, names, numbers); never emails, files/file names, comments, reviews, peer ratings, minutes or meeting places/links. Questions and answers are not stored or logged; only daily counts.
+- Ask Dueable (decisions 57–59, 88) sends Cloudflare Workers AI only the question, the person's last 6 saved messages and the role-filtered project data (titles, dates, statuses, names, numbers, meeting decisions and the minutes of the 2 latest ended meetings, links and emails stripped); never emails, files/file names, comments, chat, reviews, peer ratings, meeting places/links or can't-attend reasons. Questions and answers are stored for 90 days, visible only to that person (no admin UI), cleared any time ("Clear my history") and deleted when they leave, are removed or delete their account; never logged. The demo saves nothing.
 - AI co-pilot (decisions 70–74) sends only each helper's listed fields: risk facts (task numbers, titles,
   statuses, due dates, display names, open-item counts, computed level and candidates); meeting notes +
   members' names + today's date, only when a Leader clicks "Find action items"; the report's own numbers
@@ -355,3 +355,9 @@ Submission review, desktop:
   one-click "Generate progress report" with "not reviewed yet" banner, print line and Mark as reviewed) ·
   2026-12-05 · migration 0016 (additive: `meeting_decision`) · to-dos: on production open Home and a task on a
   phone in dark mode, try Generate minutes on an ended meeting and Generate progress report twice the same week.
+- Ask Dueable upgrade (floating "Ask AI" bubble on project pages replaces the top-bar button; "Ask AI" nav item
+  - More row + `/p/[id]/ask` page + command bar item; one saved conversation per person per project, 90 days,
+    "Load earlier", ⋯ → Clear my history; chips per role; turns read from the database; decisions + minutes of
+    the 2 latest ended meetings in the context; history deleted on leave/remove/account delete; demo saves
+    nothing) · 2026-12-06 · migration 0017 (additive: `assistant_message`) · to-dos: none by hand; on production
+    ask as Leader and Member, close and reopen, Clear my history; iPhone Safari keyboard + bubble.
