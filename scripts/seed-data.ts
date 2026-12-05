@@ -1,4 +1,5 @@
 // Feature seed data (dev only; called by scripts/seed.ts after assertDevDb()).
+import { randomUUID } from "node:crypto"
 import { and, eq, inArray, like, or } from "drizzle-orm"
 import { anonymizedUser } from "../src/features/account/service"
 import { ensureDemo } from "../src/features/demo/reset"
@@ -48,6 +49,7 @@ async function wipe(db: Db, userIds: string[]) {
         : inArray(s.notification.userId, userIds),
     )
   await db.delete(s.notificationCheck).where(inArray(s.notificationCheck.userId, userIds))
+  await db.delete(s.knownDevice).where(inArray(s.knownDevice.userId, userIds))
   await db
     .delete(s.account)
     .where(and(eq(s.account.providerId, "google"), like(s.account.accountId, "seed-google-%")))
@@ -1083,6 +1085,96 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
 
   await seedChat(db, ids, { thesis: thesis.id, archived: archived.id }, gone)
 
+  await seedSignInSafety(db, ids, { thesis: thesis.id, archived: archived.id }, gone)
+
   // Shared demo (same builder and reset as the app's "Try the demo").
   await ensureDemo(db, new Date(), { force: true })
+}
+
+const UA_WINDOWS_CHROME =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+const UA_IPAD_SAFARI =
+  "Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+
+/**
+ * Sign-in safety cases: Carlo has two other (fake) signed-in devices, so with the real one the list
+ * shows 3; Benz was last active 75 days ago (open tasks in Thesis Group 3); the Activity log has
+ * every entry type in Thesis Group 3, none in Grant Proposal 2027, and the archive in Science Fair.
+ */
+async function seedSignInSafety(
+  db: Db,
+  ids: SeedIds,
+  p: { thesis: string; archived: string },
+  gone: string,
+) {
+  const now = new Date()
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000)
+  await db
+    .update(s.user)
+    .set({ lastSeenAt: now })
+    .where(inArray(s.user.id, [ids.ADMIN, ids.STAFF, ids.ADVISER, ids.NEW, ids.FORMER]))
+  await db
+    .update(s.user)
+    .set({ lastSeenAt: daysAgo(75) })
+    .where(eq(s.user.id, ids.MEMBER2))
+
+  // Dev-only fake sessions (random tokens nobody holds; never valid cookies).
+  await db.insert(s.session).values([
+    {
+      userId: ids.ADMIN,
+      token: `seed-${randomUUID()}`,
+      userAgent: UA_WINDOWS_CHROME,
+      createdAt: daysAgo(7),
+      updatedAt: daysAgo(3),
+      expiresAt: new Date(daysAgo(3).getTime() + 7 * 86_400_000),
+    },
+    {
+      userId: ids.ADMIN,
+      token: `seed-${randomUUID()}`,
+      userAgent: UA_IPAD_SAFARI,
+      createdAt: daysAgo(5),
+      updatedAt: daysAgo(1),
+      expiresAt: new Date(daysAgo(1).getTime() + 7 * 86_400_000),
+    },
+  ])
+  await db.insert(s.knownDevice).values([
+    { userId: ids.ADMIN, deviceKey: "chrome|windows|computer", label: "Chrome on Windows" },
+    { userId: ids.ADMIN, deviceKey: "safari|ipados|tablet", label: "Safari on iPad" },
+  ])
+
+  await db.insert(s.activity).values([
+    {
+      projectId: p.thesis,
+      actorId: ids.ADMIN,
+      type: "role_changed",
+      subjectUserId: ids.STAFF,
+      payload: { from: "adviser", role: "member" },
+      createdAt: daysAgo(30),
+    },
+    {
+      projectId: p.thesis,
+      actorId: ids.ADVISER,
+      type: "member_joined",
+      payload: { role: "member" },
+      createdAt: daysAgo(38),
+    },
+    { projectId: p.thesis, actorId: ids.ADMIN, type: "invite_reset", createdAt: daysAgo(25) },
+    { projectId: p.thesis, actorId: ids.ADMIN, type: "invite_turned_off", createdAt: daysAgo(24) },
+    { projectId: p.thesis, actorId: ids.ADMIN, type: "invite_turned_on", createdAt: daysAgo(22) },
+    { projectId: p.thesis, actorId: ids.ADMIN, type: "project_archived", createdAt: daysAgo(21) },
+    { projectId: p.thesis, actorId: ids.ADMIN, type: "project_restored", createdAt: daysAgo(20) },
+    {
+      projectId: p.thesis,
+      actorId: gone,
+      type: "member_joined",
+      payload: { role: "member" },
+      createdAt: daysAgo(36),
+    },
+    {
+      projectId: p.archived,
+      actorId: ids.ADMIN,
+      type: "project_archived",
+      createdAt: daysAgo(200),
+    },
+  ])
 }

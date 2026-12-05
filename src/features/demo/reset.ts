@@ -199,6 +199,9 @@ export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?:
     await tx.insert(s.meetingProposalAnswer).values(data.proposalAnswers)
     await tx.insert(s.meetingAbsenceNotice).values(data.absenceNotices)
     await tx.insert(s.activity).values(data.activity)
+    for (const l of data.lastSeen) {
+      await tx.update(s.user).set({ lastSeenAt: l.at }).where(eq(s.user.id, l.userId))
+    }
     await tx.insert(s.notification).values(data.notifications)
     await tx.insert(s.chatMessage).values(data.chat)
     await tx.insert(s.chatRead).values(data.chatReads)

@@ -76,6 +76,8 @@ export type DemoDataset = {
   proposalAnswers: Insert<typeof meetingProposalAnswer>[]
   absenceNotices: Insert<typeof meetingAbsenceNotice>[]
   activity: Insert<typeof activity>[]
+  /** Personas' last active time (Kristina: 75 days, so Leaders see "Inactive 60+ days"). */
+  lastSeen: { userId: string; at: Date }[]
   notifications: Insert<typeof notification>[]
   chat: Insert<typeof chatMessage>[]
   chatReads: Insert<typeof chatRead>[]
@@ -555,6 +557,8 @@ export function buildDemoDataset(input: {
     over: Partial<Insert<typeof activity>> = {},
   ): Insert<typeof activity> => ({ projectId: p, actorId: actor, type, createdAt: when, ...over })
   const activityRows: DemoDataset["activity"] = [
+    act(u.leader, "invite_reset", ago(30)),
+    act(u.leader, "invite_turned_off", ago(29)),
     act(u.bea, "member_joined", ago(34)),
     act(u.jomar, "member_joined", ago(34)),
     act(u.kristina, "member_joined", ago(33)),
@@ -709,6 +713,12 @@ export function buildDemoDataset(input: {
     proposalAnswers,
     absenceNotices,
     activity: activityRows,
+    lastSeen: [
+      { userId: u.bea, at: ago(0, 3) },
+      { userId: u.jomar, at: ago(1) },
+      { userId: u.liza, at: ago(2) },
+      { userId: u.kristina, at: ago(75) },
+    ],
     notifications,
     chat,
     chatReads,
