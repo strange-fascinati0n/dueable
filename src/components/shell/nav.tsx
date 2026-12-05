@@ -11,14 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
 import { AREA_ICON } from "./area-icons"
-import {
-  AREA_LABEL,
-  areaHref,
-  locate,
-  MORE_AREAS,
-  PHONE_BAR_AREAS,
-  SIDEBAR_AREAS,
-} from "./nav-model"
+import { AREA_LABEL, areaHref, locate, moreAreas, PHONE_BAR_AREAS, sidebarAreas } from "./nav-model"
 import { SwitcherList } from "./project-switcher"
 import { useShell } from "./shell-context"
 
@@ -69,14 +62,14 @@ const withUnread = (label: string, badge?: string | null) =>
   badge ? `${label}, ${badge} unread` : undefined
 
 export function SidebarNav() {
-  const { project, chatUnread } = useShell()
+  const { project, chatUnread, assistant } = useShell()
   const pathname = usePathname()
   if (!project) return null
   const current = locate(pathname).area
   const badge = chatBadge(chatUnread)
   return (
     <nav className="flex flex-1 flex-col gap-1" aria-label="Project">
-      {SIDEBAR_AREAS.map((area) => {
+      {sidebarAreas(Boolean(assistant)).map((area) => {
         const Icon = AREA_ICON[area]
         const active = area === current
         const label = AREA_LABEL[area]
@@ -106,7 +99,7 @@ export function SidebarNav() {
 export function BottomTabs() {
   // Mounted once per project page (hidden on desktop by CSS), so the refresh lives here.
   const badge = useChatBadgeRefresh()
-  const { project, projects, user, setJoinOpen } = useShell()
+  const { project, projects, user, setJoinOpen, assistant } = useShell()
   const pathname = usePathname()
   const signOut = useSignOut()
   const { theme, setTheme } = useTheme()
@@ -114,7 +107,8 @@ export function BottomTabs() {
   if (!project) return null
   const base = `/p/${project.id}`
   const current = locate(pathname).area
-  const moreActive = MORE_AREAS.includes(current)
+  const more = moreAreas(Boolean(assistant))
+  const moreActive = more.includes(current)
   const rowCls = "flex min-h-11 items-center gap-3 rounded-md px-2 text-left hover:bg-accent"
 
   return (
@@ -167,7 +161,7 @@ export function BottomTabs() {
               <SheetTitle className="truncate">{user.name}</SheetTitle>
             </SheetHeader>
             <div className="flex flex-col px-2 pb-4" onClick={() => setMoreOpen(false)}>
-              {MORE_AREAS.map((area) => {
+              {more.map((area) => {
                 const Icon = AREA_ICON[area]
                 return (
                   <Link

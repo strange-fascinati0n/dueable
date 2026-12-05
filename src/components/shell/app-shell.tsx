@@ -8,7 +8,13 @@ import { DemoBanner } from "./demo-banner"
 import { BottomTabs, SidebarNav } from "./nav"
 import { MobileProjectSwitcher, ProjectSwitcher } from "./project-switcher"
 import { type ShellData, ShellProvider } from "./shell-context"
-import { ShellExtras, TopBarAssistant, TopBarBell, TopBarSearch } from "./shell-slots"
+import {
+  AskBubbleSpacer,
+  AssistantSlot,
+  ShellExtras,
+  TopBarBell,
+  TopBarSearch,
+} from "./shell-slots"
 
 /**
  * Signed-in app shell. With a project: slim left sidebar (switcher + nav) on desktop, top bar with
@@ -55,7 +61,6 @@ export function AppShell({
               <div className="md:hidden">
                 <TopBarSearch compact />
               </div>
-              <TopBarAssistant />
               <TopBarBell />
               <ProfileMenu user={data.user} />
             </div>
@@ -68,10 +73,12 @@ export function AppShell({
             )}
           >
             {children}
+            <AskBubbleSpacer />
           </main>
         </div>
       </div>
       <BottomTabs />
+      <AssistantSlot />
       <JoinCodeDialog />
       <ShellExtras />
     </ShellProvider>

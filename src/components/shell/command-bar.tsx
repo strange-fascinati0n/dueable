@@ -114,7 +114,7 @@ export function CommandBar() {
     router.push(href)
   }
   const base = project ? `/p/${project.id}` : null
-  const goItems = project ? goToItems(project.id, project.role) : []
+  const goItems = project ? goToItems(project.id, project.role, { assistant }) : []
   const role = project?.role
   const writable = project && !project.archived
   const query = q.trim()
