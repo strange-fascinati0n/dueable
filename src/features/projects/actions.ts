@@ -4,7 +4,7 @@ import { and, count, eq, gte, isNull, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { recordActivity } from "@/features/activity/record"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertNotDemo, requireActionUser } from "@/server/authz"
+import { assertFreshSignIn, assertNotDemo, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import { joinAttempt, project, projectMember, task, user } from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
@@ -151,7 +151,10 @@ export async function joinProject(input: {
       await db.transaction(async (tx) => {
         await tx.insert(projectMember).values({ projectId, userId: me.id, role: "member" })
         await tx.update(user).set({ lastProjectId: projectId }).where(eq(user.id, me.id))
-        await recordActivity({ projectId, actorId: me.id, type: "member_joined" }, tx)
+        await recordActivity(
+          { projectId, actorId: me.id, type: "member_joined", payload: { role: "member" } },
+          tx,
+        )
       })
     }
     refresh(projectId)
@@ -178,8 +181,12 @@ export async function updateProject(input: {
 export async function archiveProject(input: { projectId: string }): Promise<ActionResult> {
   return runAction(async () => {
     const { projectId } = parse(projectIdInput, input)
-    await requireProjectAction(projectId, "project.archive")
-    await db.update(project).set({ archivedAt: new Date() }).where(eq(project.id, projectId))
+    const ctx = await requireProjectAction(projectId, "project.archive")
+    await assertFreshSignIn(ctx.user)
+    await db.transaction(async (tx) => {
+      await tx.update(project).set({ archivedAt: new Date() }).where(eq(project.id, projectId))
+      await recordActivity({ projectId, actorId: ctx.user.id, type: "project_archived" }, tx)
+    })
     refresh(projectId)
   })
 }
@@ -187,8 +194,13 @@ export async function archiveProject(input: { projectId: string }): Promise<Acti
 export async function restoreProject(input: { projectId: string }): Promise<ActionResult> {
   return runAction(async () => {
     const { projectId } = parse(projectIdInput, input)
-    await requireProjectAction(projectId, "project.archive", { allowArchived: true })
-    await db.update(project).set({ archivedAt: null }).where(eq(project.id, projectId))
+    const ctx = await requireProjectAction(projectId, "project.archive", { allowArchived: true })
+    await db.transaction(async (tx) => {
+      await tx.update(project).set({ archivedAt: null }).where(eq(project.id, projectId))
+      if (ctx.project.archivedAt) {
+        await recordActivity({ projectId, actorId: ctx.user.id, type: "project_restored" }, tx)
+      }
+    })
     refresh(projectId)
   })
 }
@@ -199,11 +211,22 @@ export async function setInviteEnabled(input: {
 }): Promise<ActionResult> {
   return runAction(async () => {
     const data = parse(inviteEnabledInput, input)
-    await requireProjectAction(data.projectId, "member.invite")
-    await db
-      .update(project)
-      .set({ inviteEnabled: data.enabled })
-      .where(eq(project.id, data.projectId))
+    const ctx = await requireProjectAction(data.projectId, "member.invite")
+    if (ctx.project.inviteEnabled === data.enabled) return
+    await db.transaction(async (tx) => {
+      await tx
+        .update(project)
+        .set({ inviteEnabled: data.enabled })
+        .where(eq(project.id, data.projectId))
+      await recordActivity(
+        {
+          projectId: data.projectId,
+          actorId: ctx.user.id,
+          type: data.enabled ? "invite_turned_on" : "invite_turned_off",
+        },
+        tx,
+      )
+    })
     refresh(data.projectId)
   })
 }
@@ -213,9 +236,12 @@ export async function resetInviteCode(input: {
 }): Promise<ActionResult<{ inviteCode: string }>> {
   return runAction(async () => {
     const { projectId } = parse(projectIdInput, input)
-    await requireProjectAction(projectId, "member.invite")
+    const ctx = await requireProjectAction(projectId, "member.invite")
     const inviteCode = await uniqueInviteCode()
-    await db.update(project).set({ inviteCode }).where(eq(project.id, projectId))
+    await db.transaction(async (tx) => {
+      await tx.update(project).set({ inviteCode }).where(eq(project.id, projectId))
+      await recordActivity({ projectId, actorId: ctx.user.id, type: "invite_reset" }, tx)
+    })
     refresh(projectId)
     return { inviteCode }
   })
@@ -262,6 +288,7 @@ export async function changeMemberRole(input: {
     ) {
       throw new ActionError(LAST_LEADER_ERROR)
     }
+    await assertFreshSignIn(ctx.user)
     await db.transaction(async (tx) => {
       await tx.update(projectMember).set({ role: data.role }).where(eq(projectMember.id, target.id))
       // Advisers can't hold tasks: unassign their open tasks (done work stays credited).
@@ -283,7 +310,7 @@ export async function changeMemberRole(input: {
           actorId: ctx.user.id,
           type: "role_changed",
           subjectUserId: data.userId,
-          payload: { role: data.role },
+          payload: { from: target.role, role: data.role },
         },
         tx,
       )

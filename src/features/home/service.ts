@@ -1,4 +1,5 @@
 // Pure rules for the Home dashboard.
+import { LOG_ONLY_TYPES } from "@/features/activity/service"
 import { addDays, formatShortDate, manilaDay } from "@/lib/format"
 import type { ActivityType, MemberRole, TaskStatus } from "@/server/db/schema"
 import { attentionTitle, optionsRangeText } from "@/features/meetings/proposals"
@@ -234,6 +235,8 @@ export function canSeeActivity(
   e: { type: ActivityType; subjectUserId: string | null },
   viewer: { id: string; role: MemberRole },
 ) {
+  // Archive/restore and invite-link changes live only in Team › Activity log.
+  if (LOG_ONLY_TYPES.has(e.type)) return false
   if (e.type !== "submission_reviewed") return true
   return viewer.role !== "member" || e.subjectUserId === viewer.id
 }

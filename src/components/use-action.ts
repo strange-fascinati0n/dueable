@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation"
 import { useCallback, useTransition } from "react"
 import { toast } from "sonner"
 
-type Result<T> = { ok: true; data: T } | { ok: false; error: string; redirectTo?: string }
+type Result<T> =
+  { ok: true; data: T } | { ok: false; error: string; redirectTo?: string; code?: "reconfirm" }
 
 /**
  * Run a server action from the client: toast friendly errors, follow redirectTo
@@ -17,12 +18,20 @@ export function useAction() {
   const run = useCallback(
     <T>(
       fn: () => Promise<Result<T>>,
-      opts: { success?: string; onSuccess?: (data: T) => void; refresh?: boolean } = {},
+      opts: {
+        success?: string
+        onSuccess?: (data: T) => void
+        refresh?: boolean
+        /** The sign-in is too old for this action: open Confirm it's you (no error toast). */
+        onReconfirm?: () => void
+      } = {},
     ) =>
       new Promise<Result<T>>((resolve) => {
         start(async () => {
           const res = await fn()
-          if (!res.ok) {
+          if (!res.ok && res.code === "reconfirm" && opts.onReconfirm) {
+            opts.onReconfirm()
+          } else if (!res.ok) {
             toast.error(res.error)
             // Route handlers (forced sign-out) need a full navigation, not a client transition.
             if (res.redirectTo?.startsWith("/api/")) window.location.assign(res.redirectTo)

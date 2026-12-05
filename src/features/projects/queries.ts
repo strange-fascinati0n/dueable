@@ -121,6 +121,8 @@ export type MemberRow = {
   role: MemberRole
   joinedAt: Date
   openTasks: number
+  /** Last signed-in page view or action: Leaders only (null for everyone else). */
+  lastSeenAt: Date | null
 }
 
 /**
@@ -143,6 +145,7 @@ export async function listMembers(
       email: user.email,
       role: projectMember.role,
       joinedAt: projectMember.joinedAt,
+      lastSeenAt: user.lastSeenAt,
       openTasks:
         sql<number>`(select count(*) from task t where t.project_id = ${projectId} and t.assignee_id = "user"."id" and t.status <> 'done' and t.archived_at is null)`.mapWith(
           Number,
@@ -159,6 +162,7 @@ export async function listMembers(
     ...r,
     fullName: fullNameLine({ name: googleName, nickname }, viewerRole),
     email: showEmail ? (opts.hideEmails ? DEMO_EMAIL_HIDDEN : r.email) : null,
+    lastSeenAt: viewerRole === "leader" ? r.lastSeenAt : null,
   }))
 }
 

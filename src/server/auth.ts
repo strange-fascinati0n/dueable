@@ -3,8 +3,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { admin } from "better-auth/plugins/admin"
 import { oAuthProxy } from "better-auth/plugins/oauth-proxy"
-import { eq } from "drizzle-orm"
+import { and, eq, gt, sql } from "drizzle-orm"
 import { env } from "@/env"
+import { parseDevice, shouldAlertNewDevice } from "@/features/account/service"
 import { demoPlugin } from "@/features/demo/auth-plugin"
 import {
   authBaseUrl,
@@ -21,6 +22,58 @@ import * as schema from "./db/schema"
 const baseURL = authBaseUrl(env)
 const prodURL = productionUrl(env)
 const branchURL = branchUrl(env)
+
+/**
+ * Remember the device type of each sign-in and ring the bell for a new one. The first time we see
+ * a person (first sign-in, or first since this shipped) every device of their current sessions is
+ * recorded quietly. Never for the demo. Never blocks sign-in; logs IDs only.
+ */
+async function recordDevice(s: { userId: string; userAgent?: string | null }) {
+  try {
+    const [u] = await db
+      .select({ isDemo: schema.user.isDemo })
+      .from(schema.user)
+      .where(eq(schema.user.id, s.userId))
+    if (!u || u.isDemo) return
+    const device = parseDevice(s.userAgent)
+    const known = await db
+      .select({ key: schema.knownDevice.deviceKey })
+      .from(schema.knownDevice)
+      .where(eq(schema.knownDevice.userId, s.userId))
+    const knownKeys = known.map((k) => k.key)
+    const alert = shouldAlertNewDevice({ isDemo: u.isDemo, knownKeys, key: device.key })
+
+    const devices = new Map([[device.key, device.label]])
+    if (knownKeys.length === 0) {
+      const others = await db
+        .select({ userAgent: schema.session.userAgent })
+        .from(schema.session)
+        .where(and(eq(schema.session.userId, s.userId), gt(schema.session.expiresAt, new Date())))
+      for (const o of others) {
+        const d = parseDevice(o.userAgent)
+        if (!devices.has(d.key)) devices.set(d.key, d.label)
+      }
+    }
+    const now = new Date()
+    await db
+      .insert(schema.knownDevice)
+      .values([...devices].map(([deviceKey, label]) => ({ userId: s.userId, deviceKey, label })))
+      .onConflictDoUpdate({
+        target: [schema.knownDevice.userId, schema.knownDevice.deviceKey],
+        set: { lastSeenAt: now, label: sql`excluded.label` },
+      })
+    if (alert) {
+      await db.insert(schema.notification).values({
+        userId: s.userId,
+        projectId: null,
+        kind: "new_sign_in",
+        payload: { device: device.label },
+      })
+    }
+  } catch (e) {
+    console.error("[sign-in] device record failed", s.userId, e instanceof Error ? e.name : "")
+  }
+}
 
 export const BANNED_MESSAGE = "This account has been turned off. Contact the Dueable team."
 
@@ -42,6 +95,7 @@ export const auth = betterAuth({
       nickname: { type: "string", required: false, input: false },
       avatarKey: { type: "string", required: false, input: false },
       avatarSource: { type: "string", required: false, input: false, defaultValue: "google" },
+      lastSeenAt: { type: "date", required: false, input: false },
     },
   },
   emailAndPassword: {
@@ -97,6 +151,7 @@ export const auth = betterAuth({
           if (u.role !== role) {
             await db.update(schema.user).set({ role }).where(eq(schema.user.id, session.userId))
           }
+          await recordDevice(session)
         },
       },
     },

@@ -8,7 +8,13 @@ import { requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import { notification } from "@/server/db/schema"
 import { ensureDueReminders, listNotifications, unreadCount } from "./queries"
-import { type KindTone, kindTone, notificationHref, notificationText } from "./service"
+import {
+  ACCOUNT_LABEL,
+  type KindTone,
+  kindTone,
+  notificationHref,
+  notificationText,
+} from "./service"
 
 export type NotificationItem = {
   id: string
@@ -16,6 +22,7 @@ export type NotificationItem = {
   tone: KindTone
   text: string
   href: string
+  /** Project name, or "Account" for account-level items. */
   projectName: string
   createdAt: Date
   read: boolean
@@ -41,7 +48,7 @@ export async function getNotifications(): Promise<
       tone: kindTone(r.kind),
       text: notificationText(r, now),
       href: notificationHref(r),
-      projectName: r.projectName,
+      projectName: r.projectName ?? ACCOUNT_LABEL,
       createdAt: r.createdAt,
       read: r.readAt !== null,
     }))

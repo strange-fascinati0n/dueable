@@ -40,12 +40,15 @@ import {
 const DAY_MS = 86_400_000
 const actor = alias(user, "actor")
 
-/** Only rows from projects where the recipient is still an active member. */
-const activeMembership = and(
-  eq(projectMember.projectId, notification.projectId),
-  eq(projectMember.userId, notification.userId),
-  isNull(projectMember.removedAt),
-)
+/**
+ * Account-level rows (no project), or rows from projects where the recipient is still an active
+ * member.
+ */
+const visible = sql`("notification"."project_id" is null or exists (
+  select 1 from "project_member" pm
+  where pm.project_id = "notification"."project_id"
+    and pm.user_id = "notification"."user_id"
+    and pm.removed_at is null))`
 
 function since(now: Date) {
   return new Date(now.getTime() - PANEL_DAYS * DAY_MS)
@@ -69,10 +72,9 @@ export async function listNotifications(userId: string, now: Date = new Date()) 
       createdAt: notification.createdAt,
     })
     .from(notification)
-    .innerJoin(projectMember, activeMembership)
-    .innerJoin(project, eq(project.id, notification.projectId))
+    .leftJoin(project, eq(project.id, notification.projectId))
     .leftJoin(actor, eq(actor.id, notification.actorId))
-    .where(and(eq(notification.userId, userId), gte(notification.createdAt, since(now))))
+    .where(and(eq(notification.userId, userId), gte(notification.createdAt, since(now)), visible))
     .orderBy(desc(notification.createdAt))
     .limit(PANEL_LIMIT)
 }
@@ -82,9 +84,9 @@ export async function unreadCount(userId: string, now: Date = new Date()): Promi
   const [row] = await db
     .select({ n: count() })
     .from(notification)
-    .innerJoin(projectMember, activeMembership)
     .where(
       and(
+        visible,
         eq(notification.userId, userId),
         isNull(notification.readAt),
         gte(notification.createdAt, since(now)),

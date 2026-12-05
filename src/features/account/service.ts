@@ -60,6 +60,7 @@ export function anonymizedUser(userId: string, now: Date) {
     avatarKey: null,
     avatarSource: "none" as const,
     lastProjectId: null,
+    lastSeenAt: null,
     deletedAt: now,
   }
 }

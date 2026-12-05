@@ -52,6 +52,7 @@ describe("anonymization", () => {
       avatarKey: null,
       avatarSource: "none",
       lastProjectId: null,
+      lastSeenAt: null,
       deletedAt: now,
     })
     // consent record is kept (not part of the patch)

@@ -32,6 +32,7 @@ export type DemoOp =
   | "admin"
   | "google.connect"
   | "profile"
+  | "account.devices"
 
 /** Is this project action or app operation refused for a demo user? */
 export function demoBlocks(op: Action | DemoOp): boolean {
@@ -43,7 +44,8 @@ export function demoBlocks(op: Action | DemoOp): boolean {
     op === "account.delete" ||
     op === "admin" ||
     op === "google.connect" ||
-    op === "profile"
+    op === "profile" ||
+    op === "account.devices"
   )
 }
 

@@ -5,14 +5,18 @@ export class ActionError extends Error {
   constructor(
     message: string,
     public redirectTo?: string,
+    /** Machine-readable reason the client acts on (e.g. "reconfirm" opens Confirm it's you). */
+    public code?: ActionCode,
   ) {
     super(message)
     this.name = "ActionError"
   }
 }
 
+export type ActionCode = "reconfirm"
+
 export type ActionResult<T = void> =
-  { ok: true; data: T } | { ok: false; error: string; redirectTo?: string }
+  { ok: true; data: T } | { ok: false; error: string; redirectTo?: string; code?: ActionCode }
 
 export const GENERIC_ERROR = "Something went wrong. Please try again."
 
@@ -25,7 +29,14 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
     return { ok: true, data: await fn() }
   } catch (e) {
     unstable_rethrow(e)
-    if (e instanceof ActionError) return { ok: false, error: e.message, redirectTo: e.redirectTo }
+    if (e instanceof ActionError) {
+      return {
+        ok: false,
+        error: e.message,
+        redirectTo: e.redirectTo,
+        ...(e.code ? { code: e.code } : {}),
+      }
+    }
     const code = (e as { code?: string })?.code
     console.error("[action] failed", e instanceof Error ? e.name : "unknown", code ?? "")
     return { ok: false, error: GENERIC_ERROR }

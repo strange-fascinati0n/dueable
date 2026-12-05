@@ -1,6 +1,6 @@
-import { and, eq, isNull, sql } from "drizzle-orm"
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm"
 import { db } from "@/server/db"
-import { project, projectMember } from "@/server/db/schema"
+import { project, projectMember, session } from "@/server/db/schema"
 import { type MembershipRow, soleLeaderBlocks } from "./service"
 
 type Q = Pick<typeof db, "select">
@@ -30,4 +30,23 @@ export async function getMembershipRows(userId: string, q: Q = db): Promise<Memb
 
 export async function getSoleLeaderBlocks(userId: string) {
   return soleLeaderBlocks(await getMembershipRows(userId))
+}
+
+/** My unexpired sessions: this device first, then most recently active. No tokens, no IPs. */
+export async function listMySessions(userId: string, currentId: string, now: Date = new Date()) {
+  const rows = await db
+    .select({
+      id: session.id,
+      userAgent: session.userAgent,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+    })
+    .from(session)
+    .where(and(eq(session.userId, userId), gt(session.expiresAt, now)))
+    .orderBy(desc(session.updatedAt))
+  const current = rows.filter((r) => r.id === currentId)
+  return [...current, ...rows.filter((r) => r.id !== currentId)].map((r) => ({
+    ...r,
+    current: r.id === currentId,
+  }))
 }

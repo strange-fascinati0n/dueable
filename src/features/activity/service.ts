@@ -98,3 +98,28 @@ export function logTypeLabel(type: ActivityType): string {
       return "Invite link"
   }
 }
+
+export type LogItem = {
+  id: string
+  type: ActivityType
+  label: string
+  sentence: string
+  actorName: string
+  actorImage: string | null
+  createdAt: Date
+}
+
+/** A log row as the screen shows it. */
+export function toLogItem(
+  r: LogEntry & { id: string; actorImage: string | null; createdAt: Date },
+): LogItem {
+  return {
+    id: r.id,
+    type: r.type,
+    label: logTypeLabel(r.type),
+    sentence: activityLogSentence(r),
+    actorName: r.actorName,
+    actorImage: r.actorImage,
+    createdAt: r.createdAt,
+  }
+}
