@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { and, eq, inArray, like, or } from "drizzle-orm"
 import { anonymizedUser } from "../src/features/account/service"
 import { ensureDemo } from "../src/features/demo/reset"
-import { defaultTitle, quickRange } from "../src/features/reports/service"
+import { defaultTitle, generatedTitle, quickRange } from "../src/features/reports/service"
 import { CALENDAR_SCOPE } from "../src/features/google-calendar/service"
 import { addDays, manilaDateTime, manilaParts, manilaToday } from "../src/lib/format"
 import type { Db } from "../src/server/db"
@@ -98,6 +98,7 @@ async function wipe(db: Db, userIds: string[]) {
     }
     if (mids.length) {
       await db.delete(s.meetingAbsenceNotice).where(inArray(s.meetingAbsenceNotice.meetingId, mids))
+      await db.delete(s.meetingDecision).where(inArray(s.meetingDecision.meetingId, mids))
       await db.delete(s.meetingActionItem).where(inArray(s.meetingActionItem.meetingId, mids))
       await db.delete(s.meetingAttendance).where(inArray(s.meetingAttendance.meetingId, mids))
       await db.delete(s.meeting).where(inArray(s.meeting.id, mids))
@@ -753,6 +754,7 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
   )
     .join("")
     .slice(0, 2000)
+  const lastWeek = quickRange("last_week", now)
   await db.insert(s.report).values([
     {
       projectId: thesis.id,
@@ -766,6 +768,20 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       createdById: ids.ADMIN,
       createdAt: daysAgo(3),
       updatedAt: daysAgo(3),
+    },
+    {
+      // One-click "Generate progress report" result nobody has reviewed yet (AI summary).
+      projectId: thesis.id,
+      title: generatedTitle(lastWeek),
+      startDate: lastWeek.from,
+      endDate: lastWeek.to,
+      template: "adviser",
+      summary:
+        "The group finished the Section A tally and validated the questionnaire. Two tasks slipped past their due dates; Ben's pilot test is the main risk for next week.",
+      summaryAiAssisted: true,
+      createdById: ids.ADMIN,
+      createdAt: daysAgo(4),
+      updatedAt: daysAgo(4),
     },
     {
       projectId: thesis.id,
@@ -889,6 +905,13 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
         startsAt: at(8, "09:00"),
         endsAt: at(8, "10:00"),
         googleOwnerId: ids.ADMIN,
+      }),
+      // Past, no minutes and no decisions: try "Generate minutes with AI" from scratch.
+      m("Survey pilot debrief", {
+        startsAt: at(-2, "16:00"),
+        endsAt: at(-2, "17:00"),
+        location: "Room 304",
+        agenda: "1. What the pilot showed\n2. Fixes before printing",
       }),
       m("Chapter 1 review", {
         startsAt: at(-21, "15:00"),
@@ -1049,6 +1072,36 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       position: 2,
     },
   ])
+  // Decisions: past wrap-up (minutes + decisions), stand-up now, archived project's meeting.
+  // Chapter 1 review keeps minutes without decisions.
+  const archivedMeeting = meetingRow("Science fair booth planning")
+  const decide = (
+    meetingId: string,
+    projectId: string,
+    text: string,
+    position: number,
+    by: string,
+  ) => ({
+    meetingId,
+    projectId,
+    text,
+    position,
+    createdById: by,
+  })
+  await db
+    .insert(s.meetingDecision)
+    .values([
+      decide(wrapUp.id, thesis.id, "Chapter 2 is approved with minor edits", 0, ids.ADMIN),
+      decide(
+        wrapUp.id,
+        thesis.id,
+        "Pilot the questionnaire once more before printing",
+        1,
+        ids.ADMIN,
+      ),
+      decide(standUp.id, thesis.id, "Use Google Forms instead of a paper survey", 0, ids.ADMIN),
+      decide(archivedMeeting.id, archived.id, "Booth uses the solar oven exhibit", 0, ids.ADMIN),
+    ])
   const ch3 = meetingRow("Chapter 3 planning")
   const library = meetingRow("Library visit")
   await db.insert(s.notification).values([

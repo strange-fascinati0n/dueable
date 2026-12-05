@@ -83,6 +83,7 @@ async function clearDemoProject(tx: Tx, projectId: string, userIds: string[]) {
   await tx
     .delete(s.meetingAbsenceNotice)
     .where(inArray(s.meetingAbsenceNotice.meetingId, meetingIds))
+  await tx.delete(s.meetingDecision).where(eq(s.meetingDecision.projectId, projectId))
   await tx.delete(s.meetingActionItem).where(inArray(s.meetingActionItem.meetingId, meetingIds))
   await tx.delete(s.meetingAttendance).where(inArray(s.meetingAttendance.meetingId, meetingIds))
   await tx.delete(s.meeting).where(eq(s.meeting.projectId, projectId))
@@ -194,6 +195,7 @@ export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?:
     await tx.insert(s.meeting).values(data.meetings)
     await tx.insert(s.meetingAttendance).values(data.attendance)
     await tx.insert(s.meetingActionItem).values(data.actionItems)
+    await tx.insert(s.meetingDecision).values(data.decisions)
     await tx.insert(s.meetingProposal).values(data.proposals)
     await tx.insert(s.meetingProposalOption).values(data.proposalOptions)
     await tx.insert(s.meetingProposalAnswer).values(data.proposalAnswers)

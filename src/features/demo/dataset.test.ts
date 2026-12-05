@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { computeRisks } from "@/features/copilot/risk"
 import { manilaDay } from "@/lib/format"
 import { buildDemoDataset, DEMO_PROJECT_NAME, DEMO_USERS } from "./dataset"
 
@@ -139,5 +140,40 @@ describe("demo dataset", () => {
       expect.objectContaining({ meetingId: upcoming.id, reason: "Family emergency" }),
     ])
     expect((upcoming.startsAt as Date) > NOW).toBe(true)
+  })
+
+  it("AI-visible: decisions on two meetings, a past meeting with rough notes, a High and a Medium risk", () => {
+    const d = build()
+    const byMeeting = new Set(d.decisions.map((x) => x.meetingId))
+    expect(byMeeting.size).toBe(2)
+    expect(d.decisions.every((x) => x.text.length >= 1 && x.text.length <= 300)).toBe(true)
+    const past = d.meetings[0]
+    expect(byMeeting.has(past.id!)).toBe(false)
+    expect(past.minutes).toMatch(/\n/)
+    const today = "2026-11-22"
+    const risks = computeRisks({
+      tasks: d.tasks.map((t) => ({
+        id: t.id!,
+        number: t.number!,
+        title: t.title,
+        status: t.status ?? "todo",
+        dueDate: t.dueDate ?? null,
+        assigneeId: t.assigneeId ?? null,
+      })),
+      deliverables: [],
+      people: d.members
+        .filter((m) => m.role !== "adviser")
+        .map((m) => ({
+          userId: m.userId,
+          name: m.userId,
+          role: m.role!,
+          active: true,
+          onTimeMonth: 0,
+        })),
+      phases: d.phases.map((p) => ({ name: p.name, startDate: p.startDate, endDate: p.endDate })),
+      today,
+    })
+    expect(risks.some((r) => r.level === "high")).toBe(true)
+    expect(risks.some((r) => r.level === "medium")).toBe(true)
   })
 })

@@ -10,6 +10,7 @@ import type {
   meetingAbsenceNotice,
   meetingActionItem,
   meetingAttendance,
+  meetingDecision,
   meetingProposal,
   meetingProposalAnswer,
   meetingProposalOption,
@@ -71,6 +72,7 @@ export type DemoDataset = {
   meetings: Insert<typeof meeting>[]
   attendance: Insert<typeof meetingAttendance>[]
   actionItems: Insert<typeof meetingActionItem>[]
+  decisions: Insert<typeof meetingDecision>[]
   proposals: Insert<typeof meetingProposal>[]
   proposalOptions: Insert<typeof meetingProposalOption>[]
   proposalAnswers: Insert<typeof meetingProposalAnswer>[]
@@ -409,8 +411,13 @@ export function buildDemoDataset(input: {
       agenda: ["1. Survey sections", "2. Who pilots it", "3. Timeline to the adviser check"].join(
         "\n",
       ),
-      minutes:
-        "Agreed on four survey sections. Bea drafts the questions; Jomar finds 10 classmates for the pilot.",
+      // Rough Taglish notes, no decisions yet: the demo can try "Generate minutes with AI" here.
+      minutes: [
+        "4 sections ang survey - demographics, usage, satisfaction, suggestions",
+        "si Bea gagawa ng questions, draft muna",
+        "Jomar - hanap ng classmates para sa pilot",
+        "pa-check kay Ma'am Liza bago i-pilot",
+      ].join("\n"),
       createdById: u.leader,
       createdAt: ago(6),
     },
@@ -422,7 +429,7 @@ export function buildDemoDataset(input: {
       endsAt: new Date(now.getTime() + 3 * 3_600_000),
       meetingUrl: "https://meet.google.com/demo-week-ly",
       agenda: ["1. RRL progress", "2. Survey pilot results", "3. Next steps"].join("\n"),
-      // Messy Taglish notes for "Find action items" (one name, Jun, isn't in the project).
+      // Messy Taglish notes (one name, Jun, isn't in the project); its decisions are recorded below.
       minutes: [
         "RRL - ok na daw sabi ni Bea, konti na lang kulang sa local studies",
         "survey pilot: si Jomar maghahanap ng 5 more respondents bago Friday",
@@ -529,6 +536,51 @@ export function buildDemoDataset(input: {
       dueDate: day(5),
       position: 1,
     },
+  ]
+
+  // An older meeting with tidy minutes and decisions (the Decisions log shows both meetings).
+  const topicMeeting = newId()
+  meetings.push({
+    id: topicMeeting,
+    projectId: p,
+    title: "Topic approval",
+    startsAt: manilaDateTime(day(-10), "15:00"),
+    endsAt: manilaDateTime(day(-10), "16:00"),
+    location: "Library discussion room",
+    agenda: ["1. Final topic", "2. Research questions"].join("\n"),
+    minutes:
+      "Summary\nThe group chose the study-habits topic and agreed on the research questions.",
+    createdById: u.leader,
+    createdAt: ago(12),
+  })
+  attendance.push(
+    {
+      meetingId: topicMeeting,
+      userId: u.leader,
+      status: "present",
+      checkedInAt: manilaDateTime(day(-10), "15:00"),
+    },
+    {
+      meetingId: topicMeeting,
+      userId: u.bea,
+      status: "present",
+      checkedInAt: manilaDateTime(day(-10), "15:02"),
+    },
+  )
+  const decision = (meetingId: string, text: string, position: number, when: Date) => ({
+    projectId: p,
+    meetingId,
+    text,
+    position,
+    createdById: u.leader,
+    createdAt: when,
+    updatedAt: when,
+  })
+  const decisions: DemoDataset["decisions"] = [
+    decision(nowMeeting, "Use Google Forms instead of a paper survey", 0, ago(0)),
+    decision(nowMeeting, "Kristina encodes the pilot responses next week", 1, ago(0)),
+    decision(topicMeeting, "Study habits of senior high students is the final topic", 0, ago(10)),
+    decision(topicMeeting, "Three research questions, approved by Ma'am Liza", 1, ago(10)),
   ]
 
   // One saved report (last Mon–Sun week) so the demo shows Reports filled in.
@@ -708,6 +760,7 @@ export function buildDemoDataset(input: {
     meetings,
     attendance,
     actionItems,
+    decisions,
     proposals,
     proposalOptions,
     proposalAnswers,

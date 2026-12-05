@@ -35,7 +35,7 @@ export const report = pgTable(
     /** Narrative summary (≤ 4,000), optionally drafted with AI and always reviewed by a Leader. */
     summary: text(),
     summaryAiAssisted: boolean().default(false).notNull(),
-    /** Leader who last saved an AI-assisted summary ("reviewed by …"). */
+    /** Leader who last saved or reviewed the summary; null with a summary = not reviewed yet. */
     summaryById: uuid().references(() => user.id),
     createdById: uuid()
       .notNull()
