@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { env } from "@/env"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
+import { isSafeReturnPath } from "@/features/account/service"
 import { auth } from "@/server/auth"
 import { requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
@@ -42,5 +43,23 @@ export async function devSignInAs(key: string): Promise<ActionResult> {
     await auth.api.signInEmail({ body: { email, password }, headers: await headers() })
   })
   if (result.ok) redirect("/")
+  return result
+}
+
+/**
+ * Dev-only "Confirm it's you": sign the current seeded user in again (new session, as Google would)
+ * and come back to `returnTo`. Same guards as devSignInAs; the password never leaves the server.
+ */
+export async function devReconfirm(returnTo: string): Promise<ActionResult> {
+  const result = await runAction(async () => {
+    if (!env.DEV_PASSWORD_LOGIN || process.env.VERCEL) throw new ActionError("Not available.")
+    if (!isSafeReturnPath(returnTo)) throw new ActionError("Not available.")
+    const me = await requireActionUser({ allowUnconsented: true })
+    const k = SEED_KEYS.find((s) => process.env[`SEED_${s}_EMAIL`] === me.email)
+    const password = k ? process.env[`SEED_${k}_PASSWORD`] : undefined
+    if (!k || !password) throw new ActionError("Only seeded test users can do this locally.")
+    await auth.api.signInEmail({ body: { email: me.email, password }, headers: await headers() })
+  })
+  if (result.ok) redirect(returnTo)
   return result
 }

@@ -2,7 +2,7 @@
 
 import { Loader2, ShieldCheck } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DevSignInForm, GoogleMark } from "@/features/auth/components/sign-in-buttons"
+import { devReconfirm } from "@/features/auth/actions"
+import { GoogleMark } from "@/features/auth/components/sign-in-buttons"
 import { authClient } from "@/lib/auth-client"
 import { beginReconfirm, finishReconfirm } from "../actions"
 import { isSafeReturnPath, RECONFIRMED_TOAST, type ReconfirmKind } from "../service"
@@ -86,27 +87,28 @@ export function ConfirmItsYouDialog({
   )
 }
 
-/** Local development only: seeded test users sign in with a password instead of Google. */
+/** Local development only: seeded test users sign in again without Google. */
 function DevReconfirm({ returnTo }: { returnTo: string }) {
-  const [started, setStarted] = useState(false)
+  const [pending, start] = useTransition()
   return (
     <div className="flex flex-col gap-2 border-t pt-3">
-      <p className="text-xs text-muted-foreground">Development sign-in</p>
-      {started ? (
-        <DevSignInForm next={returnTo} />
-      ) : (
-        <Button
-          variant="ghost"
-          className="self-start"
-          onClick={async () => {
-            const res = await beginReconfirm()
-            if (res.ok) setStarted(true)
-            else toast.error(res.error)
-          }}
-        >
-          Use email and password
-        </Button>
-      )}
+      <p className="text-xs text-muted-foreground">Local development only</p>
+      <Button
+        variant="ghost"
+        className="self-start"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const begun = await beginReconfirm()
+            if (!begun.ok) return void toast.error(begun.error)
+            const res = await devReconfirm(returnTo)
+            if (res && !res.ok) toast.error(res.error)
+          })
+        }
+      >
+        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+        Sign in again as this seeded user
+      </Button>
     </div>
   )
 }
