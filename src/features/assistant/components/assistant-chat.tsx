@@ -120,9 +120,9 @@ export function AssistantChat({
               <Ellipsis className="size-5" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="min-w-48">
             <DropdownMenuItem
-              className="pointer-coarse:min-h-11"
+              className="whitespace-nowrap pointer-coarse:min-h-11"
               onSelect={() => setConfirmOpen(true)}
             >
               <Trash2 aria-hidden /> Clear my history
