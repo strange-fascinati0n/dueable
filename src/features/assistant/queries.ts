@@ -1,5 +1,5 @@
 import { displayName } from "@/features/profile/service"
-import { and, eq, isNotNull, isNull, sql, sum } from "drizzle-orm"
+import { and, asc, desc, eq, isNotNull, isNull, lt, lte, ne, sql, sum } from "drizzle-orm"
 import { listDeliverables } from "@/features/submissions/queries"
 import { homeTasks, reviewQueue } from "@/features/home/queries"
 import { projectInsights, projectPeople } from "@/features/insights/queries"
@@ -8,10 +8,24 @@ import { listPhases } from "@/features/timeline/queries"
 import { loadBrief } from "@/features/copilot/queries"
 import { manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
-import { assistantDaily, assistantUsage } from "@/server/db/schema"
+import {
+  assistantDaily,
+  assistantMessage,
+  assistantUsage,
+  meeting,
+  meetingDecision,
+  type SavedSuggestion,
+} from "@/server/db/schema"
 import type { ProjectContext } from "@/server/project-access"
 import { can } from "@/server/permissions"
-import { APP_DAILY_NEURONS, type ContextInput } from "./service"
+import {
+  APP_DAILY_NEURONS,
+  type ContextInput,
+  HISTORY_PAGE,
+  MAX_DECISIONS,
+  MAX_MINUTES,
+  MAX_TURNS,
+} from "./service"
 
 export type Who = { userId: string; sessionId: string | null }
 export type Days = { manila: string; utc: string }
@@ -55,10 +69,13 @@ export async function loadCounts(who: Who, days: Days) {
   }
 }
 
-/** After a successful model call only: +1 for the person (demo: session) and the app budget. */
-export async function recordUse(who: Who, days: Days, neurons: number) {
+/**
+ * After a successful model call only: +1 for the person (demo: session) and the app budget.
+ * Returns the app's question count for the UTC day (1 = the day's first question).
+ */
+export async function recordUse(who: Who, days: Days, neurons: number): Promise<number> {
   const inc = { count: sql`${assistantUsage.count} + 1`, updatedAt: new Date() }
-  await Promise.all([
+  const [, daily] = await Promise.all([
     who.sessionId
       ? db
           .insert(assistantUsage)
@@ -86,8 +103,165 @@ export async function recordUse(who: Who, days: Days, neurons: number) {
           neurons: sql`${assistantDaily.neurons} + ${neurons}`,
           updatedAt: new Date(),
         },
-      }),
+      })
+      .returning({ questions: assistantDaily.questions }),
   ])
+  return daily[0]?.questions ?? 0
+}
+
+// --- History (always scoped to the signed-in person AND the project) ----------------------
+
+export type HistoryMessage = {
+  id: string
+  role: "user" | "assistant"
+  text: string
+  suggestions: SavedSuggestion[]
+}
+
+const mine = (userId: string, projectId: string) =>
+  and(eq(assistantMessage.userId, userId), eq(assistantMessage.projectId, projectId))
+
+/** A page of the person's conversation, oldest → newest; `before` = oldest id already shown. */
+export async function loadHistory(
+  userId: string,
+  projectId: string,
+  before?: string,
+): Promise<{ messages: HistoryMessage[]; more: boolean }> {
+  let cursor: { id: string; createdAt: Date } | undefined
+  if (before) {
+    ;[cursor] = await db
+      .select({ id: assistantMessage.id, createdAt: assistantMessage.createdAt })
+      .from(assistantMessage)
+      .where(and(mine(userId, projectId), eq(assistantMessage.id, before)))
+    if (!cursor) return { messages: [], more: false }
+  }
+  const rows = await db
+    .select({
+      id: assistantMessage.id,
+      role: assistantMessage.role,
+      text: assistantMessage.text,
+      suggestions: assistantMessage.suggestions,
+    })
+    .from(assistantMessage)
+    .where(
+      and(
+        mine(userId, projectId),
+        cursor
+          ? sql`(${assistantMessage.createdAt}, ${assistantMessage.id}) < (${cursor.createdAt.toISOString()}::timestamptz, ${cursor.id}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(assistantMessage.createdAt), desc(assistantMessage.id))
+    .limit(HISTORY_PAGE + 1)
+  return { messages: rows.slice(0, HISTORY_PAGE).reverse(), more: rows.length > HISTORY_PAGE }
+}
+
+/** The person's latest saved messages for the model (newest first; the service orders them). */
+export async function lastTurns(userId: string, projectId: string) {
+  return db
+    .select({
+      role: assistantMessage.role,
+      text: assistantMessage.text,
+      createdAt: assistantMessage.createdAt,
+    })
+    .from(assistantMessage)
+    .where(mine(userId, projectId))
+    .orderBy(desc(assistantMessage.createdAt), desc(assistantMessage.id))
+    .limit(MAX_TURNS)
+}
+
+/** One successful exchange; the answer is 1 ms later so the pair always sorts question first. */
+export async function saveExchange(
+  userId: string,
+  projectId: string,
+  question: string,
+  answer: string,
+  suggestions: SavedSuggestion[],
+  now: Date,
+): Promise<{ questionId: string; answerId: string }> {
+  const rows = await db
+    .insert(assistantMessage)
+    .values([
+      { userId, projectId, role: "user", text: question, createdAt: now, updatedAt: now },
+      {
+        userId,
+        projectId,
+        role: "assistant",
+        text: answer,
+        suggestions,
+        createdAt: new Date(now.getTime() + 1),
+        updatedAt: now,
+      },
+    ])
+    .returning({ id: assistantMessage.id, role: assistantMessage.role })
+  return {
+    questionId: rows.find((r) => r.role === "user")!.id,
+    answerId: rows.find((r) => r.role === "assistant")!.id,
+  }
+}
+
+export async function clearHistory(userId: string, projectId: string) {
+  await db.delete(assistantMessage).where(mine(userId, projectId))
+}
+
+/** The person's own messages older than the cutoff (on opening the panel). */
+export async function purgeOwn(userId: string, projectId: string, cutoff: Date) {
+  await db
+    .delete(assistantMessage)
+    .where(and(mine(userId, projectId), lt(assistantMessage.createdAt, cutoff)))
+}
+
+/** App-wide sweep (once per UTC day, after the day's first question). */
+export async function purgeAll(cutoff: Date) {
+  await db.delete(assistantMessage).where(lt(assistantMessage.createdAt, cutoff))
+}
+
+// --- Decisions and minutes for the context ------------------------------------------------
+
+/** Newest decisions (live decision, live meeting), newest meeting first. */
+async function contextDecisions(projectId: string) {
+  return db
+    .select({
+      meetingId: meeting.id,
+      meetingTitle: meeting.title,
+      startsAt: meeting.startsAt,
+      text: meetingDecision.text,
+    })
+    .from(meetingDecision)
+    .innerJoin(meeting, eq(meeting.id, meetingDecision.meetingId))
+    .where(
+      and(
+        eq(meetingDecision.projectId, projectId),
+        eq(meeting.projectId, projectId),
+        isNull(meetingDecision.archivedAt),
+        isNull(meeting.archivedAt),
+      ),
+    )
+    .orderBy(desc(meeting.startsAt), asc(meetingDecision.position), asc(meetingDecision.createdAt))
+    .limit(MAX_DECISIONS)
+}
+
+/** Minutes of the latest ended, not-cancelled meetings that have minutes (only the start read). */
+async function contextMinutes(projectId: string, now: Date) {
+  return db
+    .select({
+      meetingId: meeting.id,
+      title: meeting.title,
+      startsAt: meeting.startsAt,
+      minutes: sql<string>`left(${meeting.minutes}, 2000)`,
+    })
+    .from(meeting)
+    .where(
+      and(
+        eq(meeting.projectId, projectId),
+        isNull(meeting.archivedAt),
+        isNull(meeting.cancelledAt),
+        lte(meeting.endsAt, now),
+        ne(sql`btrim(${meeting.minutes})`, ""),
+      ),
+    )
+    .orderBy(desc(meeting.startsAt))
+    .limit(MAX_MINUTES)
 }
 
 /** Cloudflare said the free allocation is used up: stop calling until the next UTC day. */
@@ -115,20 +289,32 @@ export async function loadAssistantData(
   const projectId = ctx.project.id
   const viewer = { id: ctx.user.id, role: ctx.role }
   const seeAll = can(ctx.role, "insights.viewAll")
-  const [tasks, people, deliverables, reviews, meetings, phases, insights, brief] =
-    await Promise.all([
-      homeTasks(projectId),
-      // Leaders/Advisers may ask by nickname or full name.
-      projectPeople(projectId, { full: seeAll }),
-      listDeliverables(projectId, viewer),
-      ctx.role === "member" ? Promise.resolve([]) : reviewQueue(projectId),
-      listMeetings(projectId, ctx.user.id),
-      listPhases(projectId),
-      projectInsights(projectId, { id: ctx.user.id, seeAll }, "30d", now),
-      can(ctx.role, "copilot.risks.view")
-        ? loadBrief(projectId, manilaToday(now))
-        : Promise.resolve(null),
-    ])
+  const [
+    tasks,
+    people,
+    deliverables,
+    reviews,
+    meetings,
+    phases,
+    insights,
+    brief,
+    decisions,
+    minutes,
+  ] = await Promise.all([
+    homeTasks(projectId),
+    // Leaders/Advisers may ask by nickname or full name.
+    projectPeople(projectId, { full: seeAll }),
+    listDeliverables(projectId, viewer),
+    ctx.role === "member" ? Promise.resolve([]) : reviewQueue(projectId),
+    listMeetings(projectId, ctx.user.id),
+    listPhases(projectId),
+    projectInsights(projectId, { id: ctx.user.id, seeAll }, "30d", now),
+    can(ctx.role, "copilot.risks.view")
+      ? loadBrief(projectId, manilaToday(now))
+      : Promise.resolve(null),
+    contextDecisions(projectId),
+    contextMinutes(projectId, now),
+  ])
   return {
     role: ctx.role,
     me: { id: ctx.user.id, name: displayName(ctx.user) },
@@ -172,5 +358,7 @@ export async function loadAssistantData(
       c: r.c,
     })),
     risks: brief?.data?.sentences.map((x) => x.text) ?? [],
+    decisions,
+    minutes,
   }
 }

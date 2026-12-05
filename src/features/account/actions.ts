@@ -11,6 +11,7 @@ import { assertFreshSignIn, assertNotDemo, currentSession, requireActionUser } f
 import { db } from "@/server/db"
 import {
   account,
+  assistantMessage,
   assistantUsage,
   knownDevice,
   notification,
@@ -68,8 +69,9 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
         .where(and(eq(notification.userId, me.id), isNull(notification.projectId)))
       await tx.delete(account).where(eq(account.userId, me.id))
       await tx.delete(verification).where(eq(verification.identifier, oldEmail))
-      // Ask Dueable keeps only daily counts (no questions or answers); remove them too.
+      // Ask Dueable: daily counts and the saved history in every project.
       await tx.delete(assistantUsage).where(eq(assistantUsage.userId, me.id))
+      await tx.delete(assistantMessage).where(eq(assistantMessage.userId, me.id))
       // Co-pilot: dismissals and any stored delay-risk brief naming this person are cleared
       // (the brief is rebuilt from live data on the next visit, showing "Deleted user").
       await tx.delete(riskDismissal).where(eq(riskDismissal.userId, me.id))

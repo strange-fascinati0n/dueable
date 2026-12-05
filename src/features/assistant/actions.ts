@@ -9,8 +9,21 @@ import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { getSession } from "@/server/authz"
 import { requireProjectAction } from "@/server/project-access"
 import { AllocationExhausted, runModel } from "./client"
-import { loadAssistantData, loadCounts, markAppFull, recordUse, type Who } from "./queries"
-import { askInput, statusInput } from "./schema"
+import {
+  clearHistory,
+  type HistoryMessage,
+  lastTurns,
+  loadAssistantData,
+  loadCounts,
+  loadHistory,
+  markAppFull,
+  purgeAll,
+  purgeOwn,
+  recordUse,
+  saveExchange,
+  type Who,
+} from "./queries"
+import { askInput, historyInput, statusInput } from "./schema"
 import {
   assistantEnabled,
   type Blocked,
@@ -21,10 +34,12 @@ import {
   limitState,
   neuronsFor,
   parseModelOutput,
+  purgeCutoff,
   remaining,
   resolveSuggestions,
   type Suggestion,
   TEXT,
+  turnsForModel,
   usageDays,
 } from "./service"
 
@@ -37,7 +52,14 @@ export type AssistantStatus = {
 }
 
 export type AskResult =
-  | { kind: "answer"; answer: string; suggestions: Suggestion[]; remaining: number }
+  | {
+      kind: "answer"
+      answer: string
+      suggestions: Suggestion[]
+      remaining: number
+      /** Saved message ids (null for the demo, which saves nothing). */
+      ids: { question: string; answer: string } | null
+    }
   | { kind: "blocked"; blocked: Blocked; remaining: number }
 
 async function begin(projectId: string) {
@@ -78,8 +100,9 @@ export async function getAssistantStatus(input: {
 }
 
 /**
- * Answer one question about the current project. Read-only: the context is rebuilt here from the
- * viewer's role-filtered data (never taken from the client); only a per-day count is stored.
+ * Answer one question about the current project. Answer-only: the context is rebuilt here from
+ * the viewer's role-filtered data (never taken from the client). A successful question and its
+ * answer are saved to the person's own history (not for the demo) with the daily counts.
  */
 export async function askAssistant(input: {
   projectId: string
@@ -97,13 +120,17 @@ export async function askAssistant(input: {
     const blocked = limitState({ isDemo, ...counts })
     if (blocked) return { kind: "blocked", blocked, remaining: remaining(isDemo, counts.used) }
 
-    const data = await loadAssistantData(ctx, now)
+    // Earlier turns come from this person's saved history, never from the browser (demo: none).
+    const [data, saved] = await Promise.all([
+      loadAssistantData(ctx, now),
+      isDemo ? Promise.resolve([]) : lastTurns(ctx.user.id, projectId),
+    ])
     const { text, refs } = buildContext({ ...data, now })
     let result
     try {
       result = await runModel(
         { accountId: env.CLOUDFLARE_ACCOUNT_ID!.trim(), token: env.CLOUDFLARE_AI_TOKEN!.trim() },
-        buildMessages(text, [], question),
+        buildMessages(text, turnsForModel(saved), question),
       )
     } catch (e) {
       if (e instanceof AllocationExhausted) {
@@ -113,12 +140,50 @@ export async function askAssistant(input: {
       throw new ActionError(TEXT.error)
     }
     const out = parseModelOutput(result.response)
-    await recordUse(who, days, neuronsFor(result.usage))
+    const suggestions = resolveSuggestions(out.targets, refs)
+    const [dayQuestions, ids] = await Promise.all([
+      recordUse(who, days, neuronsFor(result.usage)),
+      isDemo
+        ? Promise.resolve(null)
+        : saveExchange(ctx.user.id, projectId, question, out.answer, suggestions, now),
+    ])
+    // App-wide 90-day sweep, once per UTC day (no cron): after the day's first question.
+    if (dayQuestions === 1) {
+      await purgeAll(purgeCutoff(now)).catch(() => console.error("[assistant] purge failed"))
+    }
     return {
       kind: "answer",
       answer: out.answer,
-      suggestions: resolveSuggestions(out.targets, refs),
+      suggestions,
       remaining: remaining(isDemo, counts.used + 1),
+      ids: ids ? { question: ids.questionId, answer: ids.answerId } : null,
     }
+  })
+}
+
+/**
+ * This person's saved conversation in the project, a page at a time (oldest → newest). The first
+ * page also deletes their own messages older than 90 days. The demo has no history.
+ */
+export async function getAssistantHistory(input: {
+  projectId: string
+  before?: string
+}): Promise<ActionResult<{ messages: HistoryMessage[]; more: boolean }>> {
+  return runAction(async () => {
+    const { projectId, before } = historyInput.parse(input)
+    const { ctx, isDemo } = await begin(projectId)
+    if (isDemo) return { messages: [], more: false }
+    if (!before) await purgeOwn(ctx.user.id, projectId, purgeCutoff(new Date()))
+    return loadHistory(ctx.user.id, projectId, before)
+  })
+}
+
+/** "Clear my history": deletes only the signed-in person's messages in this project. */
+export async function clearAssistantHistory(input: { projectId: string }): Promise<ActionResult> {
+  return runAction(async () => {
+    const { projectId } = statusInput.parse(input)
+    const { ctx, isDemo } = await begin(projectId)
+    if (isDemo) throw new ActionError(TEXT.demoNote)
+    await clearHistory(ctx.user.id, projectId)
   })
 }

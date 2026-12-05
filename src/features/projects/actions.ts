@@ -6,7 +6,14 @@ import { recordActivity } from "@/features/activity/record"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { assertFreshSignIn, assertNotDemo, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
-import { joinAttempt, project, projectMember, task, user } from "@/server/db/schema"
+import {
+  assistantMessage,
+  joinAttempt,
+  project,
+  projectMember,
+  task,
+  user,
+} from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
 import { countActiveLeaders, getInvitePreview } from "./queries"
 import {
@@ -358,6 +365,15 @@ export async function removeMember(input: {
             ne(task.status, "done"),
           ),
         )
+      // Their Ask Dueable history in this project is deleted (owner decision 88).
+      await tx
+        .delete(assistantMessage)
+        .where(
+          and(
+            eq(assistantMessage.projectId, data.projectId),
+            eq(assistantMessage.userId, data.userId),
+          ),
+        )
       await recordActivity(
         {
           projectId: data.projectId,
@@ -400,6 +416,11 @@ export async function leaveProject(input: { projectId: string }): Promise<Action
             eq(task.assigneeId, ctx.user.id),
             ne(task.status, "done"),
           ),
+        )
+      await tx
+        .delete(assistantMessage)
+        .where(
+          and(eq(assistantMessage.projectId, projectId), eq(assistantMessage.userId, ctx.user.id)),
         )
       await recordActivity({ projectId, actorId: ctx.user.id, type: "member_left" }, tx)
     })
