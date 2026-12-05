@@ -1088,6 +1088,15 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     position,
     createdById: by,
   })
+  // Archived project: its last risk check (Home shows "Last checked …").
+  await db.insert(s.riskBrief).values({
+    projectId: archived.id,
+    day: addDays(today, -2),
+    data: { risks: [], sentences: [] },
+    ai: false,
+    createdAt: daysAgo(2),
+    updatedAt: daysAgo(2),
+  })
   await db
     .insert(s.meetingDecision)
     .values([
