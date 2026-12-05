@@ -16,7 +16,13 @@ export default async function ActivityLogPage({ params }: PageProps<"/p/[id]/act
     <div className="flex flex-col gap-6">
       <AreaHeader projectId={id} area="team" role={ctx.role} active="activityLog" />
       <div className="max-w-3xl">
-        <ActivityLog projectId={id} initial={page.rows.map(toLogItem)} more={page.more} />
+        <ActivityLog
+          // Remount when a refresh brings newer entries (the list keeps "Load more" pages in state).
+          key={page.rows[0]?.id ?? "empty"}
+          projectId={id}
+          initial={page.rows.map(toLogItem)}
+          more={page.more}
+        />
       </div>
     </div>
   )

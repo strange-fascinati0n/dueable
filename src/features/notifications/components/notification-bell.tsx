@@ -276,7 +276,8 @@ function Row({ item, now, onOpen }: { item: NotificationItem; now: Date; onOpen:
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={cn(
-            "line-clamp-2 text-sm break-words",
+            "text-sm break-words",
+            item.kind === "new_sign_in" ? "line-clamp-3" : "line-clamp-2",
             item.read ? "text-muted-foreground" : "font-medium text-foreground",
           )}
         >
