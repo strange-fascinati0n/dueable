@@ -3,7 +3,7 @@ import { computeRisks } from "@/features/copilot/risk"
 import { taskSeries, weekBuckets } from "@/features/home/dashboard"
 import { finishedOnTime } from "@/features/insights/service"
 import { isOverdue } from "@/features/tasks/service"
-import { daysBetween, formatDate, manilaDay } from "@/lib/format"
+import { daysBetween, formatDate, formatFileSize, manilaDay } from "@/lib/format"
 import { type SortDir, sortBy } from "@/lib/sort"
 import type { MemberRole, ProjectTemplate, TaskStatus } from "@/server/db/schema"
 
@@ -522,4 +522,14 @@ export function sortProjects<T extends SortableProject>(
     next: (r) => r.nextDue,
   }
   return sortBy(rows, value[key], dir, byName)
+}
+
+/** Team › Settings: "This project: 120 MB · Dueable: 2.1 GB of 8 GB used". */
+export function storageLine(projectBytes: number, appBytes: number, capBytes: number): string {
+  return `This project: ${formatFileSize(projectBytes)} · Dueable: ${formatFileSize(appBytes)} of ${formatFileSize(capBytes)} used`
+}
+
+/** Your projects › List: "Files: 120 MB". */
+export function filesLine(bytes: number): string {
+  return `Files: ${formatFileSize(bytes)}`
 }

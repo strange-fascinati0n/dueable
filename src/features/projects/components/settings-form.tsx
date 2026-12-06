@@ -1,6 +1,6 @@
 "use client"
 
-import { Archive, Loader2 } from "lucide-react"
+import { Archive, HardDrive, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
@@ -19,17 +19,25 @@ import {
 import { reconfirmText } from "@/features/account/service"
 import { archiveProject, updateProject } from "../actions"
 import { ExportCard } from "./export-card"
+import { SchoolFields } from "./school-fields"
 
 export function SettingsForm({
   projectId,
   name,
   description,
+  school,
+  section,
+  storageLine,
   archived,
   devLogin = false,
 }: {
   projectId: string
   name: string
   description: string | null
+  school: string | null
+  section: string | null
+  /** "This project: 120 MB · Dueable: 2.1 GB of 8 GB used". */
+  storageLine: string
   archived: boolean
   devLogin?: boolean
 }) {
@@ -56,6 +64,8 @@ export function SettingsForm({
                   projectId,
                   name: String(f.get("name") ?? ""),
                   description: String(f.get("description") ?? ""),
+                  school: String(f.get("school") ?? ""),
+                  section: String(f.get("section") ?? ""),
                 }),
               { success: "Saved" },
             )
@@ -85,12 +95,21 @@ export function SettingsForm({
               disabled={locked}
             />
           </div>
+          <SchoolFields school={school} section={section} disabled={locked} />
           <Button type="submit" className="self-start" disabled={pending || locked}>
             {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             Save
           </Button>
           {demo ? <p className="text-xs text-muted-foreground">{DEMO_HELPER}</p> : null}
         </form>
+      </Card>
+
+      <Card className="flex flex-row items-start gap-3 p-4 shadow-card">
+        <HardDrive className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="font-semibold">Storage used</h2>
+          <p className="text-sm break-words text-muted-foreground">{storageLine}</p>
+        </div>
       </Card>
 
       <ExportCard projectId={projectId} demo={demo} />

@@ -4,22 +4,20 @@ import Link from "next/link"
 import { EmptyState } from "@/components/empty-state"
 import { ArchivedPill, RolePill } from "@/components/role-pill"
 import { Card } from "@/components/ui/card"
-import { AvatarStack } from "@/components/user-avatar"
 import {
   JoinWithCodeButton,
   NewProjectButton,
 } from "@/features/projects/components/project-buttons"
-import { listMyProjects, type ProjectCard } from "@/features/projects/queries"
+import { listMyProjects, type ProjectRow } from "@/features/projects/queries"
 import { requireUser } from "@/server/authz"
 
 export const metadata: Metadata = { title: "Your projects" }
 
-function dueLine(p: ProjectCard) {
-  if (p.dueThisWeek === 0) return "Nothing due this week"
-  return `${p.dueThisWeek} ${p.dueThisWeek === 1 ? "task" : "tasks"} due this week`
+function dueLine(p: ProjectRow) {
+  return p.nextDue ? `Due ${p.nextDue}` : "Nothing due"
 }
 
-function ProjectCardView({ p }: { p: ProjectCard }) {
+function ProjectCardView({ p }: { p: ProjectRow }) {
   return (
     <Link href={`/p/${p.id}`} className="group rounded-xl focus-visible:outline-2">
       <Card className="flex h-full flex-col gap-4 p-4 shadow-card transition-colors duration-150 group-hover:border-primary/40">
@@ -58,7 +56,6 @@ function ProjectCardView({ p }: { p: ProjectCard }) {
           )}
         </div>
         <div className="mt-auto flex items-center justify-between gap-3">
-          <AvatarStack people={p.people} />
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <CalendarClock className="size-4" strokeWidth={1.5} aria-hidden />
             {dueLine(p)}

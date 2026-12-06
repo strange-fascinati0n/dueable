@@ -38,7 +38,7 @@ async function activeMembers(projectId: string) {
     .where(and(eq(projectMember.projectId, projectId), isNull(projectMember.removedAt)))
 }
 
-async function selectedAssignees(deliverableIds: string[]) {
+export async function selectedAssignees(deliverableIds: string[]) {
   if (!deliverableIds.length) return []
   return db
     .select({
@@ -50,7 +50,7 @@ async function selectedAssignees(deliverableIds: string[]) {
 }
 
 /** Submissions with their latest version's time and number. */
-async function submissionsFor(deliverableIds: string[]) {
+export async function submissionsFor(deliverableIds: string[]) {
   if (!deliverableIds.length) return []
   return db
     .select({
@@ -273,6 +273,22 @@ export async function storedBytes(): Promise<number> {
     .select({ n: sql<number>`coalesce(sum(${submissionVersion.fileSize}), 0)`.mapWith(Number) })
     .from(submissionVersion)
   return r?.n ?? 0
+}
+
+/** Stored bytes per project (every upload version, archived deliverables included): one query. */
+export async function storedBytesByProject(projectIds: string[]): Promise<Map<string, number>> {
+  if (!projectIds.length) return new Map()
+  const rows = await db
+    .select({
+      projectId: deliverable.projectId,
+      n: sql<number>`coalesce(sum(${submissionVersion.fileSize}), 0)`.mapWith(Number),
+    })
+    .from(submissionVersion)
+    .innerJoin(submission, eq(submission.id, submissionVersion.submissionId))
+    .innerJoin(deliverable, eq(deliverable.id, submission.deliverableId))
+    .where(inArray(deliverable.projectId, projectIds))
+    .groupBy(deliverable.projectId)
+  return new Map(rows.map((r) => [r.projectId, r.n]))
 }
 
 export async function searchDeliverables(projectId: string, q: string, viewer: Viewer, limit = 8) {

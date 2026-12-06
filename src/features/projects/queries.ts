@@ -1,32 +1,56 @@
-import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { DEMO_EMAIL_HIDDEN } from "@/features/demo/service"
-import { manilaWeekRange } from "@/lib/format"
+import {
+  selectedAssignees,
+  storedBytesByProject,
+  submissionsFor,
+} from "@/features/submissions/queries"
+import { assigneesFor, counts, personStatus } from "@/features/submissions/service"
+import { manilaDay } from "@/lib/format"
 import { db } from "@/server/db"
 import { fullNameLine } from "@/features/profile/service"
 import { personName, personImage } from "@/server/db/person"
-import { project, projectMember, task, user, type MemberRole } from "@/server/db/schema"
+import {
+  deliverable,
+  project,
+  projectMember,
+  task,
+  user,
+  type MemberRole,
+} from "@/server/db/schema"
 import { canSeeEmails } from "@/server/permissions"
-import { inactiveInfo, progressPercent } from "./service"
+import {
+  inactiveInfo,
+  type ProjectSummary,
+  type SummaryDeliverable,
+  summarizeProject,
+} from "./service"
 
-export type ProjectCard = {
+export type ProjectRow = {
   id: string
   name: string
+  school: string | null
+  section: string | null
   role: MemberRole
   archived: boolean
-  progress: number | null
-  dueThisWeek: number
-  people: { id: string; name: string; image: string | null }[]
-}
+  /** Sum of this project's stored upload versions (bytes). */
+  storedBytes: number
+} & ProjectSummary
 
-/** Projects the user is an active member of, with card stats. */
-export async function listMyProjects(userId: string): Promise<ProjectCard[]> {
+/**
+ * Projects the user is an active member of, with List/Overview numbers. 1 membership query, then 6
+ * queries across all of them (tasks, members, deliverables, selected assignees, submissions,
+ * storage), whatever the number of projects; risks and health are computed in memory.
+ */
+export async function listMyProjects(userId: string, now = new Date()): Promise<ProjectRow[]> {
   const rows = await db
     .select({
       id: project.id,
       name: project.name,
+      school: project.school,
+      section: project.section,
       archivedAt: project.archivedAt,
       role: projectMember.role,
-      createdAt: project.createdAt,
     })
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
@@ -34,61 +58,90 @@ export async function listMyProjects(userId: string): Promise<ProjectCard[]> {
     .orderBy(desc(project.createdAt))
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
-  const week = manilaWeekRange()
 
-  const [taskStats, myDue, people] = await Promise.all([
+  const [tasks, members, deliverables, bytes] = await Promise.all([
     db
       .select({
         projectId: task.projectId,
-        total: count(),
-        done: sql<number>`count(*) filter (where ${task.status} = 'done')`.mapWith(Number),
-        dueWeek:
-          sql<number>`count(*) filter (where ${task.status} <> 'done' and ${task.dueDate} between ${week.startDay} and ${week.endDay})`.mapWith(
-            Number,
-          ),
+        id: task.id,
+        number: task.number,
+        title: task.title,
+        status: task.status,
+        dueDate: task.dueDate,
+        assigneeId: task.assigneeId,
+        completedAt: task.completedAt,
+        createdAt: task.createdAt,
       })
       .from(task)
-      .where(and(inArray(task.projectId, ids), isNull(task.archivedAt)))
-      .groupBy(task.projectId),
-    db
-      .select({ projectId: task.projectId, n: count() })
-      .from(task)
-      .where(
-        and(
-          inArray(task.projectId, ids),
-          isNull(task.archivedAt),
-          eq(task.assigneeId, userId),
-          ne(task.status, "done"),
-          sql`${task.dueDate} between ${week.startDay} and ${week.endDay}`,
-        ),
-      )
-      .groupBy(task.projectId),
+      .where(and(inArray(task.projectId, ids), isNull(task.archivedAt))),
     db
       .select({
         projectId: projectMember.projectId,
-        id: user.id,
-        name: personName(user),
-        image: personImage(user),
+        userId: projectMember.userId,
+        role: projectMember.role,
       })
       .from(projectMember)
-      .innerJoin(user, eq(user.id, projectMember.userId))
-      .where(and(inArray(projectMember.projectId, ids), isNull(projectMember.removedAt)))
-      .orderBy(asc(projectMember.joinedAt)),
+      .where(and(inArray(projectMember.projectId, ids), isNull(projectMember.removedAt))),
+    db
+      .select({
+        id: deliverable.id,
+        projectId: deliverable.projectId,
+        title: deliverable.title,
+        dueAt: deliverable.dueAt,
+        assignMode: deliverable.assignMode,
+      })
+      .from(deliverable)
+      .where(and(inArray(deliverable.projectId, ids), isNull(deliverable.archivedAt))),
+    storedBytesByProject(ids),
+  ])
+  const deliverableIds = deliverables.map((d) => d.id)
+  const [selected, subs] = await Promise.all([
+    selectedAssignees(deliverableIds),
+    submissionsFor(deliverableIds),
   ])
 
   return rows.map((r) => {
-    const s = taskStats.find((t) => t.projectId === r.id)
-    const mine = myDue.find((t) => t.projectId === r.id)?.n ?? 0
+    const people = members.filter((m) => m.projectId === r.id)
+    const summaryDeliverables: SummaryDeliverable[] = deliverables
+      .filter((d) => d.projectId === r.id)
+      .map((d) => {
+        const assignees = assigneesFor(
+          d.assignMode,
+          selected.filter((s) => s.deliverableId === d.id).map((s) => s.userId),
+          people,
+        )
+        const dSubs = subs.filter((s) => s.deliverableId === d.id)
+        const c = counts(
+          assignees.map((uid) =>
+            personStatus(dSubs.find((s) => s.submitterId === uid) ?? null, d.dueAt, now),
+          ),
+        )
+        return {
+          id: d.id,
+          title: d.title,
+          dueDay: manilaDay(d.dueAt),
+          submitted: c.submitted,
+          total: c.total,
+          assignees,
+        }
+      })
+    const archived = Boolean(r.archivedAt)
     return {
       id: r.id,
       name: r.name,
+      school: r.school,
+      section: r.section,
       role: r.role,
-      archived: Boolean(r.archivedAt),
-      progress: progressPercent(s?.done ?? 0, s?.total ?? 0),
-      dueThisWeek: r.role === "member" ? mine : (s?.dueWeek ?? 0),
-      people: people
-        .filter((p) => p.projectId === r.id)
-        .map((p) => ({ id: p.id, name: p.name, image: p.image })),
+      archived,
+      storedBytes: bytes.get(r.id) ?? 0,
+      ...summarizeProject({
+        archived,
+        tasks: tasks.filter((t) => t.projectId === r.id),
+        deliverables: summaryDeliverables,
+        people,
+        viewer: { id: userId, role: r.role },
+        now,
+      }),
     }
   })
 }

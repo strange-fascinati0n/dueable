@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { createProjectInput } from "./schema"
 import {
   canSeeOverview,
+  filesLine,
+  storageLine,
   groupBySchool,
   groupTotals,
   healthLevel,
@@ -277,5 +279,15 @@ describe("sortProjects", () => {
   it("ties fall back to name", () => {
     const rows = [row("b", 50, 2), row("A", 50, 2)]
     expect(sortProjects(rows, "overdue", "desc").map((r) => r.name)).toEqual(["A", "b"])
+  })
+})
+
+describe("storage lines", () => {
+  it("formats per project and app-wide", () => {
+    expect(filesLine(0)).toBe("Files: 0 B")
+    expect(filesLine(120 * 1024 * 1024)).toBe("Files: 120 MB")
+    expect(storageLine(120 * 1024 * 1024, 2.1 * 1024 ** 3, 8 * 1024 ** 3)).toBe(
+      "This project: 120 MB · Dueable: 2.1 GB of 8 GB used",
+    )
   })
 })

@@ -3,7 +3,15 @@ import { cache } from "react"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
-import { activity, deliverable, submission, task, user, type MemberRole } from "@/server/db/schema"
+import {
+  activity,
+  deliverable,
+  projectMember,
+  submission,
+  task,
+  user,
+  type MemberRole,
+} from "@/server/db/schema"
 import { projectInsightsWithData } from "@/features/insights/queries"
 import { homeRatePrompt } from "@/features/peer-review/queries"
 import { listDeliverables } from "@/features/submissions/queries"
@@ -103,4 +111,11 @@ export const dashProposals = cache((projectId: string) => listProposals(projectI
 /** Open peer-evaluation round + the viewer's rating progress (banner and attention share it). */
 export const dashRatePrompt = cache((projectId: string, viewerId: string) =>
   homeRatePrompt(projectId, viewerId),
+)
+/** Active members' roles (no names): risk levels for Project health need who can take tasks. */
+export const dashRoles = cache((projectId: string) =>
+  db
+    .select({ userId: projectMember.userId, role: projectMember.role })
+    .from(projectMember)
+    .where(and(eq(projectMember.projectId, projectId), isNull(projectMember.removedAt))),
 )

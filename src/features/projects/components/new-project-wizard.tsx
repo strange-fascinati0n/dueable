@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { ProjectTemplate } from "@/server/db/schema"
 import { createProject } from "../actions"
+import { SchoolFields } from "./school-fields"
 import { formatInviteCode, starterTaskLabel, TEMPLATES } from "../service"
 
 const ICONS: Record<ProjectTemplate, typeof BookOpen> = {
@@ -56,6 +57,8 @@ export function NewProjectWizard({ origin }: { origin: string }) {
       const res = await createProject({
         name,
         description: String(form.get("description") ?? ""),
+        school: String(form.get("school") ?? ""),
+        section: String(form.get("section") ?? ""),
         template,
       })
       if (!res.ok) {
@@ -113,6 +116,7 @@ export function NewProjectWizard({ origin }: { origin: string }) {
         </Label>
         <Textarea id="description" name="description" maxLength={280} rows={2} />
       </div>
+      <SchoolFields />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Template</legend>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">

@@ -75,6 +75,8 @@ async function uniqueInviteCode(): Promise<string> {
 export async function createProject(input: {
   name: string
   description?: string
+  school?: string
+  section?: string
   template: string
 }): Promise<ActionResult<{ id: string; inviteCode: string }>> {
   return runAction(async () => {
@@ -89,6 +91,8 @@ export async function createProject(input: {
         .values({
           name: data.name,
           description: data.description,
+          school: data.school,
+          section: data.section,
           template: data.template,
           inviteCode,
           nextTaskNumber: starter.length + 1,
@@ -173,13 +177,20 @@ export async function updateProject(input: {
   projectId: string
   name: string
   description?: string
+  school?: string
+  section?: string
 }): Promise<ActionResult> {
   return runAction(async () => {
     const data = parse(updateProjectInput, input)
     await requireProjectAction(data.projectId, "project.edit")
     await db
       .update(project)
-      .set({ name: data.name, description: data.description })
+      .set({
+        name: data.name,
+        description: data.description,
+        school: data.school,
+        section: data.section,
+      })
       .where(eq(project.id, data.projectId))
     refresh(data.projectId)
   })
