@@ -1,5 +1,7 @@
 import { ExternalLink, Info, Video } from "lucide-react"
 import Link from "next/link"
+import { DownloadPdfButton } from "@/components/download-pdf"
+import { PrintHeader } from "@/components/print-header"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
@@ -56,6 +58,7 @@ function linkText(url: string): string {
 
 export function MeetingDetail({
   projectId,
+  printLine,
   m,
   phase,
   now,
@@ -77,6 +80,8 @@ export function MeetingDetail({
   proposalHref,
 }: {
   projectId: string
+  /** Paper only: "Thesis Group 3 · Meeting · As of Dec 6, 2026, 3:42 PM". */
+  printLine: string
   m: DetailMeeting
   phase: MeetingPhase
   now: Date
@@ -130,14 +135,21 @@ export function MeetingDetail({
           ) : null}
         </span>
         {canCorrect ? (
-          <AttendanceSelect
-            projectId={projectId}
-            meetingId={m.id}
-            userId={p.userId}
-            name={name}
-            value={value}
-            ended={now >= m.endsAt}
-          />
+          <>
+            <span data-print="hide" className="contents">
+              <AttendanceSelect
+                projectId={projectId}
+                meetingId={m.id}
+                userId={p.userId}
+                name={name}
+                value={value}
+                ended={now >= m.endsAt}
+              />
+            </span>
+            <span className="hidden print:inline-flex">
+              <AttendancePill status={status} />
+            </span>
+          </>
         ) : (
           <AttendancePill status={status} />
         )}
@@ -146,7 +158,8 @@ export function MeetingDetail({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-meeting>
+      <PrintHeader title={m.title} line={printLine} />
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h1
@@ -176,7 +189,9 @@ export function MeetingDetail({
         </div>
         {canManage ? (
           <MeetingMenu projectId={projectId} meetingId={m.id} cancelled={cancelled} />
-        ) : null}
+        ) : (
+          <DownloadPdfButton compact className="shrink-0" />
+        )}
       </header>
 
       {cancelled ? (
@@ -204,7 +219,10 @@ export function MeetingDetail({
       ) : null}
 
       {!cancelled && (checkIn.kind !== "none" || m.meetingUrl || googleSlot || notice) ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div
+          className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+          data-print="hide"
+        >
           <CheckInSpot projectId={projectId} meetingId={m.id} line={checkIn} />
           {notice}
           {m.meetingUrl ? (
@@ -262,7 +280,7 @@ export function MeetingDetail({
           className="md:col-start-1"
         >
           {canExtract && phase === "past" ? (
-            <div className="mb-3 flex flex-col gap-1 border-b pb-3">
+            <div className="mb-3 flex flex-col gap-1 border-b pb-3" data-print="hide">
               <GenerateMinutesButton
                 projectId={projectId}
                 meetingId={m.id}
@@ -278,12 +296,19 @@ export function MeetingDetail({
           {canManage && !cancelled ? (
             // Remount when the saved minutes change (e.g. "Generate minutes" saved new ones), so
             // the box shows them and a later "Save minutes" can't overwrite them with old text.
-            <MinutesEditor
-              key={m.minutes}
-              projectId={projectId}
-              meetingId={m.id}
-              initial={m.minutes}
-            />
+            <>
+              <div data-print="hide">
+                <MinutesEditor
+                  key={m.minutes}
+                  projectId={projectId}
+                  meetingId={m.id}
+                  initial={m.minutes}
+                />
+              </div>
+              <p className="hidden text-sm break-words whitespace-pre-wrap print:block">
+                {m.minutes || NO_MINUTES}
+              </p>
+            </>
           ) : m.minutes ? (
             <p className="text-sm break-words whitespace-pre-wrap">{m.minutes}</p>
           ) : (

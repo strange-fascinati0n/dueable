@@ -81,6 +81,11 @@ export default function PrivacyPage() {
           </li>
           <li>Only the project&apos;s Leaders and Advisers see your email address.</li>
           <li>
+            A project&apos;s school and section are optional details its Leaders add; everyone in
+            the project sees them. Project health and status are project totals, with no names. Only
+            Leaders and Advisers see each person&apos;s numbers in Home&apos;s Table.
+          </li>
+          <li>
             Files you submit and the reviews on them are seen only by you and the project&apos;s
             Leaders and Advisers.
           </li>

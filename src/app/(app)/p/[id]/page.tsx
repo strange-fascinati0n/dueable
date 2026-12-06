@@ -2,6 +2,8 @@ import { ChevronRight, Plus } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
+import { DownloadPdfButton } from "@/components/download-pdf"
+import { PrintHeader } from "@/components/print-header"
 import { ShareLinkButton } from "@/components/share-link"
 import { Button } from "@/components/ui/button"
 import { CardBoundary } from "@/features/home/components/card-boundary"
@@ -20,11 +22,15 @@ import {
   RingSkeleton,
   StatSkeleton,
 } from "@/features/home/components/dash-card"
+import { HealthCard } from "@/features/home/components/health-card"
+import { HomeMoreMenu } from "@/features/home/components/home-more-menu"
+import { HomeViews } from "@/features/home/components/home-views"
+import { MemberTableCard } from "@/features/home/components/member-table-card"
 import { EarlyWarningsCard } from "@/features/home/components/warnings-card"
 import { recentActivity } from "@/features/home/queries"
 import { GenerateReportButton } from "@/features/reports/components/generate-report-button"
 import { activityText } from "@/features/home/service"
-import { formatRelative } from "@/lib/format"
+import { formatDateTime, formatRelative } from "@/lib/format"
 import { appUrl } from "@/server/app-url"
 import { can } from "@/server/permissions"
 import { requireProjectRole } from "@/server/project-access"
@@ -51,10 +57,39 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
   const leader = ctx.role === "leader" && !readOnly
   const canInvite = leader && ctx.project.inviteEnabled && !ctx.project.isDemo
   const activity = recentActivity(id, { id: ctx.user.id, role: ctx.role })
+  // Leaders/Advisers get the Cards / Table switch (the Table shows everyone's numbers).
+  const seeAll = can(ctx.role, "insights.viewAll")
+
+  const grid = (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-home-grid>
+      <Slot at={AT.stats} fallback={<StatsSkeleton />}>
+        <StatsRow {...card} />
+      </Slot>
+      <Slot at={AT.attention} fallback={<ListSkeleton className="h-full" />}>
+        <AttentionCard {...card} />
+      </Slot>
+      <Slot at={AT.ring} fallback={<RingSkeleton className="h-full" />}>
+        <RingCard {...card} />
+      </Slot>
+      <Slot at={AT.chart} fallback={<ChartSkeleton className="h-full" />}>
+        <WeeklyCard {...card} />
+      </Slot>
+      <Slot at={AT.coming} fallback={<ListSkeleton className="h-full" />}>
+        <ComingUpCard {...card} />
+      </Slot>
+      <Slot at={AT.workload} fallback={<ListSkeleton className="h-full" rows={5} />}>
+        <WorkloadCard {...card} />
+      </Slot>
+    </div>
+  )
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-4 md:gap-6" data-home>
+      <PrintHeader
+        title={ctx.project.name}
+        line={`Home · As of ${formatDateTime(new Date(nowMs))}`}
+      />
+      <div className="flex items-center gap-2" data-print="hide">
         <h1 className="min-w-0 flex-1 truncate text-display" title={ctx.project.name}>
           {ctx.project.name}
         </h1>
@@ -76,6 +111,8 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
             compact={{ label: "Invite" }}
           />
         ) : null}
+        <DownloadPdfButton className="hidden sm:inline-flex" />
+        <HomeMoreMenu />
       </div>
 
       <Suspense fallback={null}>
@@ -91,26 +128,27 @@ export default async function ProjectHome({ params }: PageProps<"/p/[id]">) {
         </Suspense>
       </CardBoundary>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Slot at={AT.stats} fallback={<StatsSkeleton />}>
-          <StatsRow {...card} />
-        </Slot>
-        <Slot at={AT.attention} fallback={<ListSkeleton className="h-full" />}>
-          <AttentionCard {...card} />
-        </Slot>
-        <Slot at={AT.ring} fallback={<RingSkeleton className="h-full" />}>
-          <RingCard {...card} />
-        </Slot>
-        <Slot at={AT.chart} fallback={<ChartSkeleton className="h-full" />}>
-          <WeeklyCard {...card} />
-        </Slot>
-        <Slot at={AT.coming} fallback={<ListSkeleton className="h-full" />}>
-          <ComingUpCard {...card} />
-        </Slot>
-        <Slot at={AT.workload} fallback={<ListSkeleton className="h-full" rows={5} />}>
-          <WorkloadCard {...card} />
-        </Slot>
-      </div>
+      <CardBoundary>
+        <Suspense fallback={<ListSkeleton rows={2} />}>
+          <HealthCard {...card} className={undefined} />
+        </Suspense>
+      </CardBoundary>
+
+      {seeAll ? (
+        <HomeViews
+          userId={ctx.user.id}
+          cards={grid}
+          table={
+            <CardBoundary>
+              <Suspense fallback={<ListSkeleton rows={5} />}>
+                <MemberTableCard {...card} className={undefined} />
+              </Suspense>
+            </CardBoundary>
+          }
+        />
+      ) : (
+        grid
+      )}
 
       <Suspense fallback={null}>
         <RecentActivity entries={activity} nowMs={nowMs} />
@@ -159,7 +197,7 @@ async function RecentActivity({
   const activity = await entries
   const now = new Date(nowMs)
   return (
-    <details className="group rounded-xl border bg-card shadow-card">
+    <details className="group rounded-xl border bg-card shadow-card" data-print-open>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
         Recent activity

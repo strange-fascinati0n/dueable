@@ -312,7 +312,7 @@ export function healthParts(h: Health): string {
 
 /** Tasks with a due date finished in the last 30 days, and how many on time (Manila day). */
 export function onTimeWindow(
-  tasks: { status: TaskStatus; dueDate: string | null; completedAt: Date | null }[],
+  tasks: { status: TaskStatus; dueDate: string | null; completedAt?: Date | null }[],
   now: Date,
   days = HEALTH_WINDOW_DAYS,
 ): { finished: number; onTime: number } {

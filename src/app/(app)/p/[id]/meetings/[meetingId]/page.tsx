@@ -4,6 +4,7 @@ import { z } from "zod"
 import { GoogleMeetingActions } from "@/features/google-calendar/components/google-meeting-actions"
 import { googleFormOption, isConnected } from "@/features/google-calendar/queries"
 import { CantAttend } from "@/features/meetings/components/cant-attend"
+import { formatDateTime } from "@/lib/format"
 import { MeetingDetail } from "@/features/meetings/components/meeting-detail"
 import { MeetingForm } from "@/features/meetings/components/meeting-form"
 import {
@@ -99,6 +100,7 @@ export default async function MeetingPage({
   return (
     <MeetingDetail
       projectId={id}
+      printLine={`${ctx.project.name} · Meeting · As of ${formatDateTime(now)}`}
       m={m}
       phase={phase}
       now={now}

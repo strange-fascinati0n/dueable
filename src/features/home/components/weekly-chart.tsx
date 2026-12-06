@@ -162,6 +162,7 @@ function Bars({ series, doneLabel }: { series: ChartSeries; doneLabel: string })
                     cols.current[i] = el
                   }}
                   type="button"
+                  data-print-keep
                   tabIndex={i === focus ? 0 : -1}
                   aria-label={`Week of ${p.weekOf}: ${tip(p)}`}
                   onFocus={() => {
@@ -190,6 +191,7 @@ function Bars({ series, doneLabel }: { series: ChartSeries; doneLabel: string })
             {active !== null ? (
               <div
                 role="status"
+                data-print="hide"
                 className={cn(
                   "pointer-events-none absolute -top-2 z-10 w-max max-w-44 -translate-y-full rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md",
                   active === 0

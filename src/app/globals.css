@@ -197,7 +197,7 @@
   }
 }
 
-/* Print (Insights → Print / Save as PDF): page content only, light colours even in dark mode. */
+/* Print (Download PDF on Home, meetings, Reports and Insights): page content only, light colours even in dark mode. */
 @media print {
   .dark {
     --background: #ffffff;
@@ -226,7 +226,7 @@
   nav[aria-label="Project"],
   [data-print="hide"],
   [data-sonner-toaster],
-  button:not(thead button) {
+  button:not(thead button):not([data-print-keep]) {
     display: none !important;
   }
   [data-print="header"] {
@@ -258,6 +258,59 @@
   }
   details > summary {
     list-style: none;
+  }
+}
+
+/* Home → Download PDF: A4, cards in one column (charts included), Cards even when Table is on. */
+@page home {
+  size: A4 portrait;
+  margin: 12mm;
+}
+@media print {
+  [data-home] {
+    page: home;
+  }
+  [data-home] [data-home-view="cards"][hidden] {
+    display: block !important;
+  }
+  [data-home] [data-home-view="table"] {
+    display: none !important;
+  }
+  [data-home-grid] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+  [data-home] [data-slot="card"] {
+    break-inside: avoid;
+  }
+}
+
+/* Meeting → Download PDF: A4; editors give way to their print-only text. */
+@page meeting {
+  size: A4 portrait;
+  margin: 15mm;
+}
+@media print {
+  [data-meeting] {
+    page: meeting;
+  }
+  [data-meeting] .grid {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+  [data-meeting] section,
+  [data-meeting] details {
+    break-inside: avoid-page;
+  }
+  [data-meeting] [data-slot="collapsible-content"] {
+    display: block !important;
+  }
+  [data-meeting] textarea,
+  [data-meeting] select,
+  [data-meeting] input {
+    display: none !important;
   }
 }
 

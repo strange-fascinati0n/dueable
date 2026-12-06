@@ -11,7 +11,7 @@ import {
   ContributionCards,
   ContributionTable,
 } from "@/features/insights/components/contribution"
-import { PrintButton } from "@/features/insights/components/print"
+import { DownloadPdfButton } from "@/components/download-pdf"
 import { RangeSwitch } from "@/features/insights/components/range-switch"
 import { WorkloadChart } from "@/features/insights/components/workload-chart"
 import { projectInsights } from "@/features/insights/queries"
@@ -19,7 +19,7 @@ import { EMPTY_PROJECT, parseRange, RANGE_PRINT_LABEL } from "@/features/insight
 import { PeerSection } from "@/features/peer-review/components/peer-section"
 import { peerSection } from "@/features/peer-review/queries"
 import { defaultRoundTitle } from "@/features/peer-review/service"
-import { formatDate } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 import { can } from "@/server/permissions"
 import { requirePermission } from "@/server/project-access"
 
@@ -57,8 +57,8 @@ export default async function InsightsPage({
         <p className="text-title font-semibold">{ctx.project.name}</p>
         <p className="text-sm">
           {tab === "peer"
-            ? `Insights · Peer evaluation · Printed ${formatDate(now)}`
-            : `Insights · Contribution · ${RANGE_PRINT_LABEL[range]} · Printed ${formatDate(now)}`}
+            ? `Insights · Peer evaluation · As of ${formatDateTime(now)}`
+            : `Insights · Contribution · ${RANGE_PRINT_LABEL[range]} · As of ${formatDateTime(now)}`}
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export default async function InsightsPage({
         actions={
           <>
             {tab === "contribution" ? <RangeSwitch value={range} /> : null}
-            {tab === "contribution" || ctx.role !== "member" ? <PrintButton /> : null}
+            {tab === "contribution" || ctx.role !== "member" ? <DownloadPdfButton /> : null}
           </>
         }
       />

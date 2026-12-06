@@ -28,9 +28,13 @@ export function MeetingSection({
     >
       <div className="flex min-h-12 items-center gap-2 px-4">
         <h2 className="flex-1 text-title">
-          <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-2 text-left md:pointer-events-none">
+          <CollapsibleTrigger
+            data-print-keep
+            className="flex min-h-11 w-full items-center gap-2 text-left md:pointer-events-none"
+          >
             <span>{title}</span>
             <ChevronDown
+              data-print="hide"
               className={cn(
                 "size-4 text-muted-foreground transition-transform md:hidden",
                 open && "rotate-180",

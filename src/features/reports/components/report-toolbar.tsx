@@ -12,11 +12,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { PrintButton } from "@/features/insights/components/print"
+import { DownloadPdfButton } from "@/components/download-pdf"
 import { archiveReport, restoreReport } from "../actions"
 import { ARCHIVED, type ReportControls } from "../service"
 
-/** Print · Edit · ⋯ Archive (saved) or Print · Save as report (unsaved). */
+/** Download PDF · Edit · ⋯ Archive (saved) or Download PDF · Save as report (unsaved). */
 export function ReportToolbar({
   projectId,
   reportId,
@@ -33,7 +33,7 @@ export function ReportToolbar({
   const base = `/p/${projectId}/reports`
   return (
     <>
-      {controls.print ? <PrintButton /> : null}
+      {controls.print ? <DownloadPdfButton /> : null}
       {controls.edit && reportId ? (
         <Button asChild variant="outline">
           <Link href={`${base}/${reportId}?edit=1`}>

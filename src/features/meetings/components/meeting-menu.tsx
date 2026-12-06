@@ -4,6 +4,7 @@ import { Ban, CopyPlus, Ellipsis, Pencil, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { useAction } from "@/components/use-action"
+import { DownloadPdfButton, DownloadPdfMenuItem } from "@/components/download-pdf"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -51,6 +52,7 @@ export function MeetingMenu({
           </Link>
         </Button>
       ) : null}
+      <DownloadPdfButton className="hidden md:inline-flex" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" aria-label="More meeting actions" disabled={pending}>
@@ -65,6 +67,7 @@ export function MeetingMenu({
               </Link>
             </DropdownMenuItem>
           ) : null}
+          <DownloadPdfMenuItem className="md:hidden" />
           <DropdownMenuItem asChild>
             <Link href={`${base}/new?from=${meetingId}`}>
               <CopyPlus aria-hidden /> Duplicate

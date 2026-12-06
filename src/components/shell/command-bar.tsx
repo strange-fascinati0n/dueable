@@ -1,6 +1,8 @@
 "use client"
 
 import {
+  FileDown,
+  LayoutList,
   Bell,
   CalendarPlus,
   CircleDashed,
@@ -16,9 +18,10 @@ import {
   Sparkles,
   SunMoon,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useEffect, useState, useSyncExternalStore } from "react"
+import { downloadPdf, DOWNLOAD_PDF } from "@/components/download-pdf"
 import { RolePill } from "@/components/role-pill"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,6 +34,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { searchProject, type SearchResults } from "@/features/home/actions"
+import { hasPdf } from "@/lib/pdf-tip"
 import { cn } from "@/lib/utils"
 import { AREA_ICON } from "./area-icons"
 import { goToItems } from "./nav-model"
@@ -83,6 +87,8 @@ export function CommandBar() {
     askAssistant,
   } = useShell()
   const router = useRouter()
+  const pathname = usePathname()
+  const search = useSearchParams()
   const { resolvedTheme, setTheme } = useTheme()
   const [q, setQ] = useState("")
   const [results, setResults] = useState<SearchResults>({ tasks: [], deliverables: [] })
@@ -119,6 +125,8 @@ export function CommandBar() {
   const writable = project && !project.archived
   const query = q.trim()
   const shown = query ? results : { tasks: [], deliverables: [] }
+  const overview = projects.some((p) => p.role === "leader" || p.role === "adviser")
+  const pdf = hasPdf(pathname, search, role)
 
   return (
     <CommandDialog
@@ -159,6 +167,14 @@ export function CommandBar() {
                   <FolderOpen aria-hidden /> Your projects
                 </CommandItem>
               </>
+            ) : null}
+            {overview ? (
+              <CommandItem
+                keywords={["overview", "all projects", "health", "schools"]}
+                onSelect={() => go("/projects?view=overview")}
+              >
+                <LayoutList aria-hidden /> Your projects › Overview
+              </CommandItem>
             ) : null}
             <CommandItem
               onSelect={() => {
@@ -230,6 +246,19 @@ export function CommandBar() {
                 <LogIn aria-hidden /> Join with code
               </CommandItem>
             )}
+            {pdf ? (
+              <CommandItem
+                keywords={["print", "pdf", "save", "export"]}
+                onSelect={() => {
+                  setOpen(false)
+                  setQ("")
+                  // After the dialog closes, so it isn't on the page.
+                  window.setTimeout(downloadPdf, 200)
+                }}
+              >
+                <FileDown aria-hidden /> {DOWNLOAD_PDF}
+              </CommandItem>
+            ) : null}
             <CommandItem
               onSelect={() => {
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")

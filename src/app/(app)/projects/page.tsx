@@ -1,78 +1,103 @@
-import { CalendarClock } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { EmptyState } from "@/components/empty-state"
-import { ArchivedPill, RolePill } from "@/components/role-pill"
-import { Card } from "@/components/ui/card"
 import {
   JoinWithCodeButton,
   NewProjectButton,
 } from "@/features/projects/components/project-buttons"
+import { type ListItem, ProjectList } from "@/features/projects/components/project-list"
+import {
+  type OverviewItem,
+  ProjectsOverview,
+} from "@/features/projects/components/projects-overview"
 import { listMyProjects, type ProjectRow } from "@/features/projects/queries"
+import {
+  canSeeOverview,
+  doneWeeksLabel,
+  filesLine,
+  groupBySchool,
+  groupTotals,
+  overviewRows,
+  schoolLine,
+} from "@/features/projects/service"
+import { formatShortDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { can } from "@/server/permissions"
 import { requireUser } from "@/server/authz"
 
 export const metadata: Metadata = { title: "Your projects" }
 
-function dueLine(p: ProjectRow) {
-  return p.nextDue ? `Due ${p.nextDue}` : "Nothing due"
+type View = "list" | "overview"
+
+function toListItem(p: ProjectRow, now: Date): ListItem {
+  const member = p.role === "member"
+  const next = p.nextDue ? formatShortDate(p.nextDue, now) : null
+  return {
+    id: p.id,
+    name: p.name,
+    place: schoolLine(p.school, p.section),
+    role: p.role,
+    archived: p.archived,
+    status: p.status,
+    progress: p.progress,
+    overdue: p.overdue,
+    overdueText:
+      p.overdue === 0 ? "None overdue" : `${p.overdue} overdue${member ? " for you" : ""}`,
+    nextText: next ? (member ? `Your next: ${next}` : `Due ${next}`) : "No deadlines",
+    filesText: filesLine(p.storedBytes),
+    showReports: can(p.role, "report.view"),
+  }
 }
 
-function ProjectCardView({ p }: { p: ProjectRow }) {
-  return (
-    <Link href={`/p/${p.id}`} className="group rounded-xl focus-visible:outline-2">
-      <Card className="flex h-full flex-col gap-4 p-4 shadow-card transition-colors duration-150 group-hover:border-primary/40">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="min-w-0 truncate text-lead font-semibold" title={p.name}>
-            {p.name}
-          </h2>
-          <div className="flex shrink-0 gap-1">
-            {p.archived ? <ArchivedPill /> : null}
-            <RolePill role={p.role} />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          {p.progress === null ? (
-            <p className="text-sm text-muted-foreground">No tasks yet</p>
-          ) : (
-            <>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Progress</span>
-                <span className="tabular font-medium">{p.progress}%</span>
-              </div>
-              <div
-                className="h-2 overflow-hidden rounded-full bg-muted"
-                role="progressbar"
-                aria-valuenow={p.progress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Progress"
-              >
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: `${p.progress}%` }}
-                />
-              </div>
-            </>
-          )}
-        </div>
-        <div className="mt-auto flex items-center justify-between gap-3">
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <CalendarClock className="size-4" strokeWidth={1.5} aria-hidden />
-            {dueLine(p)}
-          </span>
-        </div>
-      </Card>
-    </Link>
-  )
+function toOverviewItem(p: ProjectRow, now: Date): OverviewItem {
+  return {
+    id: p.id,
+    name: p.name,
+    place: schoolLine(p.school, p.section),
+    status: p.status,
+    health: p.health,
+    progress: p.progress,
+    overdue: p.overdue,
+    high: p.high,
+    nextDue: p.nextDue,
+    nextLabel: p.nextDue ? formatShortDate(p.nextDue, now) : "—",
+    doneWeeks: p.doneWeeks,
+    doneLabel: doneWeeksLabel(p.doneWeeks),
+  }
 }
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const me = await requireUser()
   const sp = await searchParams
   const showArchived = sp.archived === "1"
-  const all = await listMyProjects(me.id)
+  const now = new Date()
+  const all = await listMyProjects(me.id, now)
+  const overviewAllowed = canSeeOverview(all)
+  const view: View = sp.view === "overview" && overviewAllowed ? "overview" : "list"
+  const shown = all.filter((p) => showArchived || !p.archived)
   const active = all.filter((p) => !p.archived)
-  const archived = all.filter((p) => p.archived)
+  const archivedCount = all.length - active.length
+
+  const href = (v: View, archived = showArchived) => {
+    const q = new URLSearchParams()
+    if (v === "overview") q.set("view", "overview")
+    if (archived) q.set("archived", "1")
+    const qs = q.toString()
+    return qs ? `/projects?${qs}` : "/projects"
+  }
+
+  // Overview: only led/advised projects ever leave the server (never Member rows).
+  const overview = view === "overview" ? overviewRows(shown) : []
+  const groups =
+    view === "overview"
+      ? (groupBySchool(overview)?.map((g) => ({
+          key: g.key,
+          label: g.label,
+          totals: groupTotals(g.rows),
+          items: g.rows.map((p) => toOverviewItem(p, now)),
+        })) ?? null)
+      : null
+  const listGroups = view === "list" ? groupBySchool(shown) : null
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,6 +111,29 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
         ) : null}
       </div>
 
+      {overviewAllowed ? (
+        <nav
+          aria-label="Projects view"
+          className="inline-flex self-start rounded-lg bg-muted p-1"
+          data-print="hide"
+        >
+          {(["list", "overview"] as const).map((v) => (
+            <Link
+              key={v}
+              href={href(v)}
+              scroll={false}
+              aria-current={view === v ? "page" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center justify-center rounded-md px-4 text-sm whitespace-nowrap pointer-coarse:h-10",
+                view === v ? "bg-card font-medium shadow-card" : "text-muted-foreground",
+              )}
+            >
+              {v === "list" ? "List" : "Overview"}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
       {active.length === 0 && !showArchived ? (
         <EmptyState title="Start your first project.">
           {me.isDemo ? null : (
@@ -95,31 +143,41 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
             </>
           )}
         </EmptyState>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {active.map((p) => (
-            <ProjectCardView key={p.id} p={p} />
+      ) : view === "overview" ? (
+        overview.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No projects to show.</p>
+        ) : (
+          <ProjectsOverview
+            groups={groups}
+            items={groups ? [] : overview.map((p) => toOverviewItem(p, now))}
+          />
+        )
+      ) : listGroups ? (
+        <div className="flex flex-col gap-6">
+          {listGroups.map((g) => (
+            <section key={g.key} className="flex flex-col gap-3" aria-label={g.label}>
+              <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span className="min-w-0 truncate text-lead font-semibold" title={g.label}>
+                  {g.label}
+                </span>
+                <span className="text-sm text-muted-foreground">{groupTotals(g.rows)}</span>
+              </h2>
+              <ProjectList items={g.rows.map((p) => toListItem(p, now))} />
+            </section>
           ))}
         </div>
+      ) : (
+        <ProjectList items={shown.map((p) => toListItem(p, now))} />
       )}
 
-      {archived.length > 0 ? (
-        <div className="flex flex-col gap-4">
-          <Link
-            href={showArchived ? "/projects" : "/projects?archived=1"}
-            className="self-start text-sm text-primary underline-offset-4 hover:underline"
-            scroll={false}
-          >
-            {showArchived ? "Hide archived" : "Show archived"}
-          </Link>
-          {showArchived ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {archived.map((p) => (
-                <ProjectCardView key={p.id} p={p} />
-              ))}
-            </div>
-          ) : null}
-        </div>
+      {archivedCount > 0 ? (
+        <Link
+          href={href(view, !showArchived)}
+          className="inline-flex min-h-11 items-center self-start text-sm text-primary underline-offset-4 hover:underline"
+          scroll={false}
+        >
+          {showArchived ? "Hide archived" : `Show archived (${archivedCount})`}
+        </Link>
       ) : null}
     </div>
   )
