@@ -66,7 +66,8 @@ function ProjectRowCard({ p }: { p: ListItem }) {
       </div>
 
       <div className="flex min-w-0 flex-col gap-1.5">
-        <ProgressLine progress={p.progress} />
+        {/* No tasks: the status line already says "No tasks yet". */}
+        {p.progress === null ? null : <ProgressLine progress={p.progress} />}
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             {p.overdue > 0 ? (

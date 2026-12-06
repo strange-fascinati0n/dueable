@@ -31,13 +31,12 @@ export const HEALTH_LOOK = {
   attention: { tone: "danger", icon: AlertTriangle, text: "text-danger", bar: "bg-danger" },
 } as const satisfies Record<HealthLevel, unknown>
 
-/** "72 · Fair" (or "—" with "Not enough data yet" as the title). */
+/** "72 · Fair" (or "No data yet" when the project has no tasks). */
 export function HealthPill({ health, className }: { health: Health | null; className?: string }) {
   if (!health) {
     return (
       <StatusPill tone="neutral" icon={Minus} title={NOT_ENOUGH_DATA} className={className}>
-        <span className="sr-only">{NOT_ENOUGH_DATA}</span>
-        <span aria-hidden>—</span>
+        No data yet
       </StatusPill>
     )
   }

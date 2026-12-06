@@ -49,6 +49,7 @@ export function FooterLink({ label, href }: { label: string; href: string }) {
   return (
     <Link
       href={href}
+      data-print="hide"
       className="-my-2 inline-flex min-h-11 items-center gap-0.5 self-start text-sm text-primary underline-offset-4 hover:underline"
     >
       {label}

@@ -59,6 +59,7 @@ function linkText(url: string): string {
 export function MeetingDetail({
   projectId,
   printLine,
+  printTitle,
   m,
   phase,
   now,
@@ -82,6 +83,7 @@ export function MeetingDetail({
   projectId: string
   /** Paper only: "Thesis Group 3 · Meeting · As of Dec 6, 2026, 3:42 PM". */
   printLine: string
+  printTitle: string
   m: DetailMeeting
   phase: MeetingPhase
   now: Date
@@ -159,7 +161,7 @@ export function MeetingDetail({
 
   return (
     <div className="flex flex-col gap-6" data-meeting>
-      <PrintHeader title={m.title} line={printLine} />
+      <PrintHeader title={printTitle} line={printLine} />
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h1

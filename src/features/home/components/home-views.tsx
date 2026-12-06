@@ -63,10 +63,11 @@ export function HomeViews({
           </button>
         ))}
       </div>
-      <div data-home-view="cards" hidden={view !== "cards"}>
+      {/* A class, not the hidden attribute: print CSS must be able to bring the cards back. */}
+      <div data-home-view="cards" className={view === "cards" ? undefined : "hidden"}>
         {cards}
       </div>
-      <div data-home-view="table" hidden={view !== "table"}>
+      <div data-home-view="table" className={view === "table" ? undefined : "hidden"}>
         {table}
       </div>
     </div>

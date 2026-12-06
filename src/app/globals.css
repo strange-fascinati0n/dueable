@@ -270,7 +270,7 @@
   [data-home] {
     page: home;
   }
-  [data-home] [data-home-view="cards"][hidden] {
+  [data-home] [data-home-view="cards"] {
     display: block !important;
   }
   [data-home] [data-home-view="table"] {
@@ -298,7 +298,12 @@
   [data-meeting] .grid {
     display: flex !important;
     flex-direction: column;
+    align-items: stretch;
     gap: 12px;
+  }
+  [data-meeting] .grid > * {
+    width: 100% !important;
+    max-width: none !important;
   }
   [data-meeting] section,
   [data-meeting] details {

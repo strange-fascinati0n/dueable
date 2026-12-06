@@ -100,7 +100,8 @@ export default async function MeetingPage({
   return (
     <MeetingDetail
       projectId={id}
-      printLine={`${ctx.project.name} · Meeting · As of ${formatDateTime(now)}`}
+      printLine={`Meeting · As of ${formatDateTime(now)}`}
+      printTitle={ctx.project.name}
       m={m}
       phase={phase}
       now={now}
