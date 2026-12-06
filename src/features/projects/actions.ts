@@ -4,7 +4,7 @@ import { and, count, eq, gte, isNull, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { recordActivity } from "@/features/activity/record"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertFreshSignIn, assertNotDemo, requireActionUser } from "@/server/authz"
+import { assertFreshSignIn, assertNotDemo, assertWritable, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import {
   assistantMessage,
@@ -82,6 +82,7 @@ export async function createProject(input: {
   return runAction(async () => {
     const me = await requireActionUser()
     assertNotDemo(me, "project.create")
+    assertWritable()
     const data = parse(createProjectInput, input)
     const inviteCode = await uniqueInviteCode()
     const starter = TEMPLATES[data.template].tasks
@@ -125,6 +126,7 @@ export async function joinProject(input: {
   return runAction(async () => {
     const me = await requireActionUser()
     assertNotDemo(me, "project.join")
+    assertWritable()
     const { code: raw } = parse(joinInput, input)
     const since = new Date(Date.now() - JOIN_WINDOW_MS)
     const [{ n }] = await db

@@ -1,5 +1,7 @@
 "use server"
 
+import { env } from "@/env"
+import { isReadOnly } from "@/features/maintenance/service"
 import { and, eq, isNull, max, ne, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
@@ -63,7 +65,7 @@ export async function ensureRiskBrief(input: {
   return runAction(async () => {
     const { projectId } = projectInput.parse(input)
     const ctx = await requireProjectAction(projectId, "copilot.risks.view")
-    if (ctx.project.archivedAt) return { changed: false }
+    if (ctx.project.archivedAt || isReadOnly(env)) return { changed: false }
     const day = usageDays(new Date()).manila
     if (await loadBrief(projectId, day)) return { changed: false }
     return { changed: await generateBrief(ctx, false) }

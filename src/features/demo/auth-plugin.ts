@@ -8,14 +8,20 @@ import type { Db } from "@/server/db"
 import { ensureDemo } from "./reset"
 import { DEMO_CLOSED, DEMO_SESSION_MS } from "./service"
 
-export function demoPlugin(opts: { enabled: () => boolean; db: () => Db }) {
+export function demoPlugin(opts: {
+  enabled: () => boolean
+  readOnly: () => boolean
+  db: () => Db
+}) {
   return {
     id: "dueable-demo",
     endpoints: {
       demoSignIn: createAuthEndpoint("/demo/sign-in", { method: "POST" }, async (ctx) => {
         if (!opts.enabled()) throw new APIError("FORBIDDEN", { message: DEMO_CLOSED })
         const now = new Date()
-        const userId = await ensureDemo(opts.db(), now)
+        const userId = await ensureDemo(opts.db(), now, { readOnly: opts.readOnly() }).catch(() => {
+          throw new APIError("FORBIDDEN", { message: DEMO_CLOSED })
+        })
         // dontRememberMe: browser-session cookie, and Better Auth never refreshes/extends it.
         const session = await ctx.context.internalAdapter.createSession(userId, true, {
           expiresAt: new Date(now.getTime() + DEMO_SESSION_MS),

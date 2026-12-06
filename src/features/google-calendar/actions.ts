@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertNotDemo, requireActionUser } from "@/server/authz"
+import { assertNotDemo, assertWritable, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import { account, meeting } from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
@@ -45,6 +45,7 @@ export async function disconnectGoogleCalendar(): Promise<ActionResult> {
   return runAction(async () => {
     const me = await requireActionUser()
     assertNotDemo(me, "google.connect")
+    assertWritable()
     const acc = await googleAccount(me.id)
     if (!acc) return
     await revokeGoogle(me.id)

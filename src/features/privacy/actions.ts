@@ -1,7 +1,7 @@
 "use server"
 
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertNotDemo, requireActionUser } from "@/server/authz"
+import { assertNotDemo, assertWritable, requireActionUser } from "@/server/authz"
 import { getPrefs, savePrefs } from "./queries"
 import { applySetting, type Prefs, settingInput, settingToast } from "./service"
 
@@ -12,6 +12,7 @@ export async function savePrivacySetting(
   return runAction(async () => {
     const me = await requireActionUser()
     assertNotDemo(me, "account.privacy")
+    assertWritable()
     const parsed = settingInput.safeParse(input)
     if (!parsed.success) throw new ActionError("That setting couldn't be saved.")
     const prefs = applySetting(await getPrefs(me.id), parsed.data)

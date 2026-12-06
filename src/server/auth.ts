@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth"
+import { isReadOnly } from "@/features/maintenance/service"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { admin } from "better-auth/plugins/admin"
@@ -163,7 +164,7 @@ export const auth = betterAuth({
       bannedUserMessage: BANNED_MESSAGE,
     }),
     oAuthProxy({ productionURL: prodURL, currentURL: baseURL }),
-    demoPlugin({ enabled: () => env.DEMO_ENABLED, db: () => db }),
+    demoPlugin({ enabled: () => env.DEMO_ENABLED, readOnly: () => isReadOnly(env), db: () => db }),
     nextCookies(),
   ],
 })

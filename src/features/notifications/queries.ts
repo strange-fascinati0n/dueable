@@ -12,6 +12,8 @@ import {
   ne,
   sql,
 } from "drizzle-orm"
+import { env } from "@/env"
+import { isReadOnly } from "@/features/maintenance/service"
 import { alias } from "drizzle-orm/pg-core"
 import { dismissedKeys, loadRiskInputsLite } from "@/features/copilot/queries"
 import { computeRisks } from "@/features/copilot/risk"
@@ -142,6 +144,7 @@ async function riskBells(userId: string, today: string): Promise<NewNotification
  * Never throws: a failed check just means no new reminders this time.
  */
 export async function ensureDueReminders(userId: string, now: Date = new Date()): Promise<void> {
+  if (isReadOnly(env)) return // Read-only mode: no new reminders until it's off.
   try {
     const today = manilaToday(now)
     const [last] = await db

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation"
 import { cache } from "react"
 import { z } from "zod"
 import { demoRefusal } from "@/features/demo/service"
+import { isReadOnly, readOnlyRefusal } from "@/features/maintenance/service"
 import { ARCHIVED_ERROR, NOT_A_MEMBER_ERROR } from "@/features/projects/service"
+import { env } from "@/env"
 import { ActionError } from "./action"
 import { requireActionUser, requireUser, type SessionUser } from "./authz"
 import { db } from "./db"
@@ -67,6 +69,9 @@ export async function requireProjectAction(
   // Shared demo: settings that touch other people (rename, archive, invites, remove, leave) are off.
   const demoOff = demoRefusal(user, action)
   if (demoOff) throw new ActionError(demoOff)
+  // Read-only mode (maintenance, restore): every write and Ask Dueable are paused.
+  const readOnly = readOnlyRefusal(isReadOnly(env), action)
+  if (readOnly) throw new ActionError(readOnly)
   if (WRITE_ACTIONS.has(action) && row.project.archivedAt && !opts.allowArchived) {
     throw new ActionError(ARCHIVED_ERROR)
   }

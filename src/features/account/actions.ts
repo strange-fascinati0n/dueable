@@ -7,7 +7,13 @@ import { recordActivity } from "@/features/activity/record"
 import { revokeGoogle } from "@/features/google-calendar/client"
 import { isConnected } from "@/features/google-calendar/queries"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertFreshSignIn, assertNotDemo, currentSession, requireActionUser } from "@/server/authz"
+import {
+  assertFreshSignIn,
+  assertNotDemo,
+  assertWritable,
+  currentSession,
+  requireActionUser,
+} from "@/server/authz"
 import { db } from "@/server/db"
 import {
   account,
@@ -46,6 +52,7 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
   return runAction(async () => {
     const me = await requireActionUser({ allowUnconsented: true })
     assertNotDemo(me, "account.delete")
+    assertWritable()
     const parsed = deleteInput.safeParse(input)
     if (!parsed.success) throw new ActionError("Type DELETE to confirm.")
     await assertFreshSignIn(me)

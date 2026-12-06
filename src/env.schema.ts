@@ -18,6 +18,8 @@ export const serverShape = {
   DEV_PASSWORD_LOGIN: bool,
   /** Shows "Try the demo" and allows demo sign-in. Off unless "true"/"1". */
   DEMO_ENABLED: bool,
+  /** Read-only mode for maintenance or a restore: writes are refused, a banner shows. Off unless "1"/"true". */
+  READ_ONLY: bool,
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1).default("auto"),
   S3_BUCKET: z.string().min(1),

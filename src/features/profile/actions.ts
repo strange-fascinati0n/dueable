@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { isAvatarKey, validateAvatarUpload } from "@/lib/upload-rules"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
-import { assertNotDemo, requireActionUser } from "@/server/authz"
+import { assertNotDemo, assertWritable, requireActionUser } from "@/server/authz"
 import { db } from "@/server/db"
 import { user } from "@/server/db/schema"
 import { createAvatarUploadUrl, headObjectSize } from "@/server/storage"
@@ -22,6 +22,7 @@ const sourceInput = z.object({ source: z.enum(["google", "none"]) })
 async function profileUser() {
   const me = await requireActionUser()
   assertNotDemo(me, "profile")
+  assertWritable()
   return me
 }
 

@@ -1,5 +1,7 @@
 "use server"
 
+import { env } from "@/env"
+import { isReadOnly } from "@/features/maintenance/service"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 import type { NotificationKind } from "@/server/db/schema"
@@ -70,6 +72,7 @@ export async function markRead(input: { id: string }): Promise<ActionResult<numb
     const me = await requireActionUser()
     const r = markReadInput.safeParse(input)
     if (!r.success) throw new ActionError(GENERIC_ERROR)
+    if (isReadOnly(env)) return unreadCount(me.id) // Read-only: opening still works, nothing is saved.
     const rows = await db
       .update(notification)
       .set({ readAt: sql`coalesce(${notification.readAt}, now())` })
@@ -83,6 +86,7 @@ export async function markRead(input: { id: string }): Promise<ActionResult<numb
 export async function markAllRead(): Promise<ActionResult<number>> {
   return runAction(async () => {
     const me = await requireActionUser()
+    if (isReadOnly(env)) return unreadCount(me.id)
     await db
       .update(notification)
       .set({ readAt: new Date() })

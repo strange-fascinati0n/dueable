@@ -6,6 +6,7 @@ import { cache } from "react"
 import { env } from "@/env"
 import { isFreshSignIn, RECONFIRM_NEEDED } from "@/features/account/service"
 import { type DemoOp, demoRefusal, NOTICES, sessionState } from "@/features/demo/service"
+import { isReadOnly, READ_ONLY_ERROR } from "@/features/maintenance/service"
 import { manilaDay, manilaMidnight, manilaToday } from "@/lib/format"
 import { ActionError } from "./action"
 import { auth } from "./auth"
@@ -111,6 +112,11 @@ export async function requireActionUser(
 export function assertNotDemo(user: { isDemo?: boolean | null }, op: DemoOp) {
   const refusal = demoRefusal(user, op)
   if (refusal) throw new ActionError(refusal)
+}
+
+/** Refuse an app-wide write while Read-only mode is on (sign-in, sign-out and consent stay allowed). */
+export function assertWritable() {
+  if (isReadOnly(env)) throw new ActionError(READ_ONLY_ERROR)
 }
 
 /** Global admin pages: non-admins get a 404. */

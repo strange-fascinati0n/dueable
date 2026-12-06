@@ -130,7 +130,11 @@ async function uniqueInviteCode(tx: Tx) {
  * Make sure today's demo exists (once per Manila day). Returns the shared demo account's user id.
  * Concurrent first sign-ins serialize on an advisory lock and re-check the marker.
  */
-export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?: boolean } = {}) {
+export async function ensureDemo(
+  db: Db,
+  now: Date = new Date(),
+  opts: { force?: boolean; readOnly?: boolean } = {},
+) {
   const today = manilaToday(now)
   if (!opts.force) {
     const [current] = await db
@@ -139,6 +143,11 @@ export async function ensureDemo(db: Db, now: Date = new Date(), opts: { force?:
       .innerJoin(s.user, and(eq(s.user.email, DEMO_USERS[0].email), eq(s.user.isDemo, true)))
       .where(eq(s.project.isDemo, true))
     if (current && !needsReset(current.day, now)) return current.leader
+    // Read-only mode: sign in to yesterday's demo as it is (no rebuild); no demo yet → closed.
+    if (opts.readOnly) {
+      if (current) return current.leader
+      throw new Error("demo unavailable while read-only")
+    }
   }
 
   return db.transaction(async (tx) => {
