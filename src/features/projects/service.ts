@@ -305,9 +305,9 @@ export function healthText(h: Health | null): string {
   return h ? `Project health ${h.score} · ${h.label}` : `Project health: ${NOT_ENOUGH_DATA}`
 }
 
-/** "Progress 64% · On time 80% · Risks 60". */
+/** "Progress 64% · On time 80% · Risk score 60/100". */
 export function healthParts(h: Health): string {
-  return `Progress ${h.progress}% · On time ${h.onTime}% · Risks ${h.risk}`
+  return `Progress ${h.progress}% · On time ${h.onTime}% · Risk score ${h.risk}/100`
 }
 
 /** Tasks with a due date finished in the last 30 days, and how many on time (Manila day). */

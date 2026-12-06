@@ -75,7 +75,12 @@ function HealthBody({ health }: { health: Health }) {
         ? "Nothing finished in 30 days: uses progress"
         : "Last 30 days",
     },
-    { label: "Risks", value: health.risk, text: String(health.risk), note: "From early warnings" },
+    {
+      label: "Risk score",
+      value: health.risk,
+      text: `${health.risk}/100`,
+      note: "100 = no high or medium risks",
+    },
   ]
   return (
     <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8">

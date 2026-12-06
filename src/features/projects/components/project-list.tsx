@@ -41,7 +41,7 @@ export function ProjectList({ items }: { items: ListItem[] }) {
 function ProjectRowCard({ p }: { p: ListItem }) {
   const base = `/p/${p.id}`
   return (
-    <Card className="grid min-w-0 gap-3 p-4 shadow-card md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-center md:gap-5">
+    <Card className="grid min-w-0 gap-3 p-4 shadow-card md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.3fr)_15rem] md:items-center md:gap-5">
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="min-w-0 truncate text-lead font-semibold" title={p.name}>
           <Link href={base} className="underline-offset-4 hover:underline">
