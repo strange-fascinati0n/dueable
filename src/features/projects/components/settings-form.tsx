@@ -18,6 +18,7 @@ import {
 } from "@/features/account/components/confirm-its-you"
 import { reconfirmText } from "@/features/account/service"
 import { archiveProject, updateProject } from "../actions"
+import { ExportCard } from "./export-card"
 
 export function SettingsForm({
   projectId,
@@ -91,6 +92,8 @@ export function SettingsForm({
           {demo ? <p className="text-xs text-muted-foreground">{DEMO_HELPER}</p> : null}
         </form>
       </Card>
+
+      <ExportCard projectId={projectId} demo={demo} />
 
       {!archived ? (
         <Card className="flex flex-col gap-3 border-danger/40 p-4 shadow-card">

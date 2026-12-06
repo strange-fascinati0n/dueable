@@ -331,6 +331,7 @@ export function AssistantChat({
           ) : null}
         </div>
         <p>{chat.isDemo ? TEXT.demoNote : TEXT.historyFooter}</p>
+        {loaded?.keptOut ? <p>{TEXT.keptOut}</p> : null}
       </div>
     </form>
   )

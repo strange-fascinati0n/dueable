@@ -116,6 +116,8 @@ export const TEXT = {
   off: "The assistant is off right now.",
   historyFooter: `Only you can see this chat. Kept for ${HISTORY_DAYS} days.`,
   demoNote: "Chats in the demo aren't saved.",
+  /** Shown to a person who keeps their tasks out of the AI (Account › Privacy). */
+  keptOut: "Your tasks are kept out of the AI.",
   historyError: "Couldn't load your earlier messages.",
   cleared: "History cleared.",
 } as const

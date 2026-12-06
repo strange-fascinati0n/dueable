@@ -1,4 +1,4 @@
-import { Archive, TriangleAlert, Users } from "lucide-react"
+import { Archive, ChevronRight, EyeOff, ShieldCheck, TriangleAlert, Users } from "lucide-react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
@@ -20,6 +20,8 @@ import { avatarUrl, displayName, profileView } from "@/features/profile/service"
 import { DEMO_HELPER } from "@/features/demo/service"
 import { GoogleCalendarSection } from "@/features/google-calendar/components/google-calendar-section"
 import { isConnected, leadsActiveProject } from "@/features/google-calendar/queries"
+import { getPrefs } from "@/features/privacy/queries"
+import { PRIVACY_TEXT } from "@/features/privacy/service"
 import { currentSession, requireUser } from "@/server/authz"
 
 export const metadata: Metadata = { title: "Account" }
@@ -27,11 +29,12 @@ export const metadata: Metadata = { title: "Account" }
 export default async function AccountPage() {
   const me = await requireUser()
   const current = await currentSession()
-  const [blocks, connected, leads, sessions] = await Promise.all([
+  const [blocks, connected, leads, sessions, prefs] = await Promise.all([
     me.isDemo ? [] : getSoleLeaderBlocks(me.id),
     me.isDemo ? false : isConnected(me.id),
     leadsActiveProject(me.id),
     me.isDemo || !current ? [] : listMySessions(me.id, current.id),
+    getPrefs(me.id),
   ])
   const devices = sessions.map((s) => {
     const d = parseDevice(s.userAgent)
@@ -60,6 +63,11 @@ export default async function AccountPage() {
           isDemo={Boolean(me.isDemo)}
           view={profileView(me)}
         />
+        {prefs.hidePhoto ? (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <EyeOff className="size-3.5" aria-hidden /> {PRIVACY_TEXT.hiddenFromOthers}
+          </p>
+        ) : null}
       </Card>
 
       {leads || connected ? (
@@ -78,6 +86,20 @@ export default async function AccountPage() {
             <p className="text-xs text-muted-foreground">{DEVICES_FOOTER}</p>
           </>
         )}
+      </Card>
+
+      <Card className="p-0 shadow-card">
+        <Link
+          href="/account/privacy"
+          className="flex min-h-11 items-center gap-3 rounded-[inherit] p-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-lead font-semibold">{PRIVACY_TEXT.title}</span>
+            <span className="text-sm text-muted-foreground">{PRIVACY_TEXT.cardLine}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
       </Card>
 
       <Card className="flex flex-col gap-3 p-4 shadow-card">

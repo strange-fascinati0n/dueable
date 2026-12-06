@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies"
 import { NextResponse, type NextRequest } from "next/server"
 
 // Optimistic redirects only (cookie presence). Real checks happen in requireUser()/authz.
-const PUBLIC = ["/sign-in", "/privacy"]
+const PUBLIC = ["/sign-in", "/privacy", "/security"]
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl

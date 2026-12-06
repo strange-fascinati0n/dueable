@@ -127,6 +127,12 @@ async function main() {
   }
 
   await seedFeatures(db, ids)
+  // Ben (Member, has an uploaded photo): photo hidden, tasks kept out of the AI, chat mentions muted.
+  const ben = { hidePhoto: true, aiOptOut: true, mutedKinds: ["chat_mentions"] }
+  await db
+    .insert(schema.userPreference)
+    .values({ userId: ids.MEMBER2, ...ben })
+    .onConflictDoUpdate({ target: schema.userPreference.userId, set: ben })
   writeSeedEnv(env)
   console.log(`✔ Seeded ${SEED_USERS.length} users. Logins are in .env.local (SEED_*).`)
   process.exit(0)

@@ -59,6 +59,9 @@ async function wipe(db: Db, userIds: string[]) {
     await db.delete(s.riskBrief).where(inArray(s.riskBrief.projectId, pids))
     await db.delete(s.riskDismissal).where(inArray(s.riskDismissal.projectId, pids))
     await db.delete(s.copilotUsage).where(inArray(s.copilotUsage.projectId, pids))
+    // Ask Dueable history and download records also point at the project.
+    await db.delete(s.assistantMessage).where(inArray(s.assistantMessage.projectId, pids))
+    await db.delete(s.exportLog).where(inArray(s.exportLog.projectId, pids))
     await db.update(s.task).set({ sourceMeetingId: null }).where(inArray(s.task.projectId, pids))
     const meetings = await db
       .select({ id: s.meeting.id })
@@ -137,6 +140,8 @@ async function wipe(db: Db, userIds: string[]) {
   }
   await db.delete(s.projectMember).where(or(inArray(s.projectMember.userId, userIds)))
   await db.delete(s.joinAttempt).where(inArray(s.joinAttempt.userId, userIds))
+  await db.delete(s.exportLog).where(inArray(s.exportLog.userId, userIds))
+  await db.delete(s.userPreference).where(inArray(s.userPreference.userId, userIds))
 }
 
 export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {

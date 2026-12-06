@@ -99,9 +99,68 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lead">Where it is stored</h2>
         <p>
-          On Vercel (the website), Neon (the database) and Cloudflare R2 (submitted files), in the
-          Singapore region. Files are kept private; download links work for 5 minutes only.
+          On Vercel (the website) and Neon (the database) in Singapore, and Cloudflare R2 (submitted
+          files) in the Asia-Pacific region. Files are kept private; download links work for 5
+          minutes only.
         </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lead">How we protect your data</h2>
+        <p>
+          Sign-in is only through Google, every page and action checks your role on our server,
+          files open through links that expire after 5 minutes, and our logs keep ID numbers only.
+          The full list, including what we don&apos;t have yet (such as backups), is on{" "}
+          <Link className="text-primary underline-offset-4 hover:underline" href="/security">
+            How we protect your data
+          </Link>
+          .
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lead">Your privacy settings</h2>
+        <p>Under Account › Privacy and your data you can:</p>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          <li>
+            Hide your photo: everyone else sees your initials instead of your uploaded or Google
+            photo.
+          </li>
+          <li>
+            Keep your tasks out of the AI: tasks assigned to you, your name and your progress
+            numbers are left out of everything Dueable sends to the AI, for everyone in your
+            projects (you too). Basic warnings worked out by the app still show your tasks. Text
+            people write themselves (meeting notes pasted for minutes, recorded decisions and
+            minutes, earlier Ask Dueable messages) may still mention you, and project-wide totals
+            still count your work without your name.
+          </li>
+          <li>
+            Turn off kinds of bell notifications (deadlines, assignments, reviews, meetings, chat
+            mentions, early warnings). New sign-in alerts can&apos;t be turned off.
+          </li>
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lead">Downloads and exports</h2>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          <li>
+            Download my data: a ZIP file with your profile and what you made or were given (your
+            projects and roles, tasks, comments, submissions and their reviews, meetings, chat
+            messages you sent, peer ratings you gave, your Ask Dueable history) and your own
+            uploaded files and photo. It never includes other people&apos;s emails, files or
+            ratings.
+          </li>
+          <li>
+            A project&apos;s Leaders can export it as spreadsheets, with or without the uploaded
+            files. The export includes members&apos; names and emails, tasks, comments,
+            deliverables, submissions and reviews, meetings and attendance, decisions, reports and
+            the group chat (removed messages left out). It never includes peer ratings, Ask Dueable
+            history or reasons for missing a meeting. Each export shows in the project&apos;s
+            Activity log.
+          </li>
+          <li>The ZIP file is made in your own browser. Each person can download up to 5 a day.</li>
+        </ul>
       </section>
 
       <section className="flex flex-col gap-2">
@@ -147,12 +206,13 @@ export default function PrivacyPage() {
           decisions recorded in meetings and the minutes of the two latest meetings, with links and
           email addresses removed) to Cloudflare Workers AI, only to write the answer. We never send
           email addresses, files or file names, comments, chat messages, reviews, peer ratings,
-          meeting places or links, or reasons for missing a meeting. Cloudflare doesn&apos;t keep
-          the question or answer after replying and doesn&apos;t use them to train AI. Dueable keeps
-          your questions and answers for 90 days so you can come back to them; only you can see
-          them, and &ldquo;Clear my history&rdquo; deletes them at any time. They are also deleted
-          when you leave or are removed from the project, or delete your account. The shared demo
-          saves nothing. Answers can be wrong, so check before acting.
+          meeting places or links, or reasons for missing a meeting. If someone turned on
+          &ldquo;Keep my tasks out of the AI&rdquo;, their tasks, name and numbers are left out.
+          Cloudflare doesn&apos;t keep the question or answer after replying and doesn&apos;t use
+          them to train AI. Dueable keeps your questions and answers for 90 days so you can come
+          back to them; only you can see them, and &ldquo;Clear my history&rdquo; deletes them at
+          any time. They are also deleted when you leave or are removed from the project, or delete
+          your account. The shared demo saves nothing. Answers can be wrong, so check before acting.
         </p>
       </section>
 

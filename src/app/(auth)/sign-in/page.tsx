@@ -47,12 +47,20 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
               <DemoSignInButton />
             </>
           ) : null}
-          <Link
-            href="/privacy"
-            className="self-center text-xs text-muted-foreground underline-offset-4 hover:underline"
-          >
-            Privacy Notice
-          </Link>
+          <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+            >
+              Privacy Notice
+            </Link>
+            <Link
+              href="/security"
+              className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+            >
+              Security
+            </Link>
+          </div>
         </CardContent>
       </Card>
 
