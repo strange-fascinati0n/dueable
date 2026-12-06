@@ -12,6 +12,8 @@ const pool =
     connectionString: env.DATABASE_URL,
     max: 5,
     idleTimeoutMillis: 10_000,
+    // pg waits forever by default; a suspended or unreachable Neon should fail fast ("can't reach" screen).
+    connectionTimeoutMillis: 8_000,
   })
 
 if (process.env.NODE_ENV !== "production") globalForDb.pgPool = pool

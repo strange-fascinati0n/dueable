@@ -1,4 +1,6 @@
 import { unstable_rethrow } from "next/navigation"
+import { DB_DOWN_ERROR } from "@/features/maintenance/service"
+import { dbErrorCode, isDbUnavailable } from "./db-errors"
 
 /** A friendly, user-facing error from a server action. */
 export class ActionError extends Error {
@@ -36,6 +38,10 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
         redirectTo: e.redirectTo,
         ...(e.code ? { code: e.code } : {}),
       }
+    }
+    if (isDbUnavailable(e)) {
+      console.error("[db] unreachable", dbErrorCode(e))
+      return { ok: false, error: DB_DOWN_ERROR }
     }
     const code = (e as { code?: string })?.code
     console.error("[action] failed", e instanceof Error ? e.name : "unknown", code ?? "")
