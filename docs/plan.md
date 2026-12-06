@@ -375,3 +375,9 @@ Submission review, desktop:
   sections; sign-in Security link) · 2026-12-06 · migration 0018 (additive: `user_preference`, `export_log`) ·
   to-dos: none by hand; on production check the toggles (photo from a second account), Download my data on
   iPhone Safari, Android Chrome and desktop, both export choices + Activity log, /security signed out.
+- The big picture (Your projects List + Overview with status, health, school grouping, files used; Home
+  Project health card and Cards/Table switch for Leaders/Advisers; school and section in the wizard and
+  Settings; Settings storage line; Download PDF on Home, meetings, reports, Insights and peer results, with
+  save tip; command bar Overview and Download PDF) · 2026-12-06 · migration 0019 (additive: `project.school`,
+  `project.section`) · to-dos: set school/section on real projects in Team › Settings; on production check
+  /projects List and Overview as Adviser, Home health + Table, Download PDF on iPhone and desktop.
