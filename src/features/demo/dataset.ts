@@ -52,6 +52,8 @@ export type DemoDataset = {
   project: {
     name: string
     description: string
+    school: string
+    section: string
     template: "thesis"
     inviteEnabled: false
     nextTaskNumber: number
@@ -740,6 +742,8 @@ export function buildDemoDataset(input: {
     project: {
       name: DEMO_PROJECT_NAME,
       description: "Shared demo: a Grade 12 research group. Anyone can try it; it resets daily.",
+      school: "San Roque National High School",
+      section: "12-STEM A",
       template: "thesis",
       inviteEnabled: false,
       nextTaskNumber: tasks.length + 1,

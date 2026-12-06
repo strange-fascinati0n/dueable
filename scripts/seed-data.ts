@@ -157,6 +157,8 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       {
         name: "Thesis Group 3",
         description: "Grade 12 STEM research project.",
+        school: "San Roque National High School",
+        section: "12-STEM A",
         template: "thesis",
         inviteCode: "K7P4QX2M",
         createdById: ids.ADMIN,
@@ -172,6 +174,8 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       },
       {
         name: "Grant Proposal 2027",
+        school: "PUP Manila",
+        section: "BSIT 3-1",
         template: "blank",
         inviteCode: "GR4NT227",
         createdById: ids.ADMIN,
@@ -179,6 +183,7 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
       },
       {
         name: "Science Fair 2025",
+        school: "san roque  national high school",
         template: "blank",
         inviteCode: "SC1FA1R5",
         createdById: ids.ADMIN,
@@ -203,6 +208,9 @@ export async function seedFeatures(db: Db, ids: SeedIds): Promise<void> {
     { projectId: cleanup.id, userId: ids.STAFF, role: "leader", joinedAt: daysAgo(20) },
     { projectId: cleanup.id, userId: ids.ADMIN, role: "member", joinedAt: daysAgo(19) },
     { projectId: grant.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(2) },
+    // Prof. Cruz advises at two schools plus a project with no school set (Your projects › Overview).
+    { projectId: grant.id, userId: ids.ADVISER, role: "adviser", joinedAt: daysAgo(1) },
+    { projectId: cleanup.id, userId: ids.ADVISER, role: "adviser", joinedAt: daysAgo(18) },
     { projectId: archived.id, userId: ids.ADMIN, role: "leader", joinedAt: daysAgo(300) },
     { projectId: archived.id, userId: ids.STAFF, role: "member", joinedAt: daysAgo(300) },
   ])
