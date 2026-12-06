@@ -4,6 +4,8 @@ import { env } from "@/env"
 import { homeTasks } from "@/features/home/queries"
 import { listMeetings } from "@/features/meetings/queries"
 import { listDeliverables } from "@/features/submissions/queries"
+import { excludeFromContext } from "@/features/copilot/ai-filter"
+import { getPrefs, optedOutIn } from "@/features/privacy/queries"
 import { listPhases } from "@/features/timeline/queries"
 import { type ActionResult, ActionError, runAction } from "@/server/action"
 import { getSession } from "@/server/authz"
@@ -49,6 +51,8 @@ export type AssistantStatus = {
   isDemo: boolean
   blocked: Blocked | null
   empty: boolean
+  /** The viewer keeps their tasks out of the AI (Account › Privacy). */
+  keptOut: boolean
 }
 
 export type AskResult =
@@ -82,12 +86,13 @@ export async function getAssistantStatus(input: {
     const { ctx, isDemo, who } = await begin(projectId)
     const now = new Date()
     const viewer = { id: ctx.user.id, role: ctx.role }
-    const [counts, tasks, deliverables, meetings, phases] = await Promise.all([
+    const [counts, tasks, deliverables, meetings, phases, prefs] = await Promise.all([
       loadCounts(who, usageDays(now)),
       homeTasks(projectId),
       listDeliverables(projectId, viewer),
       listMeetings(projectId, ctx.user.id),
       listPhases(projectId),
+      getPrefs(ctx.user.id),
     ])
     return {
       limit: dailyLimit(isDemo),
@@ -95,6 +100,7 @@ export async function getAssistantStatus(input: {
       isDemo,
       blocked: limitState({ isDemo, ...counts }),
       empty: isEmptyForAssistant({ tasks, deliverables, meetings, phases }),
+      keptOut: prefs.aiOptOut,
     }
   })
 }
@@ -121,11 +127,13 @@ export async function askAssistant(input: {
     if (blocked) return { kind: "blocked", blocked, remaining: remaining(isDemo, counts.used) }
 
     // Earlier turns come from this person's saved history, never from the browser (demo: none).
+    // People who keep their tasks out of the AI are filtered out before the prompt is built.
+    const optedOut = await optedOutIn(projectId)
     const [data, saved] = await Promise.all([
-      loadAssistantData(ctx, now),
+      loadAssistantData(ctx, now, optedOut),
       isDemo ? Promise.resolve([]) : lastTurns(ctx.user.id, projectId),
     ])
-    const { text, refs } = buildContext({ ...data, now })
+    const { text, refs } = buildContext({ ...excludeFromContext(data, optedOut), now })
     let result
     try {
       result = await runModel(

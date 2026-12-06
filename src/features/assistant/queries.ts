@@ -6,6 +6,7 @@ import { projectInsights, projectPeople } from "@/features/insights/queries"
 import { listMeetings } from "@/features/meetings/queries"
 import { listPhases } from "@/features/timeline/queries"
 import { loadBrief } from "@/features/copilot/queries"
+import { aiSafeBriefTexts } from "@/features/copilot/ai-filter"
 import { manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import {
@@ -285,6 +286,7 @@ export async function markAppFull(day: string) {
 export async function loadAssistantData(
   ctx: ProjectContext,
   now: Date,
+  optedOut: ReadonlySet<string> = new Set(),
 ): Promise<Omit<ContextInput, "now">> {
   const projectId = ctx.project.id
   const viewer = { id: ctx.user.id, role: ctx.role }
@@ -341,6 +343,7 @@ export async function loadAssistantData(
       deliverableId: r.deliverableId,
       deliverableTitle: r.deliverableTitle,
       submitterName: r.submitterName,
+      submitterId: r.submitterId,
     })),
     meetings: meetings.map((m) => ({
       id: m.id,
@@ -357,7 +360,7 @@ export async function loadAssistantData(
       role: r.role,
       c: r.c,
     })),
-    risks: brief?.data?.sentences.map((x) => x.text) ?? [],
+    risks: aiSafeBriefTexts(brief?.data, optedOut),
     decisions,
     minutes,
   }

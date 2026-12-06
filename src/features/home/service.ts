@@ -23,6 +23,8 @@ export type ReviewItem = {
   deliverableId: string
   deliverableTitle: string
   submitterName: string
+  /** Used only by the Ask Dueable opt-out filter. */
+  submitterId?: string
   submittedAt: Date
 }
 

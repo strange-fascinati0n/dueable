@@ -286,7 +286,7 @@ export async function reportExtras(
   const base = and(eq(task.projectId, projectId), isNull(task.archivedAt))
   const [done, next] = await Promise.all([
     db
-      .select({ title: task.title })
+      .select({ title: task.title, assigneeId: task.assigneeId })
       .from(task)
       .where(
         and(
@@ -299,7 +299,7 @@ export async function reportExtras(
       .orderBy(asc(task.completedAt))
       .limit(MAX_DONE_TITLES),
     db
-      .select({ title: task.title, dueDate: task.dueDate })
+      .select({ title: task.title, dueDate: task.dueDate, assigneeId: task.assigneeId })
       .from(task)
       .where(and(base, ne(task.status, "done"), gte(task.dueDate, today)))
       .orderBy(asc(task.dueDate), asc(task.number))
@@ -307,6 +307,11 @@ export async function reportExtras(
   ])
   return {
     doneTitles: done.map((d) => d.title),
-    next: next.map((n) => ({ title: n.title, dueDate: n.dueDate as string })),
+    doneAssigneeIds: done.map((d) => d.assigneeId),
+    next: next.map((n) => ({
+      title: n.title,
+      dueDate: n.dueDate as string,
+      assigneeId: n.assigneeId,
+    })),
   }
 }

@@ -95,6 +95,7 @@ export type ActivityType =
   | "invite_reset"
   | "invite_turned_on"
   | "invite_turned_off"
+  | "project_exported"
 
 export const activity = pgTable(
   "activity",

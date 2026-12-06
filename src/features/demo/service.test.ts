@@ -23,6 +23,8 @@ describe("demo guard", () => {
       "account.delete",
       "admin",
       "google.connect",
+      "account.export",
+      "account.privacy",
       ...DEMO_BLOCKED_ACTIONS,
     ] as const
     for (const op of ops) {
@@ -54,6 +56,7 @@ describe("demo guard", () => {
       "project.leave",
       "member.invite",
       "member.remove",
+      "project.export",
     ])
   })
 })

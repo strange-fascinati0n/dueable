@@ -13,6 +13,7 @@ import {
 } from "@/features/meetings/schema"
 import { MAX_MINUTES, meetingPhase } from "@/features/meetings/service"
 import { displayName } from "@/features/profile/service"
+import { optedOutIn } from "@/features/privacy/queries"
 import { rangeInput } from "@/features/reports/schema"
 import { generatedRange, generatedTitle } from "@/features/reports/service"
 import { afterTaskCreated, assertAssignable, insertTask } from "@/features/tasks/create"
@@ -28,6 +29,7 @@ import {
   user,
 } from "@/server/db/schema"
 import { requireProjectAction } from "@/server/project-access"
+import { aiSafePeople } from "./ai-filter"
 import { refreshesLeft } from "./budget"
 import { generateBrief } from "./brief"
 import {
@@ -181,7 +183,13 @@ export async function generateMinutes(input: {
     try {
       const result = await runModel(
         aiConfig(),
-        extractMessages(notes, people, days.manila, manilaDay(m.startsAt)),
+        // Opted-out people's names aren't listed; matching owners below still uses everyone.
+        extractMessages(
+          notes,
+          aiSafePeople(people, await optedOutIn(projectId)),
+          days.manila,
+          manilaDay(m.startsAt),
+        ),
         fetch,
         { schema: EXTRACT_SCHEMA, maxTokens: 1_800, mock: mockExtractReply },
       )

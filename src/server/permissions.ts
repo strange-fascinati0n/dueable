@@ -41,6 +41,8 @@ export const ACTIONS = [
   "activity.viewReviews",
   /** Team › Activity log: role changes, removals, archiving, invite changes (Leaders only). */
   "project.activityLog",
+  /** Team › Settings › Export project: CSVs (and uploads) zipped in the browser (Leaders only). */
+  "project.export",
   // insights & peer evaluation
   "insights.viewAll",
   "peerReview.manage",
@@ -146,6 +148,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set(
       a !== "submission.viewAll" &&
       a !== "activity.viewReviews" &&
       a !== "project.activityLog" &&
+      a !== "project.export" &&
       a !== "insights.viewAll" &&
       a !== "peerReview.viewResults" &&
       a !== "assistant.ask",

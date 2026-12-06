@@ -35,6 +35,7 @@ export async function reviewQueue(projectId: string): Promise<ReviewItem[]> {
       deliverableId: deliverable.id,
       deliverableTitle: deliverable.title,
       submitterName: personName(user),
+      submitterId: submission.submitterId,
       submittedAtMs:
         sql<number>`(select (extract(epoch from max(sv.submitted_at)) * 1000)::bigint from submission_version sv where sv.submission_id = "submission"."id")`.mapWith(
           Number,

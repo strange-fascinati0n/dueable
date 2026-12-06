@@ -211,7 +211,13 @@ export type CtxDeliverable = {
   assignedToMe: boolean
   myStatus: PersonStatus | null
 }
-export type CtxReview = { deliverableId: string; deliverableTitle: string; submitterName: string }
+export type CtxReview = {
+  deliverableId: string
+  deliverableTitle: string
+  submitterName: string
+  /** For the AI opt-out filter only (never written to the context). */
+  submitterId?: string
+}
 export type CtxMeeting = {
   id: string
   title: string
@@ -358,7 +364,8 @@ export function buildContext(input: ContextInput): BuiltContext {
   const lines: string[] = []
 
   lines.push(`Today: ${day(today, today).replace(" (today)", "")} (Asia/Manila)`)
-  lines.push(`You: ${clean(me.name, 40)} (${ROLE[role]})`)
+  // An empty name = the viewer keeps their name out of the AI (Account › Privacy).
+  lines.push(`You: ${me.name ? `${clean(me.name, 40)} ` : ""}(${ROLE[role]})`)
   lines.push(`Project: ${clean(project.name)}${project.archived ? " (archived, read-only)" : ""}`)
 
   // Tasks (Members see the whole board in the app too; numbers per person stay out).

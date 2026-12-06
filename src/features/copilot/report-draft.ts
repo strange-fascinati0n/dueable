@@ -26,8 +26,10 @@ export const MAX_NEXT = 5
 export type ReportExtras = {
   /** Titles of tasks completed in the range. */
   doneTitles: string[]
+  /** Assignee of each done title (same order), for the AI opt-out filter. */
+  doneAssigneeIds?: (string | null)[]
   /** Open tasks due after today (soonest first). */
-  next: { title: string; dueDate: string }[]
+  next: { title: string; dueDate: string; assigneeId?: string | null }[]
 }
 
 export type ReportFacts = {

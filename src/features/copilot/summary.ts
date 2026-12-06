@@ -5,10 +5,12 @@ import { AllocationExhausted, runModel } from "@/features/assistant/client"
 import { markAppFull } from "@/features/assistant/queries"
 import { neuronsFor, usageDays } from "@/features/assistant/service"
 import { displayName } from "@/features/profile/service"
+import { optedOutIn } from "@/features/privacy/queries"
 import { loadReport } from "@/features/reports/queries"
 import { type DayRange, rangeBounds } from "@/features/reports/service"
 import type { ReportTemplate } from "@/server/db/schema"
 import type { ProjectContext } from "@/server/project-access"
+import { aiSafeReport } from "./ai-filter"
 import { aiConfig, blockFor, recordCopilotUse, reportExtras } from "./queries"
 import {
   buildReportFacts,
@@ -51,7 +53,9 @@ export async function draftSummary(
   })
   const { block } = await blockFor(ctx, "draft", days)
   if (block) return basic(true)
-  const text = factsText(facts)
+  // The AI gets facts without opted-out people's rows; the code-only summary keeps them.
+  const safe = aiSafeReport(data, extras, await optedOutIn(projectId))
+  const text = factsText(buildReportFacts(safe.data, safe.extras, now))
   try {
     const result = await runModel(aiConfig(), draftMessages(text), fetch, {
       schema: DRAFT_SCHEMA,

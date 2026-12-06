@@ -2,7 +2,9 @@
 import { AllocationExhausted, runModel } from "@/features/assistant/client"
 import { markAppFull } from "@/features/assistant/queries"
 import { neuronsFor, usageDays } from "@/features/assistant/service"
+import { optedOutIn } from "@/features/privacy/queries"
 import type { ProjectContext } from "@/server/project-access"
+import { aiSafeRisks, mergeSentences } from "./ai-filter"
 import {
   aiConfig,
   blockFor,
@@ -48,7 +50,13 @@ export async function generateBrief(ctx: ProjectContext, force: boolean): Promis
     await saveBrief(projectId, days.manila, { ...base, resting: block !== "off" }, false)
     return true
   }
-  const facts = riskFacts(risks.slice(0, TOP_RISKS), days.manila)
+  // Opted-out people's tasks aren't sent; their risks keep the code sentence.
+  const aiRisks = aiSafeRisks(risks.slice(0, TOP_RISKS), await optedOutIn(projectId))
+  if (!aiRisks.length) {
+    await saveBrief(projectId, days.manila, base, false)
+    return true
+  }
+  const facts = riskFacts(aiRisks, days.manila)
   try {
     const result = await runModel(aiConfig(), riskMessages(facts.text), fetch, {
       schema: RISK_SCHEMA,
@@ -56,7 +64,10 @@ export async function generateBrief(ctx: ProjectContext, force: boolean): Promis
       mock: mockRiskReply,
     })
     await recordCopilotUse(projectId, "risk", days, neuronsFor(result.usage))
-    const out = riskSentences(result.response, risks, now)
+    const out = mergeSentences(
+      base.sentences,
+      riskSentences(result.response, aiRisks, now).sentences,
+    )
     await saveBrief(projectId, days.manila, { risks, sentences: out.sentences }, out.usedAi)
   } catch (e) {
     if (e instanceof AllocationExhausted) await markAppFull(days.utc)
