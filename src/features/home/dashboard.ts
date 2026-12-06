@@ -13,6 +13,7 @@ import {
   manilaMidnight,
   manilaWeekRange,
 } from "@/lib/format"
+import { type SortDir, sortBy } from "@/lib/sort"
 import type { TaskStatus } from "@/server/db/schema"
 import type { AttentionItem, UpcomingGroup } from "./service"
 
@@ -431,4 +432,77 @@ export function comingUp(input: {
     }
   }
   return out
+}
+
+// --- Member table (Leaders/Advisers: Home › Table) ----------------------------------------
+
+export type TableKey = "name" | "open" | "dueWeek" | "overdue" | "doneWeek" | "onTime" | "high"
+
+export type MemberTableRow = {
+  userId: string
+  name: string
+  open: number
+  dueWeek: number
+  overdue: number
+  doneWeek: number
+  /** On-time % of tasks finished in the last 30 days; null = none finished ("—"). */
+  onTime: number | null
+  high: number
+}
+
+/**
+ * One row per active Leader/Member (never Advisers): open tasks, open due this Manila week,
+ * overdue, done this week, on time (30 days, from Insights) and High early warnings assigned.
+ */
+export function memberTable(input: {
+  people: { userId: string; name: string; role: "leader" | "member" | "adviser" }[]
+  tasks: DashTask[]
+  risks: { level: "high" | "medium"; assigneeId: string | null }[]
+  onTime: Map<string, { onTime: number; withDue: number }>
+  now: Date
+}): MemberTableRow[] {
+  const today = manilaDay(input.now)
+  const week = manilaWeekRange(input.now)
+  const tasks = input.tasks.filter((t) => !t.archivedAt)
+  return input.people
+    .filter((p) => p.role !== "adviser")
+    .map((p) => {
+      const mine = tasks.filter((t) => t.assigneeId === p.userId)
+      const open = mine.filter((t) => t.status !== "done")
+      const c = input.onTime.get(p.userId)
+      return {
+        userId: p.userId,
+        name: p.name,
+        open: open.length,
+        dueWeek: open.filter(
+          (t) => t.dueDate && t.dueDate >= week.startDay && t.dueDate <= week.endDay,
+        ).length,
+        overdue: open.filter((t) => isOverdue(t.dueDate, t.status, today)).length,
+        doneWeek: mine.filter(
+          (t) =>
+            t.status === "done" &&
+            t.completedAt &&
+            t.completedAt.getTime() >= week.start.getTime() &&
+            t.completedAt.getTime() <= input.now.getTime(),
+        ).length,
+        onTime: c && c.withDue ? Math.round((c.onTime / c.withDue) * 100) : null,
+        high: input.risks.filter((r) => r.level === "high" && r.assigneeId === p.userId).length,
+      }
+    })
+}
+
+/** Name A→Z by default; numbers sort high→low first; "—" (no on-time data) always last. */
+export function sortMemberTable(
+  rows: MemberTableRow[],
+  key: TableKey,
+  dir: SortDir,
+): MemberTableRow[] {
+  const byName = (a: MemberTableRow, b: MemberTableRow) =>
+    a.name.localeCompare(b.name, "en", { sensitivity: "base" })
+  return sortBy(rows, (r) => (key === "name" ? r.name : r[key]), dir, byName)
+}
+
+/** First click on a column: names A→Z, numbers biggest first. */
+export function defaultDir(key: TableKey): SortDir {
+  return key === "name" ? "asc" : "desc"
 }

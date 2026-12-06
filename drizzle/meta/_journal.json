@@ -134,6 +134,13 @@
       "when": 1796516366313,
       "tag": "0018_slim_fenris",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796520835268,
+      "tag": "0019_wise_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }

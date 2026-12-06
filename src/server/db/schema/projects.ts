@@ -31,6 +31,10 @@ export const project = pgTable(
     id: uuid().defaultRandom().primaryKey(),
     name: text().notNull(),
     description: text(),
+    /** Optional school, e.g. "PUP Manila" (trimmed, 1–80 chars). */
+    school: text(),
+    /** Optional section, e.g. "BSIT 3-1" (trimmed, 1–40 chars). */
+    section: text(),
     template: text().$type<ProjectTemplate>().notNull(),
     inviteCode: text().notNull(),
     inviteEnabled: boolean().default(true).notNull(),

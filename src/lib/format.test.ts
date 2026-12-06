@@ -73,4 +73,11 @@ describe("formatFileSize", () => {
     expect(formatFileSize(12)).toBe("12 B")
     expect(formatFileSize(1_258_291)).toBe("1.2 MB")
   })
+  it("covers 0 B, KB and GB (storage lines)", () => {
+    expect(formatFileSize(0)).toBe("0 B")
+    expect(formatFileSize(655_360)).toBe("640 KB")
+    expect(formatFileSize(125_829_120)).toBe("120 MB")
+    expect(formatFileSize(2.1 * 1024 ** 3)).toBe("2.1 GB")
+    expect(formatFileSize(8 * 1024 ** 3)).toBe("8 GB")
+  })
 })

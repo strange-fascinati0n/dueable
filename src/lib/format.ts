@@ -152,9 +152,10 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
   return formatDate(date)
 }
 
-/** "1.2 MB" / "640 KB" / "12 B". */
+/** "2.1 GB" / "8 GB" / "1.2 MB" / "640 KB" / "12 B". */
 export function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1).replace(/\.0$/, "")} GB`
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "")} MB`
 }

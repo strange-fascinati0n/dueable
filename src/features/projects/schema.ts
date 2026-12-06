@@ -1,5 +1,15 @@
 import { z } from "zod"
 
+/** Optional one-line text: trimmed, inner spaces collapsed, empty → null. */
+function optionalLine(max: number) {
+  return z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").replace(/\s+/g, " ").trim())
+    .pipe(z.string().max(max, `Use ${max} characters or fewer.`))
+    .transform((v) => (v ? v : null))
+}
+
 export const projectFields = z.object({
   name: z
     .string()
@@ -12,6 +22,8 @@ export const projectFields = z.object({
     .max(280, "Use 280 characters or fewer.")
     .optional()
     .transform((v) => (v ? v : null)),
+  school: optionalLine(80),
+  section: optionalLine(40),
 })
 
 export const createProjectInput = projectFields.extend({
