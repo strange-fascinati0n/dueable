@@ -101,7 +101,7 @@ describe("settings", () => {
       "Your tasks are kept out of the AI.",
     )
     expect(settingToast({ setting: "bell", group: "chat_mentions", on: false })).toBe(
-      "Chat mentions bells turned off.",
+      "Chat mentions notifications turned off.",
     )
   })
 })

@@ -39,7 +39,7 @@ export function ExportCard({ projectId, demo }: { projectId: string; demo: boole
             htmlFor={`export-${c}`}
             className="flex min-h-11 cursor-pointer items-center gap-3 font-normal"
           >
-            <RadioGroupItem id={`export-${c}`} value={c} />
+            <RadioGroupItem id={`export-${c}`} value={c} className="border-muted-foreground" />
             {EXPORT_CHOICE_LABELS[c]}
           </Label>
         ))}

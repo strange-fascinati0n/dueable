@@ -86,7 +86,7 @@ export function settingToast(input: SettingInput): string {
       ? "Your tasks are kept out of the AI."
       : "Your tasks can be used by the AI again."
   const label = BELL_GROUP_LABELS[input.group]
-  return input.on ? `${label} bells turned on.` : `${label} bells turned off.`
+  return input.on ? `${label} notifications turned on.` : `${label} notifications turned off.`
 }
 
 /** "Who sees what" rows; each matches a rule in code (see the comment beside it). */
