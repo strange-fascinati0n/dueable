@@ -1,0 +1,22 @@
+name: Drill once (temporary)
+
+# Temporary: a branch workflow can't be started by hand until it is on main, so this runs the first backup and
+# restore drill from the ops/backups branch. Removed in the next commit.
+on:
+  push:
+    branches: [ops/backups]
+    paths: [.github/workflows/drill-once.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    uses: ./.github/workflows/backup.yml
+    secrets: inherit
+  restore:
+    needs: backup
+    uses: ./.github/workflows/restore-drill.yml
+    secrets: inherit
+    with:
+      endpoint: ep-divine-thunder-a1hdeeba

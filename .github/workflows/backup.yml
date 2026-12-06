@@ -1,0 +1,64 @@
+name: Backup
+
+# Weekly encrypted dump of the production database to the private R2 bucket `dueable-backups`.
+# Sunday 02:00 Asia/Manila = Saturday 18:00 UTC. Objects are deleted by an R2 lifecycle rule after 28 days.
+# Uploaded files (R2 `dueable-files`) are NOT copied. See docs/ops.md → "Backups and restore".
+on:
+  schedule:
+    - cron: "0 18 * * 6"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # R2 rejects the newer default checksum headers of AWS CLI v2.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      AWS_DEFAULT_REGION: auto
+      PG_MAJOR: "18" # Neon project dueable-db runs Postgres 18; pg_dump must be the same major or newer.
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq -o Dir::Etc::sourcelist=sources.list.d/pgdg.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+          sudo apt-get install -y -qq --no-install-recommends "postgresql-client-$PG_MAJOR" >/dev/null
+          "/usr/lib/postgresql/$PG_MAJOR/bin/pg_dump" --version
+
+      - name: Dump, encrypt, upload
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          for v in DATABASE_URL PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT; do
+            [ -n "${!v}" ] || { echo "Missing secret for $v"; exit 1; }
+          done
+          name="dueable-$(TZ=Asia/Manila date +%F).dump.gpg"
+          out="$RUNNER_TEMP/$name"
+          # Read-only: pg_dump takes a consistent snapshot and changes nothing.
+          "/usr/lib/postgresql/$PG_MAJOR/bin/pg_dump" --format=custom --compress=6 --dbname="$DATABASE_URL" \
+            | gpg --batch --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                --passphrase-fd 3 --output "$out" 3<<<"$PASSPHRASE"
+          size=$(stat -c %s "$out")
+          if [ "$size" -lt 10240 ]; then echo "Backup is only $size bytes; refusing to upload."; exit 1; fi
+          aws s3 cp "$out" "s3://dueable-backups/$name" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          rm -f "$out"
+          echo "Uploaded $name ($size bytes)"
+          echo "Uploaded \`$name\` ($size bytes) to \`dueable-backups\`." >> "$GITHUB_STEP_SUMMARY"
