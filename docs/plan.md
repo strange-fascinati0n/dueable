@@ -149,6 +149,13 @@ someone act. A member should know what to do next within five seconds.
   their row but their text is never sent to anyone again; chat text never goes to Ask Dueable, logs or
   notifications (the bell says only who mentioned you, in which project).
 - Profile photos (decision 61) are re-encoded in the browser (no EXIF/location), stored privately and served only to the person and people who share a project; Google names are never overwritten by nicknames.
+- Your privacy settings (decisions 89–91): Hide my photo (initials for everyone else, everywhere), Keep my tasks
+  out of the AI (your tasks, name and numbers are left out of every AI call; free text such as pasted notes,
+  decisions and minutes can still mention you; project totals still count your work), and 6 bell groups that
+  can be turned off (new sign-in alerts can't). Download my data gives only your own rows and files; a Leader's
+  project export includes members' emails and group chat, never peer ratings, Ask Dueable chats or can't-attend
+  reasons. ZIPs are made in the browser; files come straight from R2 via 5-minute links. `/security` lists the
+  protections in place and the ones not built yet (backups, own email domain, outside review).
 - "Delete my account" (Account page) erases name, nickname, email, photo and Google sign-in and keeps group work as "Deleted user" (decision 47); the shared demo holds only made-up personas, never shows their `@demo.invalid` emails and blocks uploads (decisions 45–46).
 
 ## Roadmap
@@ -361,3 +368,10 @@ Submission review, desktop:
     the 2 latest ended meetings in the context; history deleted on leave/remove/account delete; demo saves
     nothing) · 2026-12-06 · migration 0017 (additive: `assistant_message`) · to-dos: none by hand; on production
     ask as Leader and Member, close and reopen, Clear my history; iPhone Safari keyboard + bubble.
+- Your data and privacy (Account › Privacy and your data: Who sees what, Hide my photo, Keep my tasks out of
+  the AI, 6 bell groups to turn off (sign-in alerts can't be), Download my data; Team › Settings › Export
+  project for Leaders, "Data only" or "Data and files", ZIP built in the browser, 5 downloads a day, files over
+  25 MB or past 300 MB listed in files-not-included.csv, Activity log entry; public `/security`; Privacy Notice
+  sections; sign-in Security link) · 2026-12-06 · migration 0018 (additive: `user_preference`, `export_log`) ·
+  to-dos: none by hand; on production check the toggles (photo from a second account), Download my data on
+  iPhone Safari, Android Chrome and desktop, both export choices + Activity log, /security signed out.

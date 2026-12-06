@@ -146,7 +146,14 @@ production` (paste when asked; same for preview), redeploy, then delete the old 
 Self-service at `/account` → Delete my account. One transaction: name → "Deleted user", email →
 `deleted-<id>@deleted.invalid`, photo removed, sessions and Google link deleted, memberships ended, open tasks
 unassigned; comments, submissions, files (R2 untouched) and reviews stay. Logs only `[account] deleted <id>`.
-Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) and saved history (`assistant_message`) are deleted too.
+Refused while the person is the only Leader of an active project. Nothing to do by hand. Ask Dueable usage counts (`assistant_usage`) and saved history (`assistant_message`) are deleted too, and so are privacy settings (`user_preference`) and the download log (`export_log`).
+
+## Privacy settings and exports
+
+- `user_preference` (one row per person who changed a setting) and `export_log` (one row per download start,
+  5 per person per Manila day). Nothing runs on the server for ZIPs: no Vercel time or bandwidth beyond small
+  JSON pages; files go from R2 to the browser (R2 egress is free). Nothing to do by hand.
+- Logs: none with names or file names; export failures show only in the person's browser.
 
 ## Profile photos
 
