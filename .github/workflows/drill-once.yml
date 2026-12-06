@@ -5,7 +5,7 @@ name: Drill once (temporary)
 on:
   push:
     branches: [ops/backups]
-    paths: [.github/workflows/drill-once.yml]
+    paths: [.github/workflows/drill-once.yml, .github/workflows/backup.yml]
 
 permissions:
   contents: read

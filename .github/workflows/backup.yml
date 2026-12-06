@@ -52,8 +52,9 @@ jobs:
           done
           name="dueable-$(TZ=Asia/Manila date +%F).dump.gpg"
           out="$RUNNER_TEMP/$name"
-          # Read-only: pg_dump takes a consistent snapshot and changes nothing.
-          "/usr/lib/postgresql/$PG_MAJOR/bin/pg_dump" --format=custom --compress=6 --dbname="$DATABASE_URL" \
+          # Read-only: pg_dump takes a consistent snapshot and changes nothing. neon_auth is Neon-managed
+          # (owned by another role, unused by Dueable) and would block a restore.
+          "/usr/lib/postgresql/$PG_MAJOR/bin/pg_dump" --format=custom --compress=6 --exclude-schema=neon_auth --dbname="$DATABASE_URL" \
             | gpg --batch --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 \
                 --passphrase-fd 3 --output "$out" 3<<<"$PASSPHRASE"
           size=$(stat -c %s "$out")
