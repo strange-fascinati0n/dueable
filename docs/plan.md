@@ -26,6 +26,10 @@ Shipped log (one line each: what, date live, migrations, owner to-dos):
   "Calendar"/"Add phase", Home "Open calendar"; also fixes the command bar crashing on open) · 2026-11-21 ·
   migration 0004 (additive: `phase`, `milestone`) · to-dos: on production add phases to a real project and
   try a drag on a tablet (long-press).
+- Ops: weekly encrypted backups (GitHub Actions → R2 `dueable-backups`, 28 days), Restore drill workflow (first drill
+  2026-12-06 all ✓, ~3 min), Read-only mode (`READ_ONLY=1`), "can't reach its database" screen, docs/ops.md
+  "Backups and restore" + "If Dueable is down" · no migration · to-dos: passphrase in password manager; confirm
+  GitHub Actions failure emails; optional UptimeRobot.
 
 ## Brief
 

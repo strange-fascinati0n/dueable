@@ -5,21 +5,24 @@ Never put secret values in this file. Secrets live only in Vercel env vars and i
 
 ## Resources
 
-| Resource                         | Name                                                                                                     | Region / plan          | Dashboard                                                            | Feeds env vars                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| GitHub repo                      | `strange-fascinati0n/dueable` (private)                                                                  | Free                   | https://github.com/strange-fascinati0n/dueable                       | —                                                                                 |
-| Vercel project                   | `dueable` (team `pul4ng-k4rtily4`)                                                                       | `sin1`, Hobby, Node 24 | https://vercel.com/pul4ng-k4rtily4/dueable                           | all                                                                               |
-| Production URL                   | https://dueable.vercel.app                                                                               | —                      | Vercel → Domains                                                     | `BETTER_AUTH_URL` (production)                                                    |
-| Neon project                     | `dueable-db` (`still-hill-91859634`), via Vercel Marketplace                                             | AWS Singapore, Free    | Vercel → Storage → dueable-db → Open in Neon                         | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                           |
-| Neon branch `main` (default)     | endpoint `ep-plain-glade-a1q6e45d`                                                                       |                        |                                                                      | Production (integration-managed)                                                  |
-| Neon branch `preview`            | endpoint `ep-bold-shape-a1deooiv`                                                                        |                        |                                                                      | Preview (added by hand)                                                           |
-| Neon branch `dev`                | endpoint `ep-soft-rice-a170ljoa`                                                                         |                        |                                                                      | Development + `DEV_DATABASE_ENDPOINT`                                             |
-| R2 bucket                        | `dueable-files`                                                                                          | APAC, Free (10 GB)     | Cloudflare → R2                                                      | `S3_*` production                                                                 |
-| R2 bucket                        | `dueable-files-dev`                                                                                      | APAC                   | Cloudflare → R2                                                      | `S3_*` preview + development                                                      |
-| R2 token `dueable-r2-production` | account-owned, Object Read+Write on `dueable-files` only                                                 |                        | Cloudflare → Manage account → API tokens                             | `S3_ACCESS_KEY_ID` (= token id), `S3_SECRET_ACCESS_KEY` (= sha256 of token value) |
-| R2 token `dueable-r2-dev`        | Object Read+Write on `dueable-files-dev` only                                                            |                        | same                                                                 | same, preview + development                                                       |
-| Google Cloud project             | `dueable` (`dueable-515314`)                                                                             | —                      | https://console.cloud.google.com/auth/clients?project=dueable-515314 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (all envs)                             |
-| Google OAuth client              | "Dueable web" (Web application), consent screen External, **In production**, scopes openid/email/profile |                        |                                                                      |                                                                                   |
+| Resource                         | Name                                                                                                                                                                                          | Region / plan          | Dashboard                                                            | Feeds env vars                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| GitHub repo                      | `strange-fascinati0n/dueable` (private)                                                                                                                                                       | Free                   | https://github.com/strange-fascinati0n/dueable                       | —                                                                                 |
+| Vercel project                   | `dueable` (team `pul4ng-k4rtily4`)                                                                                                                                                            | `sin1`, Hobby, Node 24 | https://vercel.com/pul4ng-k4rtily4/dueable                           | all                                                                               |
+| Production URL                   | https://dueable.vercel.app                                                                                                                                                                    | —                      | Vercel → Domains                                                     | `BETTER_AUTH_URL` (production)                                                    |
+| Neon project                     | `dueable-db` (`still-hill-91859634`), via Vercel Marketplace                                                                                                                                  | AWS Singapore, Free    | Vercel → Storage → dueable-db → Open in Neon                         | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                           |
+| Neon branch `main` (default)     | endpoint `ep-plain-glade-a1q6e45d`                                                                                                                                                            |                        |                                                                      | Production (integration-managed)                                                  |
+| Neon branch `preview`            | endpoint `ep-bold-shape-a1deooiv`                                                                                                                                                             |                        |                                                                      | Preview (added by hand)                                                           |
+| Neon branch `dev`                | endpoint `ep-soft-rice-a170ljoa`                                                                                                                                                              |                        |                                                                      | Development + `DEV_DATABASE_ENDPOINT`                                             |
+| R2 bucket                        | `dueable-files`                                                                                                                                                                               | APAC, Free (10 GB)     | Cloudflare → R2                                                      | `S3_*` production                                                                 |
+| R2 bucket                        | `dueable-files-dev`                                                                                                                                                                           | APAC                   | Cloudflare → R2                                                      | `S3_*` preview + development                                                      |
+| R2 token `dueable-r2-production` | account-owned, Object Read+Write on `dueable-files` only                                                                                                                                      |                        | Cloudflare → Manage account → API tokens                             | `S3_ACCESS_KEY_ID` (= token id), `S3_SECRET_ACCESS_KEY` (= sha256 of token value) |
+| R2 token `dueable-r2-dev`        | Object Read+Write on `dueable-files-dev` only                                                                                                                                                 |                        | same                                                                 | same, preview + development                                                       |
+| R2 bucket                        | `dueable-backups` (private; lifecycle rule `expire-28-days`: objects deleted after 28 days)                                                                                                   | APAC                   | Cloudflare → R2                                                      | — (GitHub secrets `BACKUP_R2_*`)                                                  |
+| R2 token `dueable-r2-backups`    | account-owned, Object Read+Write on `dueable-backups` only                                                                                                                                    |                        | Cloudflare → Manage account → API tokens                             | `BACKUP_R2_ACCESS_KEY_ID` (= token id), `BACKUP_R2_SECRET_ACCESS_KEY` (= sha256)  |
+| GitHub Actions secrets           | `BACKUP_DATABASE_URL` (production **direct** URL), `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `BACKUP_R2_ENDPOINT`, `BACKUP_PASSPHRASE` (also in the owner's password manager) | —                      | GitHub → repo → Settings → Secrets and variables → Actions           | `backup.yml`, `restore-drill.yml`                                                 |
+| Google Cloud project             | `dueable` (`dueable-515314`)                                                                                                                                                                  | —                      | https://console.cloud.google.com/auth/clients?project=dueable-515314 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (all envs)                             |
+| Google OAuth client              | "Dueable web" (Web application), consent screen External, **In production**, scopes openid/email/profile                                                                                      |                        |                                                                      |                                                                                   |
 
 Google OAuth client URIs: origins `http://localhost:3000`, `https://dueable.vercel.app`; redirect URIs
 `http://localhost:3000/api/auth/callback/google`, `https://dueable.vercel.app/api/auth/callback/google`.
@@ -32,18 +35,19 @@ Vercel Deployment Protection: Standard (previews need Vercel login; production p
 
 ## Env vars per environment (names only)
 
-| Name                                                                                | Production                   | Preview               | Development                                                  |
-| ----------------------------------------------------------------------------------- | ---------------------------- | --------------------- | ------------------------------------------------------------ |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | Neon main (integration)      | Neon `preview` branch | Neon `dev` branch                                            |
-| `DEV_DATABASE_ENDPOINT`                                                             | —                            | —                     | ✓                                                            |
-| `BETTER_AUTH_SECRET`                                                                | own value                    | own value             | own value                                                    |
-| `BETTER_AUTH_URL`                                                                   | `https://dueable.vercel.app` | — (uses `VERCEL_URL`) | `http://localhost:3000`                                      |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ✓                            | ✓                     | ✓                                                            |
-| `ADMIN_EMAILS`                                                                      | ✓                            | ✓                     | ✓                                                            |
-| `DEV_PASSWORD_LOGIN`                                                                | — (forbidden)                | — (forbidden)         | `true`                                                       |
-| `DEMO_ENABLED`                                                                      | `true`                       | `true`                | `true` (Vercel); add to `.env.local` to see the demo locally |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` (optional; Ask Dueable)              | ✓                            | ✓                     | optional (hidden when missing)                               |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `dueable-files`              | `dueable-files-dev`   | `dueable-files-dev`                                          |
+| Name                                                                                | Production                         | Preview               | Development                                                  |
+| ----------------------------------------------------------------------------------- | ---------------------------------- | --------------------- | ------------------------------------------------------------ |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | Neon main (integration)            | Neon `preview` branch | Neon `dev` branch                                            |
+| `DEV_DATABASE_ENDPOINT`                                                             | —                                  | —                     | ✓                                                            |
+| `BETTER_AUTH_SECRET`                                                                | own value                          | own value             | own value                                                    |
+| `BETTER_AUTH_URL`                                                                   | `https://dueable.vercel.app`       | — (uses `VERCEL_URL`) | `http://localhost:3000`                                      |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ✓                                  | ✓                     | ✓                                                            |
+| `ADMIN_EMAILS`                                                                      | ✓                                  | ✓                     | ✓                                                            |
+| `DEV_PASSWORD_LOGIN`                                                                | — (forbidden)                      | — (forbidden)         | `true`                                                       |
+| `DEMO_ENABLED`                                                                      | `true`                             | `true`                | `true` (Vercel); add to `.env.local` to see the demo locally |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` (optional; Ask Dueable)              | ✓                                  | ✓                     | optional (hidden when missing)                               |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `dueable-files`                    | `dueable-files-dev`   | `dueable-files-dev`                                          |
+| `READ_ONLY` (optional; `1` = Read-only mode)                                        | unset (on only during maintenance) | unset                 | unset                                                        |
 
 ## Add or remove an admin
 
@@ -78,7 +82,10 @@ Load bootstrap creds inside the command: `set -a; . ~/.config/webapp-bootstrap/c
   8 GB total (`fileSize` sum).
 - **Cloudflare Workers AI:** 10,000 neurons/day free (resets 00:00 UTC); the app stops itself at 8,500
   (`assistant_daily`). Never add a payment method for Workers AI.
-- **GitHub Actions:** 2,000 min/month for private repos; CI is ~3 min per push.
+- **GitHub Actions:** 2,000 min/month for private repos; CI is ~3 min per push; the weekly backup ~1 min
+  (≈ 4–5 min/month); a restore drill ~2 min each time it is run.
+- **R2 backups:** 4 weekly dumps of ~40 KB each today (grows with the database, ≤ 0.5 GB per branch on Neon Free),
+  far under 10 GB. Uploaded files are not copied: a second copy would use most of the free 10 GB.
 - **Google Cloud:** sign-in (openid/email/profile) is free. Billing account is "Paid" since 2026-11-20 (accidental
   upgrade); no billable services are used. Recommended: a $1 budget alert.
 
@@ -178,8 +185,86 @@ Stored in the existing private R2 bucket under `avatars/<uuid>.webp` (or `.jpg`)
 - It also builds the shared demo (same code as "Try the demo") and one already-deleted account with a done task
   and a comment in Thesis Group 3 (shown as "Deleted user").
 
+## Backups and restore
+
+**What:** `.github/workflows/backup.yml` dumps the production database every **Sunday 02:00 Manila**
+(`0 18 * * 6` UTC; also "Run workflow" by hand) with `pg_dump` 18 over the **direct** (unpooled) URL, custom
+format, schema `neon_auth` left out (Neon-managed, unused, owned by another role). The dump is encrypted with
+`gpg --symmetric` AES256 (`BACKUP_PASSPHRASE`) and uploaded as `dueable-<YYYY-MM-DD>.dump.gpg` to the private
+R2 bucket `dueable-backups`; a lifecycle rule deletes objects after 28 days (4 weekly copies). Production is
+only read. No dump, URL or passphrase is printed (only the file name and size).
+
+**Not backed up:** uploaded files in `dueable-files` (stored once; a copy would use most of R2's free 10 GB).
+A restored database may point to a file that was deleted later; R2 objects are never deleted by the app.
+
+**Why weekly dumps matter:** Neon Free keeps only **6 hours** of its own restore history (point-in-time
+restore) and at most 10 branches. A mistake found the next day can only be undone from these dumps.
+
+**Failure email:** GitHub emails the person who last changed the `schedule` line when a scheduled run fails,
+if github.com → (photo) → Settings → Notifications → System → **Actions** has Email ticked and "Only notify
+for failed workflows" on.
+
+**Check a backup (restore drill, ~2 min, safe):**
+
+1. Owner or Claude: Neon → dueable-db → Branches → New branch `restore-test` from `main` (or Neon MCP
+   `create_branch`). Copy its compute endpoint id (`ep-…`) from the branch page.
+2. GitHub → Actions → **Restore drill** → Run workflow → endpoint = that `ep-…` (or `gh workflow run
+restore-drill.yml -f endpoint=ep-…`). It refuses the main, preview and dev endpoints.
+3. It downloads the newest backup, decrypts it, runs `pg_restore --clean --if-exists --no-owner --no-acl
+--single-transaction --exit-on-error` into that branch and prints a table of row counts (user, project,
+   task, submission_version, meeting, chat_message) against production. ✗ only means "differs": expected if
+   people changed data after the backup.
+4. Delete the `restore-test` branch (keeps us under 10 branches).
+
+First drill: 2026-12-06, all 6 tables ✓, ~3 min from start to table (backup 54 s, restore job 1 m 52 s).
+
+**Restore for real (production is broken or data was lost):**
+
+1. Owner: turn **Read-only on** (see "If Dueable is down") so nothing new is written during the switch.
+2. Claude or owner: restore the chosen backup into a **new Neon branch** (`restored-<date>`), never straight
+   into `main`. The drill (steps 1–3 above) restores the newest file; for an older one, restore by
+   hand: download the object from Cloudflare → R2 → `dueable-backups`, then
+   `gpg --decrypt dueable-<date>.dump.gpg > d.dump` (passphrase from the password manager) and
+   `pg_restore --clean --if-exists --no-owner --no-acl --single-transaction -d "<restored branch direct URL>" d.dump`
+   (PostgreSQL 18 client tools).
+3. Check counts (drill table) and open a few pages against the branch if needed.
+4. Owner switches production to it, one of:
+   - **Restore `main` from the restored branch** (preferred: keeps every URL and Vercel's integration-managed
+     env vars): Neon → dueable-db → Branches → `main` → **Restore** → source **another branch** →
+     `restored-<date>`, its latest state → Restore. Neon keeps the old state as a `main_old_…` branch.
+   - Or point Vercel Production `DATABASE_URL` / `DATABASE_URL_UNPOOLED` at the restored branch's pooled and
+     direct URLs (integration-managed: the integration may overwrite them later, so move back to `main` soon).
+5. Redeploy production (Deployments → ⋯ → Redeploy), check `/api/health`, then **Read-only off**.
+6. Delete leftover branches (`restored-<date>`, `main_old_…`) once all is well.
+
+## If Dueable is down
+
+**Who notices:** the owner, users ("Dueable can't reach its database right now…" screen), or the optional
+UptimeRobot monitor. `/api/health` returns `{ ok, db, storage }` (503 when either is down).
+
+1. **Look first:** https://www.vercel-status.com, https://neonstatus.com, https://www.cloudflarestatus.com;
+   Neon → dueable-db → Monitoring/usage (compute hours, storage quota), Vercel → Usage.
+2. **Read-only on** (pauses every change; reads keep working; banner on every signed-in page: "Read-only for
+   maintenance. You can look around; changes are paused."):
+   - Dashboard: Vercel → dueable → Settings → Environment Variables → Add → Key `READ_ONLY`, Value `1`,
+     Environment Production → Save → Deployments → latest production → ⋯ → Redeploy.
+   - CLI: `printf 1 | vercel env add READ_ONLY production` then `vercel redeploy dueable.vercel.app`.
+   - What it does: every write action (`WRITE_ACTIONS`: tasks, uploads, chat, meetings, reports, co-pilot, …),
+     Ask Dueable, create/join project, profile, privacy settings, account delete, admin and Google Calendar
+     disconnect answer "Dueable is read-only for a short while. You can look, but changes are paused."
+     Background writes (due reminders, mark-as-read, the daily risk brief, the demo's daily rebuild) are skipped.
+     Sign-in, sign-out, consent and downloads still work.
+3. **Fix or restore** (see "Backups and restore"). If Neon hit a Free limit, it resumes at the next monthly
+   reset or after usage is reduced.
+4. **Read-only off:** `vercel env rm READ_ONLY production` (or delete it in the dashboard), redeploy. The banner
+   disappears on the next page load; that is how users learn it is over.
+
+**UptimeRobot (optional, owner):** uptimerobot.com → sign up (free) → Add New Monitor → HTTP(s) → URL
+`https://dueable.vercel.app/api/health`, interval 5 minutes → Create. Status pages → Add status page → pick
+the monitor → copy its public URL; send it to Claude to link from the down screen and `/security`.
+
 ## Later (via Ops prompts)
 
-Backups and restore; custom domain; Vercel Pro only if Dueable becomes commercial (Hobby is non-commercial);
+Custom domain; Vercel Pro only if Dueable becomes commercial (Hobby is non-commercial);
 Neon compute/storage limits; pruning preview data; Google sensitive-scope verification for `calendar.events`;
 moving off Vercel if ever needed.
