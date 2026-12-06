@@ -95,6 +95,10 @@ export default function SecurityPage() {
             Cloudflare R2 in the Asia-Pacific region.
           </li>
           <li>
+            Your database is backed up every week (encrypted, kept 4 weeks). Uploaded files are
+            stored once in Cloudflare R2.
+          </li>
+          <li>
             If a Leader connects Google Calendar, the Google access tokens are stored encrypted.
           </li>
         </ul>
@@ -131,7 +135,6 @@ export default function SecurityPage() {
 
       <Section title="What we don't have yet">
         <ul className="flex list-disc flex-col gap-1 pl-5">
-          <li>Automatic backups we can restore from.</li>
           <li>Our own email domain, so Dueable sends no emails; alerts are in the bell only.</li>
           <li>An outside security review or certification.</li>
         </ul>

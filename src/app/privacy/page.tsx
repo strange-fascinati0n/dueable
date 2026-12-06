@@ -106,7 +106,8 @@ export default function PrivacyPage() {
         <p>
           On Vercel (the website) and Neon (the database) in Singapore, and Cloudflare R2 (submitted
           files) in the Asia-Pacific region. Files are kept private; download links work for 5
-          minutes only.
+          minutes only. Weekly encrypted database backups are kept in Cloudflare R2 and deleted
+          after 28 days.
         </p>
       </section>
 
@@ -115,7 +116,7 @@ export default function PrivacyPage() {
         <p>
           Sign-in is only through Google, every page and action checks your role on our server,
           files open through links that expire after 5 minutes, and our logs keep ID numbers only.
-          The full list, including what we don&apos;t have yet (such as backups), is on{" "}
+          The full list, including what we don&apos;t have yet, is on{" "}
           <Link className="text-primary underline-offset-4 hover:underline" href="/security">
             How we protect your data
           </Link>
