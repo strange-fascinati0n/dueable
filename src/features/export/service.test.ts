@@ -9,9 +9,13 @@ import {
   MAX_FILE_BYTES,
   MAX_TOTAL_BYTES,
   MY_DATA_AREAS,
+  MY_DATA_COLUMNS,
+  myFilePath,
   myDataZipName,
   pickFiles,
   PROJECT_AREAS,
+  PROJECT_COLUMNS,
+  stamp,
   skippedToast,
   toCsv,
   uniqueNames,
@@ -138,5 +142,31 @@ describe("export contents", () => {
     expect(MY_DATA_AREAS).toContain("peer-ratings-i-gave")
     expect(MY_DATA_AREAS).not.toContain("members")
     for (const a of MY_DATA_AREAS) expect(a).not.toMatch(/ratings-(about|received)|email/)
+  })
+})
+
+describe("export columns", () => {
+  it("every area has columns; only the project members sheet has emails", () => {
+    for (const a of PROJECT_AREAS) expect(PROJECT_COLUMNS[a].length).toBeGreaterThan(0)
+    for (const a of MY_DATA_AREAS) expect(MY_DATA_COLUMNS[a].length).toBeGreaterThan(0)
+    const withEmail = PROJECT_AREAS.filter((a) => PROJECT_COLUMNS[a].includes("email"))
+    expect(withEmail).toEqual(["members"])
+    for (const a of MY_DATA_AREAS) expect(MY_DATA_COLUMNS[a]).not.toContain("email")
+  })
+
+  it("attendance has status only, never a reason", () => {
+    expect(PROJECT_COLUMNS.attendance).not.toContain("reason")
+    expect(MY_DATA_COLUMNS["meetings-attended"]).not.toContain("reason")
+  })
+
+  it("my files go under project and deliverable folders", () => {
+    expect(
+      myFilePath({ project: "Thesis/3", deliverable: "Ch 1", version: 2, fileName: "a.pdf" }),
+    ).toBe("files/Thesis 3/Ch 1/v2 a.pdf")
+  })
+
+  it("times are Manila", () => {
+    expect(stamp(new Date("2026-12-06T16:30:00Z"))).toBe("2026-12-07 00:30")
+    expect(stamp(null)).toBe("")
   })
 })

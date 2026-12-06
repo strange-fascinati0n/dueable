@@ -105,15 +105,20 @@ export function avatarUrl(u: AvatarFields): string | null {
   return u.image ?? null
 }
 
-/** Uploaded photos: yourself, or someone you share a project with (both active members). */
+/**
+ * Uploaded photos: yourself, or someone you share a project with (both active members). A photo
+ * the person hid (Account › Privacy) is only theirs to see.
+ */
 export function canSeeAvatar(input: {
   viewerId: string
   targetId: string
   targetDeleted: boolean
   sharesActiveProject: boolean
+  hidden?: boolean
 }): boolean {
   if (input.targetDeleted) return false
-  return input.viewerId === input.targetId || input.sharesActiveProject
+  if (input.viewerId === input.targetId) return true
+  return !input.hidden && input.sharesActiveProject
 }
 
 /** Client-side check of the picked file, before cropping. */

@@ -113,6 +113,10 @@ describe("canSeeAvatar", () => {
   it("shared active project", () =>
     expect(canSeeAvatar({ ...v, sharesActiveProject: true })).toBe(true))
   it("removed member / no shared project", () => expect(canSeeAvatar(v)).toBe(false))
+  it("hidden photo: others never, the person always", () => {
+    expect(canSeeAvatar({ ...v, sharesActiveProject: true, hidden: true })).toBe(false)
+    expect(canSeeAvatar({ ...v, targetId: "a", hidden: true })).toBe(true)
+  })
   it("deleted target", () =>
     expect(canSeeAvatar({ ...v, sharesActiveProject: true, targetDeleted: true })).toBe(false))
 })

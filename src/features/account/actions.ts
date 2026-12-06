@@ -12,6 +12,8 @@ import { db } from "@/server/db"
 import {
   account,
   assistantMessage,
+  exportLog,
+  userPreference,
   assistantUsage,
   knownDevice,
   notification,
@@ -72,6 +74,9 @@ export async function deleteMyAccount(input: { confirm: string }): Promise<Actio
       // Ask Dueable: daily counts and the saved history in every project.
       await tx.delete(assistantUsage).where(eq(assistantUsage.userId, me.id))
       await tx.delete(assistantMessage).where(eq(assistantMessage.userId, me.id))
+      // Privacy settings and the download counter (the Activity log keeps "exported the project").
+      await tx.delete(userPreference).where(eq(userPreference.userId, me.id))
+      await tx.delete(exportLog).where(eq(exportLog.userId, me.id))
       // Co-pilot: dismissals and any stored delay-risk brief naming this person are cleared
       // (the brief is rebuilt from live data on the next visit, showing "Deleted user").
       await tx.delete(riskDismissal).where(eq(riskDismissal.userId, me.id))

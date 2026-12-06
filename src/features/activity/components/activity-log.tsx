@@ -3,6 +3,7 @@
 import {
   Archive,
   ArchiveRestore,
+  FileDown,
   Link2,
   Loader2,
   LogOut,
@@ -28,6 +29,7 @@ const ICON: Partial<Record<ActivityType, LucideIcon>> = {
   member_joined: UserPlus,
   project_archived: Archive,
   project_restored: ArchiveRestore,
+  project_exported: FileDown,
 }
 
 /** Newest first, 50 at a time. Each row: who, what (icon + text), when (Manila). */

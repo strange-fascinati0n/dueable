@@ -12,6 +12,7 @@ export const LOG_TYPES = [
   "invite_reset",
   "invite_turned_on",
   "invite_turned_off",
+  "project_exported",
 ] as const satisfies readonly ActivityType[]
 
 /** Types only the Activity log shows (Home's Recent activity skips them). */
@@ -21,11 +22,12 @@ export const LOG_ONLY_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "invite_reset",
   "invite_turned_on",
   "invite_turned_off",
+  "project_exported",
 ])
 
 export const LOG_PAGE_SIZE = 50
 export const LOG_EMPTY =
-  "No changes yet. Role changes, removals, archiving and invite link changes show up here."
+  "No changes yet. Role changes, removals, archiving, invite link changes and exports show up here."
 
 const ROLE_WORD: Record<MemberRole, string> = {
   leader: "Leader",
@@ -74,6 +76,10 @@ export function activityLogSentence(e: LogEntry): string {
       return `${actor} turned the invite link on`
     case "invite_turned_off":
       return `${actor} turned the invite link off`
+    case "project_exported":
+      return e.payload.choice === "data_and_files"
+        ? `${actor} exported the project (data and files)`
+        : `${actor} exported the project (data only)`
     default:
       return `${actor} made a change`
   }
@@ -94,6 +100,8 @@ export function logTypeLabel(type: ActivityType): string {
       return "Archived"
     case "project_restored":
       return "Restored"
+    case "project_exported":
+      return "Export"
     default:
       return "Invite link"
   }

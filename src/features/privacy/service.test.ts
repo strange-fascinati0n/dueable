@@ -7,6 +7,7 @@ import {
   bellGroupOf,
   cleanMuted,
   DEFAULT_PREFS,
+  dropMuted,
   isMuted,
   settingInput,
   settingToast,
@@ -102,5 +103,19 @@ describe("settings", () => {
     expect(settingToast({ setting: "bell", group: "chat_mentions", on: false })).toBe(
       "Chat mentions bells turned off.",
     )
+  })
+})
+
+describe("dropMuted", () => {
+  it("removes only the recipient's muted kinds and keeps sign-in alerts", () => {
+    const rows = [
+      { userId: "a", kind: "chat_mention" as const },
+      { userId: "b", kind: "chat_mention" as const },
+      { userId: "a", kind: "new_sign_in" as const },
+      { userId: "a", kind: "task_assigned" as const },
+    ]
+    const muted = new Map([["a", ["chat_mentions", "assignments"]]])
+    expect(dropMuted(rows, muted)).toEqual([rows[1], rows[2]])
+    expect(dropMuted(rows, new Map())).toEqual(rows)
   })
 })

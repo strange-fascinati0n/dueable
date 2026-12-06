@@ -124,3 +124,12 @@ export const PRIVACY_TEXT = {
   downloadHelp:
     "One ZIP file with what you made or were given: your profile, projects, tasks, comments, submissions and their reviews, meetings, chat messages you sent, ratings you gave, Ask Dueable history and your own uploaded files.",
 } as const
+
+/** Bell rows minus those their recipient muted (sign-in alerts always stay). */
+export function dropMuted<T extends { userId: string; kind: NotificationKind }>(
+  rows: readonly T[],
+  muted: ReadonlyMap<string, readonly string[]>,
+): T[] {
+  if (!muted.size) return [...rows]
+  return rows.filter((r) => !isMuted(r.kind, muted.get(r.userId)))
+}

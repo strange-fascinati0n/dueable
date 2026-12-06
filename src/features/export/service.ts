@@ -1,5 +1,6 @@
 // Pure rules for project exports and "Download my data": CSV, file names, size limits, zip names.
 // The ZIP itself is built in the browser (zip-client.ts) so nothing large passes through Vercel.
+import { manilaParts } from "@/lib/format"
 
 /** Exports + "Download my data" per person per Manila day (shared count). */
 export const EXPORT_DAILY_LIMIT = 5
@@ -212,3 +213,123 @@ export function notIncludedRows(skipped: readonly SkippedFile[]): Row[] {
 export function progressText(done: number, total: number): string {
   return total > 0 ? `Preparing… ${done} of ${total} files` : "Preparing…"
 }
+
+// ---------- columns ----------
+
+/** CSV columns per project export area (fixed so empty areas still open with headers). */
+export const PROJECT_COLUMNS: Record<ProjectArea, readonly string[]> = {
+  members: ["name", "nickname", "email", "role", "joined", "left"],
+  tasks: [
+    "number",
+    "title",
+    "description",
+    "status",
+    "priority",
+    "assignee",
+    "due_date",
+    "created_by",
+    "created",
+    "completed",
+  ],
+  "checklist-items": ["task_number", "item", "done", "done_at"],
+  comments: ["task_number", "author", "comment", "created"],
+  deliverables: ["title", "instructions", "due", "assigned_to", "created"],
+  submissions: [
+    "deliverable",
+    "person",
+    "version",
+    "kind",
+    "file_name",
+    "file_size_bytes",
+    "link",
+    "note",
+    "submitted",
+    "status",
+  ],
+  reviews: ["deliverable", "person", "version", "reviewer", "decision", "comment", "reviewed"],
+  meetings: [
+    "title",
+    "starts",
+    "ends",
+    "location",
+    "meeting_link",
+    "agenda",
+    "minutes",
+    "cancelled",
+  ],
+  attendance: ["meeting", "meeting_starts", "person", "status", "checked_in"],
+  decisions: ["meeting", "decision", "created_by", "ai_assisted"],
+  "action-items": ["meeting", "item", "owner", "due_date", "task_number"],
+  phases: ["name", "start_date", "end_date"],
+  milestones: ["name", "date", "deliverable"],
+  reports: [
+    "title",
+    "template",
+    "start_date",
+    "end_date",
+    "summary",
+    "highlights",
+    "problems",
+    "next_steps",
+    "created_by",
+    "created",
+  ],
+  "group-chat": ["author", "message", "sent", "edited"],
+}
+
+/** CSV columns per "Download my data" area. No other person's email anywhere. */
+export const MY_DATA_COLUMNS: Record<MyDataArea, readonly string[]> = {
+  projects: ["project", "role", "joined", "left", "project_archived"],
+  tasks: ["project", "number", "title", "status", "due_date", "you_are", "completed"],
+  comments: ["project", "task_number", "comment", "created"],
+  submissions: [
+    "project",
+    "deliverable",
+    "version",
+    "kind",
+    "file_name",
+    "file_size_bytes",
+    "link",
+    "note",
+    "submitted",
+    "status",
+  ],
+  "reviews-of-my-submissions": [
+    "project",
+    "deliverable",
+    "version",
+    "reviewer",
+    "decision",
+    "comment",
+    "reviewed",
+  ],
+  "meetings-attended": ["project", "meeting", "starts", "status", "checked_in"],
+  "decisions-i-made": ["project", "meeting", "decision", "created"],
+  "meetings-i-created": ["project", "title", "starts", "ends", "location", "agenda", "minutes"],
+  "chat-messages": ["project", "message", "sent", "edited"],
+  "peer-ratings-i-gave": ["project", "round", "person", "score", "comment"],
+  "ask-dueable-history": ["project", "from", "text", "time"],
+}
+
+/** "2026-12-06 14:30" in Manila time; "" for none. */
+export function stamp(d: Date | null | undefined): string {
+  if (!d) return ""
+  const p = manilaParts(d)
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${p.year}-${two(p.month)}-${two(p.day)} ${two(p.hour)}:${two(p.minute)}`
+}
+
+/** "Download my data" path of one of your uploads: files/<project>/<deliverable>/v<N> <file name>. */
+export function myFilePath(f: {
+  project: string
+  deliverable: string
+  version: number
+  fileName: string
+}): string {
+  const p = cleanFileName(f.project, "project")
+  const d = cleanFileName(f.deliverable, "deliverable")
+  return `files/${p}/${d}/${cleanFileName(`v${f.version} ${f.fileName}`)}`
+}
+
+/** Pseudo file id for your uploaded profile photo in "Download my data". */
+export const PHOTO_ID = "photo"

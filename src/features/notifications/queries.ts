@@ -16,6 +16,8 @@ import { alias } from "drizzle-orm/pg-core"
 import { dismissedKeys, loadRiskInputsLite } from "@/features/copilot/queries"
 import { computeRisks } from "@/features/copilot/risk"
 import { reasonLine } from "@/features/copilot/warnings"
+import { mutedFor } from "@/features/privacy/queries"
+import { dropMuted } from "@/features/privacy/service"
 import { addDays, manilaMidnight, manilaToday } from "@/lib/format"
 import { db } from "@/server/db"
 import { personName } from "@/server/db/person"
@@ -256,10 +258,13 @@ export async function ensureDueReminders(userId: string, now: Date = new Date())
         ),
       )
 
-    const rows = [
-      ...dueReminders({ userId, tasks, deliverables, meetings, now }),
-      ...(await riskBells(userId, today)),
-    ]
+    const rows = dropMuted(
+      [
+        ...dueReminders({ userId, tasks, deliverables, meetings, now }),
+        ...(await riskBells(userId, today)),
+      ],
+      await mutedFor([userId]),
+    )
     if (rows.length === 0) return
     await db
       .insert(notification)

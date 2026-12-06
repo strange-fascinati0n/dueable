@@ -1,5 +1,7 @@
 // Event notifications, written after the main action succeeds. Never throws; logs kinds only.
 import { and, eq, isNull } from "drizzle-orm"
+import { mutedFor } from "@/features/privacy/queries"
+import { dropMuted } from "@/features/privacy/service"
 import { assigneesFor } from "@/features/submissions/service"
 import { db } from "@/server/db"
 import {
@@ -29,7 +31,9 @@ function logFailure(kind: NotificationKind | "lookup", e: unknown) {
 
 async function safely(kind: NotificationKind, fn: () => Promise<NewNotification[]>) {
   try {
-    const rows = await fn()
+    const all = await fn()
+    // Muted bell groups (Account › Privacy) are never created; sign-in alerts aren't made here.
+    const rows = all.length ? dropMuted(all, await mutedFor(all.map((r) => r.userId))) : all
     if (rows.length) await db.insert(notification).values(rows)
   } catch (e) {
     logFailure(kind, e)
